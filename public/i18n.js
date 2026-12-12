@@ -1,4 +1,4 @@
-import { renderTodayDate } from './date.js';
+import { renderTodayDate, startDateClock } from './date.js';
 
 const STORAGE_KEY = 'thumbi-lang';
 const LEGACY_STORAGE_KEY = 'thuna-lang';
@@ -71,4 +71,5 @@ export function applyLanguageCopy(language, extraCopy = {}) {
   if (mlBtn) mlBtn.setAttribute('aria-pressed', String(language === 'ml'));
   if (enBtn) enBtn.setAttribute('aria-pressed', String(language === 'en'));
   renderTodayDate(language);
+  startDateClock();
 }

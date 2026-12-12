@@ -1,39 +1,34 @@
-# Ormma architecture
+# Thumbi architecture
 
 ## Approach
 
-A dependency-free Node.js server serves a lightweight HTML, CSS, and JavaScript web app. The browser manages one-touch speech recognition and speech synthesis through the Web Speech API. The server calls Gemini's `generateContent` REST endpoint with `process.env.GEMINI_API_KEY`, defaulting to the free-tier `gemini-3.5-flash-lite` model (overridable via `GEMINI_MODEL`). No paid services, database, authentication, or third-party runtime packages are used.
+A dependency-free Node.js ESM server serves static HTML/CSS/JavaScript and calls Gemini's REST API using a server-only environment key. Browser Web Speech APIs provide recognition and playback. There is no paid integration, authentication, or managed database. Use sample data only.
 
-## Structure
+## Files and responsibilities
 
-- `server/app.mjs`: HTTP routes (`/api/health`, `/api/chat`), strict input validation, request throttling, and static file serving.
-- `server/companion.mjs`: exact requested system prompt, Malayalam/English language rules, short single-question formatting, and Gemini REST call.
-- `server/index.mjs`: environment loading and strict-port server startup (`127.0.0.1` on the Session port locally; `0.0.0.0` honoring `PORT` in Docker).
-- `public/index.html`, `public/styles.css`, `public/app.js`: uncluttered, centered, Kerala kasavu single-screen UI with 24px+ bilingual labels.
-- `public/speech.js`: browser SpeechRecognition and SpeechSynthesis helpers.
-- `public/ormma-avatar.png`: user-supplied static companion illustration.
-- `tests/`: persistent Node tests for companion rules, real HTTP routes, and speech wrappers.
+- `server/app.mjs`: static `/`, `/family`, `/about`, health, route manifest, validated/rate-limited chat, and photo CRUD.
+- `server/companion.mjs`: Thumbi's friendly elephant persona, selected-language instructions, short replies, photo-story grounding, safety boundaries, and Gemini request.
+- `server/photos.mjs`: localized sample photo memories plus validated photo store. Local JSON photo persistence is a prototype, not a durable production database.
+- `server/index.mjs`: environment loading and strict port startup. Managed `web` command listens on Session port 3000 locally; Docker honors `PORT`.
+- `public/index.html`, `public/app.js`: Talk UI, state/speech orchestration, photo selection, and language switching.
+- `public/family.*`, `public/about.*`: localized Family and About pages.
+- `public/i18n.js`, `public/date.js`: saved language, shared labels, localized photo fields, and live date/day display on all pages.
+- `public/speech.js`: speech recognition/voice selection and playback (pitch 1.1, rate 0.9 defaults).
+- `public/reminders.js`: browser-local daily medicine/meal schedules, due-minute polling, once-per-day occurrence keys, pending alert queue, localized dialog and speech, explicit acknowledgement records, and today's record.
+- `tests/`: Node tests for domain rules, speech wrappers, reminder/date behavior, and local HTTP routes. Provider calls are mocked.
 
-## Design
+## Reminder ownership and limits
 
-**Design Movement:** Kerala kasavu handloom warmth — calm, dignified, uncluttered editorial simplicity inspired by traditional off-white cotton and woven antique gold zari.
+Reminders use the existing application's browser lifecycle, not Manus tasks or an external scheduler. Schedules (`thumbi-reminders`), occurrence keys (`thumbi-reminders-fired`), and acknowledgements (`thumbi-reminders-taken`, latest 300) live in localStorage on the current browser origin. Records include scheduled time plus actual local acknowledgement date/time. No reminder data is sent to Gemini. Poll every 15 seconds while the Talk page runs and check again on visibility return; daily times follow the device clock. Simultaneously due reminders are queued. Native `<dialog>` provides modal focus handling and a large primary confirmation; Not yet never writes a taken record.
 
-**Core Principles:** One unmistakable centered flow (date -> Ormma -> big microphone -> conversation); minimum 24px typography everywhere; AAA-level ink contrast on warm cream; Malayalam first with clear English underneath.
+A closed page, sleeping device, absent compatible voice, browser autoplay restriction, or disabled sound can prevent delivery. This is a hackathon demonstration, not clinical adherence monitoring. No claim of verified medicine ingestion is made. No service worker, push delivery, family sync, trends, or Telegram integration is introduced.
 
-**Color Philosophy:** Warm handloom cream (`#FBF6EB`) and pure warm ivory (`#FFFDF7`) reduce glare for older eyes. Woven kasavu gold (`#C9962E`, `#E2BE68`) provides familiar cultural warmth along borders and halos. Deep temple teak (`#1D150C`) and warm umber (`#4A3720`) guarantee high legibility, while deep antique bronze (`#6B4509`) anchors the primary microphone button and warm kumkum (`#8F2B1D`) marks active listening.
+## Visual and interaction design
 
-**Layout Paradigm:** Serene centered single-column composition with a subtle kasavu zari top border stripe, today's date and day prominently displayed at the top, Ormma's centered avatar portrait and status right in the middle, one very large microphone button directly beneath, and the latest exchange in a clean gold-trimmed ivory card below.
+Preserve the Kerala kasavu identity: warm cream `#fbf6eb`, ivory `#fffdf7`, woven gold `#b68425`/`#d4a843`, and deep green `#163827`/`#244a38`. The centered column starts with a large date/day and top language toggle, then stacked തുമ്പി/Thumbi elephant wordmark, mascot, large mic, and clear cards. Minimum 24px typography; date 32px (30px on phones); prominent reminder confirmation about 100px high with 32px text. Native form fields and accessible focus outlines support simple interaction.
 
-**Signature Elements:** Top woven kasavu gold border strip; static Ormma portrait framed in warm gold with simple CSS-only state rings; stacked Malayalam + English bilingual typography throughout.
+Only the logo and language choices are intentionally bilingual. All other copy follows the selected Malayalam or English mode instantly. Listening glow, thinking breath, and speaking bounce remain CSS-only on the static mascot; reduced motion disables animations. New reminders use the same palette, borders, rounded buttons, and responsive single-column layout.
 
-**Interaction Philosophy:** One tap to speak, one tap to finish; zero autoplay, zero clutter, zero hidden gestures. Listening, thinking, and speaking states are always communicated in both text and gentle visual cues.
+## Security and deployment
 
-**Animation:** Strictly simple CSS effects on the static avatar image—a soft golden pulse/glow while listening (`ormma-listen-glow`), calm breathing thinking dots while thinking, and a gentle vertical bounce while speaking (`ormma-speak-bounce`). No lip-sync or complex animation; all motion disables cleanly under `prefers-reduced-motion`.
-
-**Typography System:** System sans-serif stack with `Nirmala UI` and `Kartika` for crisp Malayalam script alongside clean English legibility, paired with `Georgia` for the Ormma wordmark. Every visible label and control is at least `24px`, with Ormma's replies at `28px–34px`.
-
-**Brand Essence:** A familiar, patient voice of Kerala warmth—unhurried, respectful, reassuring.
-
-**Brand Voice:** Gentle, short, everyday phrasing with one question at a time. Examples: “നമസ്കാരം. ഞാൻ കൂടെയുണ്ട്.” (“Hello. I’m here with you.”) and “സംസാരിക്കാൻ തൊടൂ” (“Tap to talk”).
-
-**Wordmark & Logo:** Stacked bilingual `ഓർമ്മ` / `Ormma` mark paired with a fine kasavu gold zari bar. Signature brand color: antique kasavu gold (`#C9962E`) paired with deep bronze (`#6B4509`).
+`GEMINI_API_KEY` is environment-only, the CSP permits self-hosted scripts/styles and self/data images, and there are no inline scripts/styles. Automated checks stay on loopback with mock Gemini, not saved patient or photo data. Use Managed Git to save checkpoints and publish only when authorized. Browser-local reminder storage is separate per origin/device and is not durable shared hosting storage.

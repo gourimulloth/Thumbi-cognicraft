@@ -149,6 +149,7 @@ let voicePitch = DEFAULT_PITCH;
 const reminderManager = initReminders({
   language,
   getVoiceSettings: () => ({ voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
+  beforeAlert: () => { cancelActivity(); setPhase('ready'); },
 });
 
 const voiceKey = lang => `thumbi-voice-uri-${lang}`;

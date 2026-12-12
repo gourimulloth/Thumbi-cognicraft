@@ -1,4 +1,4 @@
-import { chooseVoice, listVoices } from './speech.js';
+import { speak } from './speech.js';
 
 const REMINDERS_KEY = 'thumbi-reminders';
 const FIRED_KEY = 'thumbi-reminders-fired';
@@ -28,6 +28,8 @@ const COPY = {
     spokenMeal: 'ഭക്ഷണ സമയമായി. ഭക്ഷണം കഴിച്ചോ?',
     logMedicine: 'മരുന്ന് കഴിച്ചു',
     logMeal: 'ഭക്ഷണം കഴിച്ചു',
+    speechError: 'ശബ്ദം കേൾപ്പിക്കാനായില്ല. ഓർമ്മിപ്പിക്കൽ ഇവിടെ വായിക്കാം.',
+    missingVoice: 'ഈ ഉപകരണത്തിൽ മലയാള ശബ്ദമില്ല. ഓർമ്മിപ്പിക്കൽ ഇവിടെ വായിക്കാം.',
   },
   en: {
     heading: 'Medicine and meal reminders',
@@ -52,6 +54,8 @@ const COPY = {
     spokenMeal: "It's time for your meal. Have you eaten?",
     logMedicine: 'Medicine taken',
     logMeal: 'Meal eaten',
+    speechError: 'Audio could not play. You can read the reminder here.',
+    missingVoice: 'No compatible voice is available. You can read the reminder here.',
   },
 };
 
@@ -122,7 +126,7 @@ function text(tag, className, value) {
   return element;
 }
 
-export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voiceURI: '', pitch: 1.1, rate: 0.9 }) } = {}) {
+export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voiceURI: '', pitch: 1.1, rate: 0.9 }), beforeAlert = () => {} } = {}) {
   const $ = id => document.getElementById(id);
   const form = $('reminder-form');
   if (!form) return { setLanguage() {}, check() {}, destroy() {} };
@@ -133,7 +137,11 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     && ['medicine', 'meal'].includes(entry.kind) && /^\d{2}:\d{2}$/.test(entry.time || '')
     && /^\d{2}:\d{2}$/.test(entry.takenAt || ''));
   let activeReminder = null;
+  const pending = [];
+  const seen = new Set(readArray(FIRED_KEY));
   let audioToken = 0;
+  let audioController = null;
+  let displayedDay = localDateKey(new Date());
   const dialog = $('reminder-dialog');
   const timer = setInterval(check, 15000);
 
@@ -173,6 +181,9 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
       remove.setAttribute('aria-label', `${copy().remove}: ${copy()[reminder.kind]}, ${formatTime(reminder.time, currentLanguage)}`);
       remove.addEventListener('click', () => {
         reminders = reminders.filter(entry => entry.id !== reminder.id);
+        for (let index = pending.length - 1; index >= 0; index--) {
+          if (pending[index].id === reminder.id) pending.splice(index, 1);
+        }
         saveArray(REMINDERS_KEY, reminders);
         render();
       });
@@ -185,7 +196,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     const todaysEntries = log.filter(entry => entry.day === today).sort((a, b) => a.takenAt.localeCompare(b.takenAt));
     if (!todaysEntries.length) logBox.append(text('p', 'reminder-empty', copy().noLog));
     for (const entry of todaysEntries) {
-      const line = text('p', 'reminder-log-entry', `${formatTime(entry.time, currentLanguage)} · ${copy()[entry.kind === 'medicine' ? 'logMedicine' : 'logMeal']}`);
+      const line = text('p', 'reminder-log-entry', `${formatTime(entry.takenAt, currentLanguage)} · ${copy()[entry.kind === 'medicine' ? 'logMedicine' : 'logMeal']}`);
       logBox.append(line);
     }
   }
@@ -195,6 +206,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
   }
 
   function showAlert(reminder) {
+    beforeAlert();
     activeReminder = reminder;
     $('reminder-alert-title').textContent = copy().alertTitle;
     $('reminder-alert-text').textContent = reminderText(reminder.kind, 'alert');
@@ -209,35 +221,45 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
   }
 
   async function speakAlert(kind) {
-    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+    audioController?.abort();
+    audioController = new AbortController();
     const token = ++audioToken;
     const lang = currentLanguage;
     const settings = getVoiceSettings() || {};
-    const utterance = new SpeechSynthesisUtterance(reminderText(kind, 'spoken'));
-    utterance.lang = lang === 'ml' ? 'ml-IN' : 'en-IN';
-    utterance.rate = Number(settings.rate) || 0.9;
-    utterance.pitch = Number(settings.pitch) || 1.1;
-    try {
-      const voices = await listVoices();
+    const note = $('reminder-audio-note');
+    const showError = code => {
       if (token !== audioToken) return;
-      const voice = chooseVoice(voices, lang, settings.voiceURI || '');
-      if (voice) {
-        utterance.voice = voice;
-        utterance.lang = voice.lang || utterance.lang;
-      }
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(utterance);
-    } catch { /* The visual reminder remains available if speech is unavailable. */ }
+      note.textContent = code === 'missing-voice' ? copy().missingVoice : copy().speechError;
+      note.classList.remove('hidden');
+    };
+    note.classList.add('hidden');
+    try {
+      await speak({
+        text: reminderText(kind, 'spoken'), language: lang,
+        voiceURI: settings.voiceURI || '', pitch: settings.pitch ?? 1.1, rate: settings.rate ?? 0.9,
+        signal: audioController.signal, onFinish: () => {}, onError: showError,
+      });
+    } catch { showError('speech-error'); }
   }
 
   function check(date = new Date()) {
-    if (activeReminder) return;
-    const fired = readArray(FIRED_KEY).filter(key => typeof key === 'string' && key.startsWith(`${localDateKey(date)}:`));
-    const due = reminders.find(reminder => isReminderDue(reminder, date, fired));
-    if (!due) return;
-    fired.push(getOccurrenceKey(due.id, date));
+    const day = localDateKey(date);
+    if (displayedDay !== day) {
+      displayedDay = day;
+      pending.length = 0;
+      render();
+    }
+    const fired = [...new Set([...seen, ...readArray(FIRED_KEY)])]
+      .filter(key => typeof key === 'string' && key.startsWith(`${day}:`));
+    for (const reminder of reminders) {
+      if (!isReminderDue(reminder, date, fired)) continue;
+      const key = getOccurrenceKey(reminder.id, date);
+      fired.push(key);
+      seen.add(key);
+      pending.push(reminder);
+    }
     saveArray(FIRED_KEY, fired);
-    showAlert(due);
+    if (!activeReminder && pending.length) showAlert(pending.shift());
   }
 
   $('reminder-taken')?.addEventListener('click', () => {
@@ -246,6 +268,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     saveArray(LOG_KEY, log.slice(-300));
     activeReminder = null;
     audioToken += 1;
+    audioController?.abort();
     window.speechSynthesis?.cancel();
     if (typeof dialog.close === 'function') dialog.close();
     else dialog.removeAttribute('open');
@@ -257,15 +280,18 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     if (!activeReminder) return;
     activeReminder = null;
     audioToken += 1;
+    audioController?.abort();
     window.speechSynthesis?.cancel();
     if (typeof dialog.close === 'function') dialog.close();
     else dialog.removeAttribute('open');
+    check();
   }
 
   $('reminder-not-yet')?.addEventListener('click', dismissWithoutRecord);
   dialog?.addEventListener('cancel', () => {
     activeReminder = null;
     audioToken += 1;
+    audioController?.abort();
     window.speechSynthesis?.cancel();
   });
 
@@ -278,6 +304,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     saveArray(REMINDERS_KEY, reminders);
     form.reset();
     render();
+    check();
   });
 
   function setLanguage(next) {
@@ -291,13 +318,14 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
       $('reminder-not-yet').textContent = copy().notYet;
       if (changed) {
         audioToken += 1;
+        audioController?.abort();
         window.speechSynthesis?.cancel();
         speakAlert(activeReminder.kind);
       }
     }
   }
 
-  function destroy() { clearInterval(timer); }
+  function destroy() { clearInterval(timer); audioToken += 1; audioController?.abort(); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   updateCopy();
   check();

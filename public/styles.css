@@ -552,6 +552,10 @@ textarea:focus-visible {
   gap: 16px;
 }
 
+.reminder-form > .action-button {
+  flex: none;
+}
+
 .reminders-card .field-group label {
   font-size: 24px;
   font-weight: 700;
@@ -611,7 +615,7 @@ textarea:focus-visible {
   font-weight: 700;
 }
 
-.reminder-remove {
+.reminder-item .reminder-remove {
   flex: 0 0 auto;
   min-height: 60px;
   padding: 10px 16px;
