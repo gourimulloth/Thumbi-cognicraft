@@ -179,5 +179,7 @@ export function initCaregiverGate({ mode = 'talk', getLanguage = () => 'ml', bef
     $('family-main')?.classList.add('hidden');
     if (consumeCaregiverHandoff(lock, session, clock())) enter(); else open();
   }
-  return { lock, render() { message = ''; render(); }, check, leave, get unlocked() { return unlocked; }, destroy() { dead = true; clearInterval(timer); } };
+  return { lock, render() { message = ''; render(); }, check, leave, get unlocked() { return unlocked; },
+    get remainingIdleSeconds() { return unlocked ? Math.max(0, Math.ceil((INACTIVITY_MS - (clock() - lastActivity)) / 1000)) : 0; },
+    destroy() { dead = true; clearInterval(timer); } };
 }

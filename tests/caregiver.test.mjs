@@ -78,7 +78,10 @@ test('both-language actual gate covers direct Family access, wrong attempts, man
       if (language === 'ml') for (const id of ['caregiver-pin-heading','caregiver-demo-note','caregiver-security-note','caregiver-cancel']) assert.doesNotMatch(elements[id].textContent, /[A-Za-z]/);
       elements['caregiver-pin'].value = '0000'; elements['caregiver-pin-form'].submit(); assert.equal(enters, 0);
       elements['caregiver-pin'].value = '1234'; elements['caregiver-pin-form'].submit(); assert.equal(enters, 1); assert.equal(elements['caregiver-pin'].value, ''); assert.equal(gate.unlocked, true);
-      now += 119999; gate.check(); assert.equal(destination, ''); doc.dispatchEvent(new Event('keydown'));
+      assert.equal(gate.remainingIdleSeconds, 120);
+      now += 60000; assert.equal(gate.remainingIdleSeconds, 60);
+      assert.equal(gate.remainingIdleSeconds, 60, 'reading the display cannot renew activity');
+      now += 59999; gate.check(); assert.equal(destination, ''); doc.dispatchEvent(new Event('keydown'));
       now += 119999; gate.check(); assert.equal(destination, ''); now++; gate.check(); assert.equal(destination, '/'); assert.equal(gate.unlocked, false); assert.equal(elements['family-main'].classes.has('hidden'), true);
       destination = ''; elements['caregiver-pin'].value = '1234'; elements['caregiver-pin-form'].submit();
       now += 120000; doc.dispatchEvent(new Event('pointerdown')); assert.equal(destination, '/', 'late wake-up activity cannot extend an expired session');

@@ -8,47 +8,28 @@
   <title>കുടുംബം — തുമ്പി / Thumbi</title>
   <link rel="icon" href="/mascot-icon.png" type="image/png">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/caregiver-hub.css">
   <script type="module" src="/family.js"></script>
 </head>
 <body class="family-page">
-  <div class="leaf-layer" aria-hidden="true">
-    <span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span>
-    <span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span>
-  </div>
   <div class="kasavu-band" aria-hidden="true"></div>
-  <a class="skip-link" href="#family-main" data-i18n="skipFamily">കുടുംബ പേജിലേക്ക് പോകാം</a>
-
+  <a class="skip-link" href="#family-main" data-i18n="skipFamily"></a>
   <div class="page-shell">
-    <div class="date-banner">
+    <header class="hub-brandbar"><a class="brand" href="/" aria-label="തുമ്പി — Thumbi">
+        <img class="brand-mark" src="/mascot-icon.png" alt="" width="56" height="56">
+        <span class="brand-text">
+          <span class="brand-ml" lang="ml">തുമ്പി</span>
+          <span class="brand-en" lang="en">Thumbi</span>
+        </span>
+      </a><div class="hub-brand-meta"><span class="brand-tagline" data-i18n="tagline"></span><div class="date-banner">
       <span id="date-text" class="date-ml"></span>
       <div class="language-toggle" role="group" aria-label="Language">
         <button id="lang-ml" type="button" aria-pressed="true" lang="ml">മലയാളം</button>
         <span class="toggle-sep" aria-hidden="true">|</span>
         <button id="lang-en" type="button" aria-pressed="false" lang="en">English</button>
       </div>
-    </div>
-
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="തുമ്പി — Thumbi">
-        <img class="brand-mark" src="/mascot-icon.png" alt="" width="56" height="56">
-        <span class="brand-text">
-          <span class="brand-ml" lang="ml">തുമ്പി</span>
-          <span class="brand-en" lang="en">Thumbi</span>
-        </span>
-      </a>
-      <span class="brand-tagline" data-i18n="tagline">തുമ്പി ഒന്നും മറക്കില്ല. എന്നും കൂടെ.</span>
-
-      <div class="topbar-row">
-        <nav class="nav-bar" aria-label="Primary">
-          <a class="nav-link" href="/" data-i18n="navTalk">സംസാരിക്കാം</a>
-          <a class="nav-link" href="/family" aria-current="page" data-i18n="navCaregiver">പരിപാലകർ</a>
-          <a class="nav-link" href="/about" data-i18n="navAbout">തുമ്പിയെക്കുറിച്ച്</a>
-        </nav>
-      </div>
-    </header>
-
-
-      <dialog id="caregiver-dialog" class="caregiver-dialog" aria-labelledby="caregiver-pin-heading" aria-describedby="caregiver-demo-note caregiver-security-note">
+    </div></div></header>
+    <dialog id="caregiver-dialog" class="caregiver-dialog" aria-labelledby="caregiver-pin-heading" aria-describedby="caregiver-demo-note caregiver-security-note">
         <h2 id="caregiver-pin-heading"></h2>
         <p id="caregiver-demo-note"></p>
         <p id="caregiver-security-note"></p>
@@ -61,121 +42,146 @@
           <div class="button-row"><button id="caregiver-unlock" class="action-button primary" type="submit"></button><button id="caregiver-cancel" class="action-button" type="button"></button></div>
         </form>
       </dialog>
-
     <main id="family-main" class="page-section hidden">
-      <section class="section-card caregiver-hub" aria-labelledby="caregiver-hub-heading">
-        <h1 id="caregiver-hub-heading" class="section-title"></h1>
-        <p id="caregiver-inactivity"></p>
-        <button id="caregiver-lock-now" class="action-button" type="button"></button>
-        <p id="caregiver-sample-note" class="recall-disclaimer"></p>
-        <nav class="caregiver-sections" aria-labelledby="caregiver-hub-heading">
-          <a href="#care-profile-heading" data-caregiver-link="profile"></a><a href="#routine-heading" data-caregiver-link="routine"></a>
-          <a href="#important-heading" data-caregiver-link="important"></a><a href="#music-heading" data-caregiver-link="music"></a>
-          <a href="#whos-who-heading" data-caregiver-link="who"></a><a href="#my-day-heading" data-caregiver-link="notes"></a>
-          <a href="#calm-start-label" data-caregiver-link="calm"></a><a href="#caregiver-voice-heading" data-caregiver-link="voice"></a>
-          <a href="#telegram-heading" data-caregiver-link="telegram"></a><a href="#emergency-heading" data-caregiver-link="contacts"></a>
-          <a href="#demo-tools-heading" data-caregiver-link="demo"></a>
-        </nav>
+      <header id="hub-toolbar" class="hub-toolbar">
+        <div class="hub-toolbar-title"><h1 id="caregiver-hub-heading"></h1><p id="hub-lock-timer" class="hub-lock-timer" aria-live="off"></p></div>
+        <div class="hub-toolbar-actions"><label class="pause-switch" for="pause-thumbi"><input id="pause-thumbi" type="checkbox" role="switch" aria-describedby="pause-thumbi-note"><span id="pause-thumbi-label"></span></label><button id="caregiver-lock-now" class="action-button" type="button"></button></div>
+        <p id="pause-thumbi-status" role="status" aria-live="polite"></p>
+      </header>
+      <div class="hub-prototype-banner"><span data-hub-copy="prototypeBanner"></span><button id="hub-privacy-open" class="hub-detail-link" type="button" data-hub-open="privacy" data-hub-copy="privacyTitle" aria-controls="hub-panel" aria-haspopup="dialog"></button></div>
+      <section class="hub-glance" aria-labelledby="hub-glance-heading"><h2 id="hub-glance-heading" data-hub-copy="glance"></h2><div class="hub-glance-grid">
+        <article class="hub-glance-card" id="hub-mood-card">
+  <h3 data-hub-copy="moodLabel"></h3><strong id="hub-mood-value" class="hub-big-value">—</strong>
+  <p id="hub-mood-caption" class="hub-glance-caption"></p>
+  <button id="hub-mood-details" class="hub-detail-link" type="button" data-hub-open="summary" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article><article class="hub-glance-card" id="hub-medicines-card">
+  <h3 data-hub-copy="medicinesLabel"></h3><strong id="hub-medicines-value" class="hub-big-value">—</strong>
+  <p id="hub-medicines-caption" class="hub-glance-caption"></p>
+  <button id="hub-medicines-details" class="hub-detail-link" type="button" data-hub-open="routine" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article><article class="hub-glance-card" id="hub-memory-card">
+  <h3 data-hub-copy="memoryLabel"></h3><strong id="hub-memory-value" class="hub-big-value">—</strong>
+  <p id="hub-memory-caption" class="hub-glance-caption"></p>
+  <button id="hub-memory-details" class="hub-detail-link" type="button" data-hub-open="memory" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="viewDetails"></button>
+</article><article class="hub-glance-card" id="hub-summary-card">
+  <h3 data-hub-copy="summaryLabel"></h3><strong id="hub-summary-value" class="hub-big-value">—</strong>
+  <p id="hub-summary-caption" class="hub-glance-caption"></p>
+  <button id="hub-summary-details" class="hub-detail-link" type="button" data-hub-open="summary" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+      </div></section>
+      <nav class="caregiver-sections" aria-labelledby="caregiver-hub-heading"><article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h2 data-hub-copy="routineTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="routineDescription"></p>
+  <button id="hub-open-routine" class="hub-open" type="button" data-hub-open="routine" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+<article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3h12v18l-6-4-6 4V3Z"/></svg></span><h2 data-hub-copy="importantTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="importantDescription"></p>
+  <button id="hub-open-important" class="hub-open" type="button" data-hub-open="important" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+<article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg></span><h2 data-hub-copy="photosTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="photosDescription"></p>
+  <button id="hub-open-photos" class="hub-open" type="button" data-hub-open="photos" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+<article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 18V5l11-2v13M9 8l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><h2 data-hub-copy="musicTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="musicDescription"></p>
+  <button id="hub-open-music" class="hub-open" type="button" data-hub-open="music" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+<article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 3h10v3H7z"/><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 11h8M8 15h8"/></svg></span><h2 data-hub-copy="notesTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="notesDescription"></p>
+  <button id="hub-open-notes" class="hub-open" type="button" data-hub-open="notes" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+<article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg></span><h2 data-hub-copy="settingsTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="settingsDescription"></p>
+  <button id="hub-open-settings" class="hub-open" type="button" data-hub-open="settings" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+<article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><h2 data-hub-copy="profileTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="profileDescription"></p>
+  <button id="hub-open-profile" class="hub-open" type="button" data-hub-open="profile" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article>
+<article class="hub-tile">
+  <div class="hub-tile-top"><span class="hub-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3 3 18 8-8 3-3 7-7-18Z"/><path d="m10 14 11-3"/></svg></span><h2 data-hub-copy="summaryTitle"></h2></div>
+  <p class="hub-tile-description" data-hub-copy="summaryDescription"></p>
+  <button id="hub-open-summary" class="hub-open" type="button" data-hub-open="summary" aria-controls="hub-panel" aria-haspopup="dialog" data-hub-copy="open"></button>
+</article></nav>
+      <section class="hub-demo-card" aria-labelledby="demo-tools-heading"><div class="hub-demo-heading"><h2 id="demo-tools-heading" data-care-copy="demoTools"></h2><span class="hub-badge" data-hub-copy="demo"></span><p data-hub-copy="demoWarning"></p></div>
+        <div class="hub-demo-actions"><button id="send-test-summary" class="action-button primary" type="button" disabled data-care-copy="sendTest"></button><button id="simulate-fall" class="action-button gold" type="button" disabled data-care-copy="simulate"></button><button id="run-important-things" class="action-button" type="button"></button><button id="preview-calm-mode" class="action-button" type="button">ശാന്തമായ സംസാരം പരീക്ഷിക്കൂ</button></div>
+        <p id="important-demo-status" role="status" aria-live="polite"></p><p id="test-summary-status" role="status" aria-live="polite"></p>
       </section>
-      <section class="section-card" aria-labelledby="care-profile-heading"><h2 id="care-profile-heading" class="section-title"></h2><span class="sample-pill" data-caregiver-sample></span><p id="care-profile-example"></p></section>
-      <section class="section-card" aria-labelledby="my-day-heading"><h2 id="my-day-heading" class="section-title"></h2><span class="sample-pill" data-caregiver-sample></span><p id="my-day-example"></p></section>
-      <section class="section-card" aria-labelledby="emergency-heading"><h2 id="emergency-heading" class="section-title"></h2><span class="sample-pill" data-caregiver-sample></span><p id="emergency-example"></p></section>
-      <section class="section-card" aria-labelledby="caregiver-settings-heading">
-        <h2 id="caregiver-settings-heading" class="section-title"></h2>
-        <label class="pause-switch" for="pause-thumbi"><input id="pause-thumbi" type="checkbox" role="switch" aria-describedby="pause-thumbi-note"><span id="pause-thumbi-label"></span></label>
-        <p id="pause-thumbi-note"></p><p id="pause-thumbi-status" role="status" aria-live="polite"></p>
-        <h3 id="caregiver-voice-heading"></h3><p id="caregiver-voice-note"></p>
-        <div class="field-group"><label id="caregiver-voice-label" for="caregiver-voice"></label><select id="caregiver-voice"></select></div>
-        <div class="field-group"><label id="caregiver-pitch-label" for="caregiver-pitch"></label><div class="pitch-row"><input id="caregiver-pitch" type="range" min="0.5" max="2" step="0.1" value="1"><output id="caregiver-pitch-value" for="caregiver-pitch"></output></div></div>
-        <div class="field-group"><label id="caregiver-volume-label" for="caregiver-volume"></label><div class="pitch-row"><input id="caregiver-volume" type="range" min="0" max="1" step="0.05" value="1"><output id="caregiver-volume-value" for="caregiver-volume"></output></div></div>
-        <p id="caregiver-voice-status" role="status"></p>
-        <h3 id="caregiver-pin-settings-heading"></h3>
-        <form id="caregiver-change-pin-form" class="caregiver-form">
-          <div class="field-group"><label id="current-pin-label" for="current-pin"></label><input id="current-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
-          <div class="field-group"><label id="new-pin-label" for="new-pin"></label><input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
-          <div class="field-group"><label id="repeat-pin-label" for="repeat-pin"></label><input id="repeat-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
-          <button id="change-pin" class="action-button primary" type="submit"></button><p id="caregiver-pin-change-status" role="status"></p>
-        </form>
-        <button id="caregiver-reset" class="action-button danger" type="button"></button><p id="caregiver-reset-status" role="status" aria-live="polite"></p>
-      </section>
-      <dialog id="caregiver-reset-dialog" class="caregiver-dialog" aria-labelledby="caregiver-reset-heading" aria-describedby="caregiver-reset-scope">
-        <h2 id="caregiver-reset-heading"></h2><p id="caregiver-reset-scope"></p>
-        <form id="caregiver-reset-form" class="caregiver-form">
-          <div class="field-group"><label id="caregiver-reset-pin-label" for="caregiver-reset-pin"></label><input id="caregiver-reset-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
-          <label class="pause-switch"><input id="caregiver-reset-confirm" type="checkbox"><span id="caregiver-reset-confirm-label"></span></label>
-          <div class="button-row"><button id="caregiver-reset-submit" class="action-button danger" type="submit"></button><button id="caregiver-reset-cancel" class="action-button" type="button"></button></div>
-        </form>
-        <p id="caregiver-reset-dialog-status" role="status" aria-live="polite"></p>
-      </dialog>
+      <div id="hub-panel-scrim" class="hub-panel-scrim hidden" aria-hidden="true"></div>
+      <dialog id="hub-panel" class="hub-panel" aria-labelledby="hub-panel-title">
+        <div class="hub-panel-header"><button id="hub-panel-back" class="hub-panel-back" type="button" data-hub-copy="back"><span aria-hidden="true">←</span></button><h2 id="hub-panel-title" tabindex="-1"></h2></div>
+        <div class="hub-panel-body">
+          <div id="hub-section-routine" data-hub-section="routine" class="hub-section hidden"><section class="section-card routine-manager" aria-labelledby="routine-heading">
+        <h2 id="routine-heading" class="section-title">ദിവസചര്യ</h2>
 
-      <section class="section-card care-card" aria-labelledby="telegram-heading">
-        <h2 id="telegram-heading" class="section-title" data-care-copy="telegramHeading"></h2>
-        <p data-care-copy="schedule"></p>
-        <p id="care-status" role="status" aria-live="polite"></p>
-        <p id="telegram-secret-note"></p>
-        <p id="summary-status"></p>
-        <p id="reminder-sync-status"></p>
-        <div class="summary-indicators" aria-live="polite">
-          <p id="family-medicine-status"></p>
-          <p id="family-memory-status"></p>
-          <p id="family-speech-status"></p>
-        </div>
-      </section>
-
-      <section class="section-card care-card" aria-labelledby="demo-tools-heading">
-        <h2 id="demo-tools-heading" class="section-title" data-care-copy="demoTools"></h2>
-        <div class="button-row">
-          <button id="send-test-summary" class="action-button primary" type="button" disabled data-care-copy="sendTest"></button>
-          <button id="simulate-fall" class="action-button gold" type="button" disabled data-care-copy="simulate"></button>
-        </div>
-        <button id="run-important-things" class="action-button" type="button"></button>
-        <p id="important-demo-note"></p>
-        <p id="important-demo-status" role="status" aria-live="polite"></p>
-        <p data-care-copy="testNote"></p>
-        <p id="test-summary-status" role="status" aria-live="polite"></p>
-        <p data-care-copy="fallNote"></p>
-        <div class="calm-settings">
+        <form id="routine-form" class="routine-form">
           <div class="field-group">
-            <label id="calm-start-label" for="calm-start-time">ശാന്തമായി സംസാരിക്കാൻ തുടങ്ങുന്ന സമയം</label>
-            <input id="calm-start-time" type="time" value="16:00" required aria-describedby="calm-setting-note">
+            <label id="routine-title-label" for="routine-title">എന്താണ് ചെയ്യേണ്ടത്?</label>
+            <input id="routine-title" type="text" maxlength="80" required autocomplete="off">
           </div>
-          <p id="calm-setting-note"></p>
-          <p id="calm-setting-status" role="status" aria-live="polite"></p>
-          <button id="preview-calm-mode" class="action-button" type="button">ശാന്തമായ സംസാരം പരീക്ഷിക്കൂ</button>
-          <p id="calm-preview-note"></p>
+          <div class="field-group">
+            <label id="routine-time-label" for="routine-time">സമയം</label>
+            <input id="routine-time" type="time" required>
+          </div>
+          <div class="button-row">
+            <button id="routine-submit" class="action-button primary" type="submit">ദിവസചര്യ ചേർക്കൂ</button>
+            <button id="routine-cancel" class="action-button hidden" type="button">വേണ്ട</button>
+          </div>
+        </form>
+        <p id="routine-status" role="status" aria-live="polite"></p>
+        <div id="routine-list" class="routine-list"></div>
+      </section><section class="section-card reminders-card" aria-labelledby="reminders-heading">
+        <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
+
+        <form id="reminder-form" class="reminder-form">
+          <div class="reminder-fields">
+            <div class="field-group">
+              <label for="reminder-kind" data-reminder-copy="kindLabel">എന്ത് ഓർമ്മിപ്പിക്കണം?</label>
+              <select id="reminder-kind" required>
+                <option value="medicine" data-reminder-copy="medicine">മരുന്ന്</option>
+                <option value="meal" data-reminder-copy="meal">ഭക്ഷണം</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="reminder-time" data-reminder-copy="timeLabel">സമയം</label>
+              <input id="reminder-time" type="time" required>
+            </div>
+          </div>
+          <button class="action-button primary" type="submit" data-reminder-copy="add">ഓർമ്മിപ്പിക്കൽ ചേർക്കൂ</button>
+        </form>
+        <div class="reminder-list-block">
+          <h3 data-reminder-copy="savedHeading">എന്റെ ഓർമ്മിപ്പിക്കലുകൾ</h3>
+          <div id="reminder-list" class="reminder-list" aria-live="polite"></div>
         </div>
-      </section>
-
-      <section class="section-card care-card" aria-labelledby="mood-heading">
-        <h2 id="mood-heading" class="section-title" data-care-copy="heading"></h2>
-        <p data-care-copy="moodNote"></p>
-        <div class="button-row">
-          <button id="mood-good" class="action-button" type="button" aria-pressed="false" data-care-copy="good"></button>
-          <button id="mood-okay" class="action-button" type="button" aria-pressed="false" data-care-copy="okay"></button>
-          <button id="mood-low" class="action-button" type="button" aria-pressed="false" data-care-copy="low"></button>
+        <div class="reminder-log-block">
+          <h3 data-reminder-copy="logHeading">ഇന്നത്തെ രേഖ</h3>
+          <div id="reminder-log" class="reminder-log" aria-live="polite"></div>
         </div>
-        <p id="mood-status" role="status"></p>
-      </section>
+      </section></div>
+          <div id="hub-section-important" data-hub-section="important" class="hub-section hidden"><section class="section-card important-manager" aria-labelledby="important-heading">
+        <h2 id="important-heading" class="section-title"></h2>
 
 
-      <section id="recall-dashboard" class="section-card" aria-labelledby="dashboard-heading">
-        <h1 id="dashboard-heading" class="section-title"></h1>
-        <p id="dashboard-sample" class="sample-pill"></p>
-        <p id="dashboard-disclaimer" class="recall-disclaimer"></p>
-        <p id="dashboard-load-status" role="status" aria-live="polite"></p>
-        <div id="recall-weekly" class="recall-metrics"></div>
-        <h2 id="chart-heading" class="section-title"></h2>
-        <ol id="recall-chart" class="recall-chart" aria-labelledby="chart-heading"></ol>
-        <p id="chart-legend"></p>
-        <details class="recall-details">
-          <summary id="records-heading"></summary>
-          <p id="score-method"></p>
-          <p id="meal-limit"></p>
-          <div id="sample-records" class="sample-records"></div>
-        </details>
-      </section>
+        <form id="important-form" class="important-form">
+          <div class="field-group">
+            <label id="important-fact-label" for="important-fact"></label>
+            <input id="important-fact" type="text" maxlength="160" required autocomplete="off" aria-describedby="important-note">
+          </div>
+          <div class="button-row">
+            <button id="important-submit" class="action-button primary" type="submit"></button>
+            <button id="important-cancel" class="action-button hidden" type="button"></button>
+          </div>
+        </form>
+        <p id="important-status" role="status" aria-live="polite"></p>
+        <div id="important-list" class="important-list"></div>
 
-      <section class="section-card" aria-labelledby="upload-heading">
+      </section></div>
+          <div id="hub-section-photos" data-hub-section="photos" class="hub-section hidden"><section class="section-card" aria-labelledby="upload-heading">
         <h2 id="upload-heading" class="section-title">
           <span class="lbl-ml" data-i18n="uploadHeading">കുടുംബ ചിത്രം ചേർക്കൂ</span>
         </h2>
@@ -210,17 +216,14 @@
 
           <button id="save-photo-button" class="action-button primary" type="submit" data-i18n="savePhoto">കുടുംബ ഓർമ്മ ചേർക്കൂ</button>
         </form>
-      </section>
-
-      <section class="section-card" aria-labelledby="saved-heading">
+      </section><section class="section-card" aria-labelledby="saved-heading">
         <h2 id="saved-heading" class="section-title">
           <span class="lbl-ml" data-i18n="savedHeading">ചേർത്ത കുടുംബ ചിത്രങ്ങൾ</span>
         </h2>
         <div id="photo-list" class="photo-list"></div>
-      </section>
-      <section class="section-card whos-who-manager" aria-labelledby="whos-who-heading">
+      </section><section class="section-card whos-who-manager" aria-labelledby="whos-who-heading">
         <h2 id="whos-who-heading" class="section-title"></h2>
-        <p id="whos-who-note"></p>
+
         <form id="whos-who-form" class="whos-who-form">
           <div class="field-group">
             <label id="whos-who-photo-label" for="whos-who-photo"></label>
@@ -241,48 +244,10 @@
         </form>
         <p id="whos-who-status" role="status" aria-live="polite"></p>
         <div id="whos-who-list" class="whos-who-list"></div>
-      </section>
-      <section class="section-card routine-manager" aria-labelledby="routine-heading">
-        <h2 id="routine-heading" class="section-title">ദിവസചര്യ</h2>
-        <p id="routine-note" class="routine-note"></p>
-        <form id="routine-form" class="routine-form">
-          <div class="field-group">
-            <label id="routine-title-label" for="routine-title">എന്താണ് ചെയ്യേണ്ടത്?</label>
-            <input id="routine-title" type="text" maxlength="80" required autocomplete="off">
-          </div>
-          <div class="field-group">
-            <label id="routine-time-label" for="routine-time">സമയം</label>
-            <input id="routine-time" type="time" required>
-          </div>
-          <div class="button-row">
-            <button id="routine-submit" class="action-button primary" type="submit">ദിവസചര്യ ചേർക്കൂ</button>
-            <button id="routine-cancel" class="action-button hidden" type="button">വേണ്ട</button>
-          </div>
-        </form>
-        <p id="routine-status" role="status" aria-live="polite"></p>
-        <div id="routine-list" class="routine-list"></div>
-      </section>
-      <section class="section-card important-manager" aria-labelledby="important-heading">
-        <h2 id="important-heading" class="section-title"></h2>
-        <p id="important-note"></p>
-        <p id="important-timing"></p>
-        <form id="important-form" class="important-form">
-          <div class="field-group">
-            <label id="important-fact-label" for="important-fact"></label>
-            <input id="important-fact" type="text" maxlength="160" required autocomplete="off" aria-describedby="important-note">
-          </div>
-          <div class="button-row">
-            <button id="important-submit" class="action-button primary" type="submit"></button>
-            <button id="important-cancel" class="action-button hidden" type="button"></button>
-          </div>
-        </form>
-        <p id="important-status" role="status" aria-live="polite"></p>
-        <div id="important-list" class="important-list"></div>
-        <p id="important-privacy"></p>
-      </section>
-      <section class="section-card music-manager" aria-labelledby="music-heading">
+      </section></div>
+          <div id="hub-section-music" data-hub-section="music" class="hub-section hidden"><section class="section-card music-manager" aria-labelledby="music-heading">
         <h2 id="music-heading" class="section-title"></h2>
-        <p id="music-note"></p>
+
         <form id="music-form" class="music-form">
           <div class="field-group">
             <label id="music-title-label" for="music-title"></label>
@@ -299,53 +264,115 @@
         </form>
         <p id="music-status" role="status" aria-live="polite"></p>
         <div id="music-list" class="music-list"></div>
-      </section>
-      <section class="section-card reminders-card" aria-labelledby="reminders-heading">
-        <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
-        <p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>
-        <form id="reminder-form" class="reminder-form">
-          <div class="reminder-fields">
-            <div class="field-group">
-              <label for="reminder-kind" data-reminder-copy="kindLabel">എന്ത് ഓർമ്മിപ്പിക്കണം?</label>
-              <select id="reminder-kind" required>
-                <option value="medicine" data-reminder-copy="medicine">മരുന്ന്</option>
-                <option value="meal" data-reminder-copy="meal">ഭക്ഷണം</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="reminder-time" data-reminder-copy="timeLabel">സമയം</label>
-              <input id="reminder-time" type="time" required>
-            </div>
+      </section></div>
+          <div id="hub-section-notes" data-hub-section="notes" class="hub-section hidden"><section class="section-card" aria-labelledby="my-day-heading"><h2 id="my-day-heading" class="section-title"></h2><span class="sample-pill" data-hub-copy="sample"></span><p id="my-day-example"></p></section></div>
+          <div id="hub-section-settings" data-hub-section="settings" class="hub-section hidden"><section class="section-card"><h2 data-hub-copy="calmTime"></h2><div class="calm-settings">
+          <div class="field-group">
+            <label id="calm-start-label" for="calm-start-time">ശാന്തമായി സംസാരിക്കാൻ തുടങ്ങുന്ന സമയം</label>
+            <input id="calm-start-time" type="time" value="16:00" required aria-describedby="calm-setting-note">
           </div>
-          <button class="action-button primary" type="submit" data-reminder-copy="add">ഓർമ്മിപ്പിക്കൽ ചേർക്കൂ</button>
-        </form>
-        <div class="reminder-list-block">
-          <h3 data-reminder-copy="savedHeading">എന്റെ ഓർമ്മിപ്പിക്കലുകൾ</h3>
-          <div id="reminder-list" class="reminder-list" aria-live="polite"></div>
-        </div>
-        <div class="reminder-log-block">
-          <h3 data-reminder-copy="logHeading">ഇന്നത്തെ രേഖ</h3>
-          <div id="reminder-log" class="reminder-log" aria-live="polite"></div>
-        </div>
-      </section>
 
-      <section class="section-card privacy-card" aria-labelledby="privacy-heading">
+          <p id="calm-setting-status" role="status" aria-live="polite"></p>
+
+
+        </div></section><section class="section-card" aria-labelledby="caregiver-settings-heading">
+        <h2 id="caregiver-settings-heading" class="section-title"></h2>
+
+
+        <h3 id="caregiver-voice-heading"></h3>
+        <div class="field-group"><label id="caregiver-voice-label" for="caregiver-voice"></label><select id="caregiver-voice"></select></div>
+        <div class="field-group"><label id="caregiver-pitch-label" for="caregiver-pitch"></label><div class="pitch-row"><input id="caregiver-pitch" type="range" min="0.5" max="2" step="0.1" value="1"><output id="caregiver-pitch-value" for="caregiver-pitch"></output></div></div>
+        <div class="field-group"><label id="caregiver-volume-label" for="caregiver-volume"></label><div class="pitch-row"><input id="caregiver-volume" type="range" min="0" max="1" step="0.05" value="1"><output id="caregiver-volume-value" for="caregiver-volume"></output></div></div>
+        <p id="caregiver-voice-status" role="status"></p>
+        <details class="hub-security"><summary data-hub-copy="security"></summary><h3 id="caregiver-pin-settings-heading"></h3>
+        <form id="caregiver-change-pin-form" class="caregiver-form">
+          <div class="field-group"><label id="current-pin-label" for="current-pin"></label><input id="current-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <div class="field-group"><label id="new-pin-label" for="new-pin"></label><input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <div class="field-group"><label id="repeat-pin-label" for="repeat-pin"></label><input id="repeat-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <button id="change-pin" class="action-button primary" type="submit"></button><p id="caregiver-pin-change-status" role="status"></p>
+        </form>
+        <button id="caregiver-reset" class="action-button danger" type="button"></button><p id="caregiver-reset-status" role="status" aria-live="polite"></p>
+      </details></section></div>
+          <div id="hub-section-profile" data-hub-section="profile" class="hub-section hidden"><section class="section-card" aria-labelledby="care-profile-heading"><h2 id="care-profile-heading" class="section-title"></h2><span class="sample-pill" data-hub-copy="sample"></span><p id="care-profile-example"></p></section><section class="section-card" aria-labelledby="emergency-heading"><h2 id="emergency-heading" class="section-title"></h2><span class="sample-pill" data-hub-copy="sample"></span><p id="emergency-example"></p></section></div>
+          <div id="hub-section-summary" data-hub-section="summary" class="hub-section hidden"><section class="section-card care-card" aria-labelledby="telegram-heading">
+        <h2 id="telegram-heading" class="section-title" data-care-copy="telegramHeading"></h2>
+
+        <p id="care-status" role="status" aria-live="polite"></p>
+
+        <p id="summary-status"></p>
+        <p id="reminder-sync-status"></p>
+        <div class="summary-indicators" aria-live="polite">
+          <p id="family-medicine-status"></p>
+          <p id="family-memory-status"></p>
+          <p id="family-speech-status"></p>
+        </div>
+      </section><section class="section-card care-card" aria-labelledby="mood-heading">
+        <h2 id="mood-heading" class="section-title" data-care-copy="heading"></h2>
+        <p data-care-copy="moodNote"></p>
+        <div class="button-row">
+          <button id="mood-good" class="action-button" type="button" aria-pressed="false" data-care-copy="good"></button>
+          <button id="mood-okay" class="action-button" type="button" aria-pressed="false" data-care-copy="okay"></button>
+          <button id="mood-low" class="action-button" type="button" aria-pressed="false" data-care-copy="low"></button>
+        </div>
+        <p id="mood-status" role="status"></p>
+      </section></div>
+          <div id="hub-section-memory" data-hub-section="memory" class="hub-section hidden"><p class="hub-memory-caution" data-hub-copy="memoryCaution"></p><section id="recall-dashboard" class="section-card" aria-labelledby="dashboard-heading">
+        <h2 id="dashboard-heading" class="section-title"></h2>
+        <p id="dashboard-sample" class="sample-pill"></p>
+
+        <p id="dashboard-load-status" role="status" aria-live="polite"></p>
+        <div id="recall-weekly" class="recall-metrics"></div>
+        <h2 id="chart-heading" class="section-title"></h2>
+        <ol id="recall-chart" class="recall-chart" aria-labelledby="chart-heading"></ol>
+        <p id="chart-legend"></p>
+        <details class="recall-details">
+          <summary id="records-heading"></summary>
+          <p id="score-method"></p>
+          <p id="meal-limit"></p>
+          <div id="sample-records" class="sample-records"></div>
+        </details>
+      </section></div>
+          <div id="hub-section-privacy" data-hub-section="privacy" class="hub-section hidden"><section class="section-card privacy-card" aria-labelledby="privacy-heading">
         <h2 id="privacy-heading" class="section-title" data-i18n="privacyHeading"></h2>
         <p data-i18n="recallPrivacy"></p>
         <p data-i18n="chatPrivacy"></p>
         <p data-i18n="reminderPrivacy"></p>
         <p data-care-copy="privacy"></p>
         <p data-i18n="localPrivacy"></p>
-      </section>
-      <dialog id="reminder-dialog" class="reminder-dialog" aria-labelledby="reminder-alert-title">
+      <p id="pause-thumbi-note"></p>
+<p id="caregiver-voice-note"></p>
+<p id="calm-setting-note"></p>
+<p id="calm-preview-note"></p>
+<p data-care-copy="schedule"></p>
+<p id="telegram-secret-note"></p>
+<p id="routine-note" class="routine-note"></p>
+<p id="important-note"></p>
+<p id="important-timing"></p>
+<p id="important-privacy"></p>
+<p id="music-note"></p>
+<p id="whos-who-note"></p>
+<p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>
+<p id="dashboard-disclaimer" class="recall-disclaimer"></p>
+<p id="important-demo-note"></p>
+<p data-care-copy="testNote"></p>
+<p data-care-copy="fallNote"></p><p id="caregiver-inactivity"></p><p id="caregiver-sample-note"></p></section></div>
+        </div>
+      </dialog>
+      <dialog id="caregiver-reset-dialog" class="caregiver-dialog" aria-labelledby="caregiver-reset-heading" aria-describedby="caregiver-reset-scope">
+        <h2 id="caregiver-reset-heading"></h2><p id="caregiver-reset-scope"></p>
+        <form id="caregiver-reset-form" class="caregiver-form">
+          <div class="field-group"><label id="caregiver-reset-pin-label" for="caregiver-reset-pin"></label><input id="caregiver-reset-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <label class="pause-switch"><input id="caregiver-reset-confirm" type="checkbox"><span id="caregiver-reset-confirm-label"></span></label>
+          <div class="button-row"><button id="caregiver-reset-submit" class="action-button danger" type="submit"></button><button id="caregiver-reset-cancel" class="action-button" type="button"></button></div>
+        </form>
+        <p id="caregiver-reset-dialog-status" role="status" aria-live="polite"></p>
+      </dialog><dialog id="reminder-dialog" class="reminder-dialog" aria-labelledby="reminder-alert-title">
         <h2 id="reminder-alert-title" class="reminder-alert-title"></h2>
         <p id="reminder-alert-text" class="reminder-alert-text"></p>
         <p id="reminder-audio-note" class="hidden" role="status"></p>
         <button id="reminder-taken" class="reminder-taken-button" type="button"></button>
         <button id="reminder-not-yet" class="reminder-not-yet" type="button"></button>
-      </dialog>
-
-      <dialog id="fall-dialog" class="reminder-dialog" aria-labelledby="fall-title" aria-describedby="fall-description">
+      </dialog><dialog id="fall-dialog" class="reminder-dialog" aria-labelledby="fall-title" aria-describedby="fall-description">
         <h2 id="fall-title" class="reminder-alert-title" data-care-copy="fallHeading"></h2>
         <p id="fall-description" data-care-copy="fallNote"></p>
         <p id="fall-question" class="reminder-alert-text"></p>
@@ -355,13 +382,7 @@
         <button id="fall-fine" class="reminder-taken-button" type="button" data-care-copy="fine"></button>
         <button id="fall-close" class="reminder-not-yet hidden" type="button" data-care-copy="close"></button>
       </dialog>
-
     </main>
-
-    <footer class="page-footer">
-      <span class="lbl-ml" data-i18n="footerFamily">ഈ കമ്പ്യൂട്ടറിലെ കണക്കുകൾ മാത്രം · രോഗനിർണയമല്ല</span>
-    </footer>
-  </div>
-  <div class="kasavu-band" aria-hidden="true"></div>
-</body>
-</html>
+    <footer class="hub-footer"><a href="/" data-i18n="navTalk"></a><a href="/about" data-i18n="navAbout"></a></footer>
+  </div><div class="kasavu-band" aria-hidden="true"></div>
+</body></html>

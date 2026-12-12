@@ -17,6 +17,7 @@ import { initFamilyMusic } from './music.js';
 import { initFamilyWhosWho } from './whos-who.js';
 import { initCaregiverGate } from './caregiver.js';
 import { initCaregiverSettings } from './caregiver-settings.js';
+import { initCaregiverHub } from './caregiver-hub.js';
 import { getVoiceVolume } from './quiet-mode.js';
 
 const PAGE_COPY = {
@@ -82,6 +83,7 @@ const $ = id => document.getElementById(id);
 let language = getSavedLanguage();
 let familyReady = false, familyLanguage = null, familyStop = () => {};
 let settingsManager = null;
+let hubManager = null;
 let caregiverGate = null;
 function chooseLanguage(next, persist = true) {
   const selected = next === 'en' ? 'en' : 'ml';
@@ -90,13 +92,15 @@ function chooseLanguage(next, persist = true) {
   if (familyLanguage) familyLanguage(language, { persist });
   else { applyLanguageCopy(language, PAGE_COPY); document.title = PAGE_COPY[language].title; }
   caregiverGate?.render(); settingsManager?.setLanguage();
+  hubManager?.render();
 }
 $('lang-ml').addEventListener('click', () => chooseLanguage('ml'));
 $('lang-en').addEventListener('click', () => chooseLanguage('en'));
 caregiverGate = initCaregiverGate({ mode: 'family', getLanguage: () => language,
   onUnlock: () => queueMicrotask(() => { if (!familyReady) { familyReady = true; startFamily(); } }),
-  onLock: () => { familyStop(); settingsManager?.clear(); },
+  onLock: () => { hubManager?.close({ restoreFocus: false }); familyStop(); settingsManager?.clear(); },
 });
+hubManager = initCaregiverHub({ getLanguage: () => language, getGate: () => caregiverGate });
 watchSavedLanguage(() => language, next => chooseLanguage(next, false));
 chooseLanguage(language, false);
 function startFamily() {
@@ -137,6 +141,7 @@ careManager = initCare({
   onStatus: (state, { error }) => {
     cachedCare = state; dashboardError = error; dashboardLoading = false;
     renderRecallDashboard(language, document, cachedCare, { error });
+    hubManager.update(cachedCare, { error });
   },
 });
 
@@ -281,6 +286,7 @@ function applyLanguage(next, { persist = true } = {}) {
   renderPhotos(cachedPhotos);
   renderCalmSettings();
   renderRecallDashboard(language, document, cachedCare, { loading: dashboardLoading, error: dashboardError });
+  hubManager.update(cachedCare, { loading: dashboardLoading, error: dashboardError });
 }
 
 async function loadPhotos() {

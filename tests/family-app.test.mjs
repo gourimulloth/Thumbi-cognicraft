@@ -17,6 +17,7 @@ class Element extends EventTarget {
   set innerHTML(value) { if (!value) this.children = []; }
   setAttribute(key, value) { this.attributes[key] = value; }
   removeAttribute(key) { delete this.attributes[key]; }
+  show() { this.open = true; }
   showModal() { this.open = true; }
   close() { this.open = false; }
   reset() {}
@@ -88,6 +89,27 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['family-main'].classes.has('hidden'), false);
     assert.equal(elements['caregiver-dialog'].open, false);
     assert.match(elements['family-medicine-status'].textContent, /1 confirmed; 1 overdue/);
+    assert.equal(elements['hub-medicines-value'].textContent, '1');
+    assert.equal(elements['hub-mood-value'].textContent, 'Sad');
+    assert.equal(elements['hub-memory-value'].textContent, 'Not assessed');
+    assert.equal(elements['hub-summary-value'].textContent, 'Not sent');
+    const beforePanels = requests.length, beforePanelStorage = JSON.stringify([...stored]);
+    for (const name of ['routine', 'important', 'photos', 'music', 'notes', 'settings', 'profile', 'summary']) {
+      elements[`hub-open-${name}`].click();
+      assert.equal(elements['hub-panel'].open, true);
+      assert.equal(elements[`hub-section-${name}`].classes.has('hidden'), false);
+      assert.equal(nodes.filter(node => node.dataset.hubSection && !node.classes.has('hidden')).length, 1);
+      elements['hub-panel-back'].click();
+      assert.equal(elements['hub-panel'].open, false);
+    }
+    elements['hub-memory-details'].click();
+    assert.equal(elements['hub-section-memory'].classes.has('hidden'), false);
+    elements['hub-panel-back'].click();
+    elements['hub-privacy-open'].click();
+    assert.equal(elements['hub-section-privacy'].classes.has('hidden'), false);
+    elements['hub-panel-back'].click();
+    assert.equal(requests.length, beforePanels, 'opening panels sends no requests');
+    assert.equal(JSON.stringify([...stored]), beforePanelStorage, 'panel navigation does not write feature data');
     assert.match(elements['family-speech-status'].textContent, /1.5 minutes/);
     assert.match(elements['family-memory-status'].textContent, /Not assessed/);
     assert.equal(elements['mood-status'].textContent, 'Today’s mood: Sad.');
@@ -167,6 +189,8 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(stored.get('thumbi-lang'), 'ml');
     assert.equal(doc.documentElement.lang, 'ml');
     assert.ok(!/[A-Za-z]/.test(privacy.textContent));
+    assert.equal(elements['hub-mood-value'].textContent, 'സന്തോഷം');
+    for (const node of nodes.filter(node => node.dataset.hubCopy)) assert.doesNotMatch(node.textContent, /[A-Za-z]/);
     assert.equal(elements['mood-status'].textContent, 'ഇന്നത്തെ മനോഭാവം: സന്തോഷം.');
     assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
     assert.equal(elements['routine-status'].textContent, '');
@@ -222,7 +246,10 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(doc.documentElement.lang, 'en');
     assert.equal(elements['routine-heading'].textContent, 'Daily routine');
     assert.equal(elements['family-main'].classes.has('hidden'), false, 'language sync does not unlock or lock the active caregiver');
+    elements['hub-open-settings'].click();
+    assert.equal(elements['hub-panel'].open, true);
     win.dispatchEvent(new Event('pagehide'));
+    assert.equal(elements['hub-panel'].open, false, 'locking closes the presentation panel');
     stored.set('thumbi-lang', 'ml');
     const restored = new Event('pageshow'); restored.persisted = true;
     win.dispatchEvent(restored); await settle();
@@ -231,6 +258,14 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['family-main'].classes.has('hidden'), true, 'restored caregiver still needs a PIN');
     assert.equal(elements['caregiver-dialog'].open, true);
     assert.equal(elements['fall-dialog'].open, false);
+    elements['hub-open-profile'].click();
+    assert.equal(elements['hub-panel'].open, false, 'a tile cannot bypass the restored PIN gate');
+    assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0);
+    elements['caregiver-pin'].value = '1234'; elements['caregiver-pin-form'].submit(); await settle();
+    elements['hub-privacy-open'].click(); assert.equal(elements['hub-panel'].open, true);
+    elements['caregiver-lock-now'].click();
+    assert.equal(destination, '/'); assert.equal(elements['family-main'].classes.has('hidden'), true);
+    assert.equal(elements['hub-panel'].open, false); assert.equal(elements['fall-dialog'].open, false);
     assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0);
   } finally {
     win.dispatchEvent(new Event('pagehide'));
