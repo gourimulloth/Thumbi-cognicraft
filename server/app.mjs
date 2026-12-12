@@ -93,8 +93,9 @@ export function createApp({ apiKey = process.env.GEMINI_API_KEY, model = process
       if (pathname.split('/').some(part => part.startsWith('.') && part !== '')) {
         json(res, 404, { error: 'not-found' }); return;
       }
-      const file = resolve(PUBLIC_DIR, pathname === '/' ? 'index.html' : `.${pathname}`);
-      if (!file.startsWith(`${PUBLIC_DIR}${sep}`) && file !== resolve(PUBLIC_DIR, 'index.html')) {
+      const page = pathname === '/' ? 'index.html' : (pathname === '/about' || pathname === '/about/') ? 'about.html' : `.${pathname}`;
+      const file = resolve(PUBLIC_DIR, page);
+      if (!file.startsWith(`${PUBLIC_DIR}${sep}`)) {
         json(res, 404, { error: 'not-found' }); return;
       }
       try {

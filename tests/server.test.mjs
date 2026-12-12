@@ -22,15 +22,25 @@ test('home, styles, scripts, favicon and route manifest return their actual cont
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /id="mic-button"/);
-    assert.match(html, /ormma-avatar\.png/);
-    for (const [path, type] of [['/styles.css', 'text/css'], ['/app.js', 'text/javascript'], ['/speech.js', 'text/javascript'], ['/icon.svg', 'image/svg+xml'], ['/ormma-avatar.png', 'image/png']]) {
+    assert.match(html, /thuna-avatar\.png/);
+    assert.match(html, /തുണ/);
+    assert.match(html, /Always by your side/);
+    const about = await fetch(base + '/about');
+    assert.equal(about.status, 200);
+    const aboutHtml = await about.text();
+    assert.match(aboutHtml, /Thuna means "companion" in Malayalam\./);
+    assert.match(aboutHtml, /തുണ എന്നാൽ കൂട്ട്, താങ്ങ്\./);
+    for (const [path, type] of [['/styles.css', 'text/css'], ['/app.js', 'text/javascript'], ['/about.js', 'text/javascript'], ['/speech.js', 'text/javascript'], ['/icon.svg', 'image/svg+xml'], ['/thuna-avatar.png', 'image/png']]) {
       const result = await fetch(base + path);
       assert.equal(result.status, 200, path);
       assert.ok(result.headers.get('content-type').includes(type), path);
     }
     const manifest = await fetch(base + '/manus-routes.json');
     assert.equal(manifest.status, 200);
-    assert.deepEqual((await manifest.json()).routes, [{ path: '/', title: 'Ormma Voice Companion' }]);
+    assert.deepEqual((await manifest.json()).routes, [
+      { path: '/', title: 'Thuna — Voice Companion' },
+      { path: '/about', title: 'About Thuna' },
+    ]);
     assert.equal((await fetch(base + '/.env')).status, 404);
     assert.equal((await fetch(base + '/missing')).status, 404);
   });

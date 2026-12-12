@@ -1,1 +1,6 @@
-{"routes":[{"path":"/","title":"Ormma Voice Companion"}]}
+{
+  "routes": [
+    { "path": "/", "title": "Thuna — Voice Companion" },
+    { "path": "/about", "title": "About Thuna" }
+  ]
+}

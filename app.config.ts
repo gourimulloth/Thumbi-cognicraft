@@ -1,3 +1,3 @@
 export default {
-  logoUrl: "./public/ormma-avatar.png",
+  logoUrl: "./assets/images/icon.png",
 };
