@@ -50,6 +50,8 @@ Reminder UI keeps its established browser-local scheduling, but syncs today's da
 
 Preserve the Kerala kasavu identity: warm cream `#fbf6eb`, ivory `#fffdf7`, woven gold `#b68425`/`#d4a843`, and deep green `#163827`/`#244a38`. The centered column starts with a large date/day and top language toggle, then stacked തുമ്പി/Thumbi elephant wordmark, mascot, large mic, and clear cards. Minimum 24px typography; date 32px (30px on phones); prominent reminder confirmation about 100px high with 32px text. Native form fields and accessible focus outlines support simple interaction.
 
+`public/forest-background.png` is the owner-provided fixed viewport backdrop. A 2.5px CSS blur and 55% cream wash keep it soft; a single shared, aria-hidden layer places ten low-opacity CSS leaves along the screen edges behind the page content. Leaves use lightweight transform-only 16–25 second loops, disabled by the global reduced-motion rule. No image compositing, video or animation dependency is required.
+
 Only the logo and language choices are intentionally bilingual. All other copy follows the selected Malayalam or English mode instantly. Listening glow, thinking breath, and speaking bounce remain CSS-only on the static mascot; reduced motion disables animations. New reminders use the same palette, borders, rounded buttons, and responsive single-column layout.
 
 ## Security and deployment

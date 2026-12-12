@@ -37,6 +37,8 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(html, /id="reminder-not-yet"/);
     assert.match(html, /id="recall-skip"/);
     assert.match(html, /id="recall-demo"/);
+    assert.equal((html.match(/class="falling-leaf"/g) || []).length, 10);
+    assert.match(html, /class="leaf-layer" aria-hidden="true"/);
 
     const family = await fetch(base + '/family');
     assert.equal(family.status, 200);
@@ -46,6 +48,7 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(familyHtml, /id="recall-chart"/);
     assert.match(familyHtml, /id="dashboard-disclaimer"/);
     assert.match(familyHtml, /id="sample-records"/);
+    assert.equal((familyHtml.match(/class="falling-leaf"/g) || []).length, 10);
 
     const about = await fetch(base + '/about');
     assert.equal(about.status, 200);
@@ -53,6 +56,7 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(aboutHtml, /Thumbi is a voice companion for elderly people who live alone\. Like an elephant, Thumbi never forgets/);
     assert.match(aboutHtml, /തനിച്ച് താമസിക്കുന്ന മുതിർന്നവർക്കായുള്ള ഒരു ശബ്ദ കൂട്ടുകാരനാണ് തുമ്പി\./);
     assert.ok(!/Thuna|തുണ/.test(aboutHtml));
+    assert.equal((aboutHtml.match(/class="falling-leaf"/g) || []).length, 10);
 
     for (const [path, type] of [
       ['/styles.css', 'text/css'],
@@ -68,11 +72,21 @@ test('home, family, about, assets and route manifest return their actual content
       ['/recall-family.js', 'text/javascript'],
       ['/icon.svg', 'image/svg+xml'],
       ['/thumbi-avatar.png', 'image/png'],
+      ['/forest-background.png', 'image/png'],
     ]) {
       const result = await fetch(base + path);
       assert.equal(result.status, 200, path);
       assert.ok(result.headers.get('content-type').includes(type), path);
     }
+
+    const css = await (await fetch(base + '/styles.css')).text();
+    assert.match(css, /forest-background\.png/);
+    assert.match(css, /blur\(2\.5px\)/);
+    assert.match(css, /rgba\(251, 246, 235, 0\.55\)/);
+    assert.match(css, /\.page-shell[\s\S]*?z-index: 1/);
+    assert.equal((css.match(/animation-duration: (?:16|17|18|19|20|21|22|23|24|25)s/g) || []).length, 10);
+    assert.match(css, /@keyframes leaf-drift/);
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.falling-leaf[\s\S]*?animation: none !important/);
 
     const manifest = await fetch(base + '/manus-routes.json');
     assert.equal(manifest.status, 200);

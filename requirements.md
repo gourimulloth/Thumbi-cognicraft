@@ -5,6 +5,8 @@ Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adu
 ## Experience and brand
 
 - Preserve the centered Kerala kasavu cream-and-gold layout, dark green text, minimum 24px fonts, large buttons, and phone-friendly single column.
+- Use the owner-provided forest illustration as a fixed full-screen background, softly blurred 2–3px and washed with a cream overlay at about 55% opacity. Keep foreground text, elephant, and buttons clear and high-contrast.
+- Add 8–10 subtle CSS leaves at the screen edges, drifting down and swaying over 15–25 seconds. Keep them behind the interface and turn off their animation when `prefers-reduced-motion` is enabled. Do not add video or heavy dependencies.
 - Show today's local date and weekday in large text at the top; update if the page remains open after midnight.
 - Stack തുമ്പി above Thumbi in the logo, with the small elephant mark. Use `public/thumbi-avatar.png` as a static mascot. Only simple CSS listening glow, thinking breath, and speaking bounce; respect reduced motion.
 - Taglines: Malayalam “ഞാൻ ഓർക്കും, എന്നും കൂടെ”; English “Elephants never forget. Always by your side.”
