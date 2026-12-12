@@ -1,24 +1,25 @@
 import { renderTodayDate } from './date.js';
 
-const STORAGE_KEY = 'thuna-lang';
+const STORAGE_KEY = 'thumbi-lang';
+const LEGACY_STORAGE_KEY = 'thuna-lang';
 
 export const SHARED_COPY = {
   ml: {
     skipMic: 'മൈക്കിലേക്ക് പോകാം',
     skipFamily: 'കുടുംബ പേജിലേക്ക് പോകാം',
-    skipAbout: 'തുണയെക്കുറിച്ച് വായിക്കാം',
-    tagline: 'എന്നും കൂടെ',
+    skipAbout: 'തുമ്പിയെക്കുറിച്ച് വായിക്കാം',
+    tagline: 'ഞാൻ ഓർക്കും, എന്നും കൂടെ',
     navTalk: 'സംസാരിക്കാം',
     navFamily: 'കുടുംബം',
-    navAbout: 'തുണയെക്കുറിച്ച്',
+    navAbout: 'തുമ്പിയെക്കുറിച്ച്',
     footerNote: 'മാതൃകാ വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമല്ല',
     footerFamily: 'മാതൃകാ വിവരങ്ങൾ മാത്രം · യഥാർത്ഥ രോഗികളുടെ വിവരങ്ങൾ നൽകരുത്',
   },
   en: {
     skipMic: 'Skip to microphone',
     skipFamily: 'Skip to Family form',
-    skipAbout: 'Skip to About Thuna',
-    tagline: 'Always by your side',
+    skipAbout: 'Skip to About Thumbi',
+    tagline: 'Elephants never forget. Always by your side.',
     navTalk: 'Talk',
     navFamily: 'Family',
     navAbout: 'About',
@@ -29,7 +30,7 @@ export const SHARED_COPY = {
 
 export function getSavedLanguage() {
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
+    const value = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (value === 'ml' || value === 'en') return value;
   } catch {}
   return 'ml';

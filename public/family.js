@@ -7,9 +7,9 @@ import {
 
 const PAGE_COPY = {
   ml: {
-    title: 'കുടുംബം — തുണ / Thuna',
+    title: 'കുടുംബം — തുമ്പി / Thumbi',
     uploadHeading: 'കുടുംബ ചിത്രം ചേർക്കൂ',
-    uploadIntro: 'ഒരു സെഷനിൽ ഒരു ചിത്രം തുണ കാണിക്കും. നിങ്ങൾ നൽകുന്ന ഓർമ്മ അടിസ്ഥാനമാക്കി തുണ സ്നേഹത്തോടെ സംസാരിക്കും.',
+    uploadIntro: 'ഒരു സെഷനിൽ ഒരു ചിത്രം തുമ്പി കാണിക്കും. നിങ്ങൾ നൽകുന്ന ഓർമ്മ അടിസ്ഥാനമാക്കി തുമ്പി സ്നേഹത്തോടെ സംസാരിക്കും.',
     choosePhoto: 'ചിത്രം തിരഞ്ഞെടുക്കൂ',
     nameLabel: 'പേര്',
     namePlaceholder: 'ഉദാ: മീര',
@@ -24,15 +24,15 @@ const PAGE_COPY = {
     remove: 'നീക്കം ചെയ്യൂ',
     readError: 'ഈ ചിത്രം വായിക്കാനായില്ല. മറ്റൊരു ചിത്രം തിരഞ്ഞെടുക്കൂ.',
     pickFirst: 'ദയവായി ഒരു ചിത്രം തിരഞ്ഞെടുക്കൂ.',
-    savedOk: 'കുടുംബ ഓർമ്മ ചേർത്തു! “സംസാരിക്കാം” പേജിൽ തുണ ഈ ചിത്രം കാണിക്കും.',
+    savedOk: 'കുടുംബ ഓർമ്മ ചേർത്തു! “സംസാരിക്കാം” പേജിൽ തുമ്പി ഈ ചിത്രം കാണിക്കും.',
     saveFailed: 'ചിത്രം ചേർക്കാനായില്ല. എല്ലാ വിവരങ്ങളും നൽകി വീണ്ടും ശ്രമിക്കൂ.',
     loadFailed: 'ചിത്രങ്ങൾ ലോഡ് ചെയ്യാനായില്ല.',
     deleteFailed: 'നീക്കം ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.',
   },
   en: {
-    title: 'Family — തുണ / Thuna',
+    title: 'Family — തുമ്പി / Thumbi',
     uploadHeading: 'Add a family photo',
-    uploadIntro: 'Thuna shows one photo per session on the main screen and uses your short story gently as background.',
+    uploadIntro: 'Thumbi shows one photo per session on the main screen and uses your short story gently as background.',
     choosePhoto: 'Choose photo',
     nameLabel: 'Name',
     namePlaceholder: 'e.g. Meera',
@@ -156,8 +156,8 @@ function renderPhotos(photos) {
         const res = await fetch(`/api/photos/${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('delete-failed');
         try {
-          if (sessionStorage.getItem('thuna-session-photo-id') === photo.id) {
-            sessionStorage.removeItem('thuna-session-photo-id');
+          if (sessionStorage.getItem('thumbi-session-photo-id') === photo.id) {
+            sessionStorage.removeItem('thumbi-session-photo-id');
           }
         } catch {}
         await loadPhotos();
@@ -237,7 +237,7 @@ $('photo-form').addEventListener('submit', async event => {
     const data = await res.json();
     if (!res.ok || !data.photo) throw new Error(data.error || 'save-failed');
     try {
-      sessionStorage.setItem('thuna-session-photo-id', data.photo.id);
+      sessionStorage.setItem('thumbi-session-photo-id', data.photo.id);
     } catch {}
     $('photo-form').reset();
     preparedImageData = '';

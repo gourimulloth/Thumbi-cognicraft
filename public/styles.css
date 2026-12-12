@@ -237,31 +237,25 @@ textarea:focus-visible {
 
 .brand-text {
   display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
 }
 
 .brand-ml {
   font-size: 40px;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.12;
   color: var(--green);
 }
 
 .brand-en {
-  font-size: 36px;
+  font-size: 30px;
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.3px;
   color: var(--green-mid);
-}
-
-.brand-slash {
-  font-size: 32px;
-  font-weight: 700;
-  color: var(--gold);
 }
 
 .brand-tagline {
@@ -405,15 +399,15 @@ textarea:focus-visible {
 
 /* Three simple CSS-only states: listening (soft glow), thinking (calm breath), speaking (gentle bounce) */
 .avatar-frame[data-phase="listening"] {
-  animation: thuna-listen-glow 1.8s ease-in-out infinite;
+  animation: thumbi-listen-glow 1.8s ease-in-out infinite;
 }
 
 .avatar-frame[data-phase="thinking"] {
-  animation: thuna-think-breath 1.6s ease-in-out infinite;
+  animation: thumbi-think-breath 1.6s ease-in-out infinite;
 }
 
 .avatar-frame[data-phase="speaking"] {
-  animation: thuna-speak-bounce 1.15s ease-in-out infinite;
+  animation: thumbi-speak-bounce 1.15s ease-in-out infinite;
 }
 
 .state-badge {
@@ -939,7 +933,7 @@ textarea:focus-visible {
 }
 
 /* CSS-only avatar state animations */
-@keyframes thuna-listen-glow {
+@keyframes thumbi-listen-glow {
   0%, 100% {
     box-shadow: 0 0 0 6px rgba(212, 168, 67, 0.34), 0 0 28px 10px rgba(182, 132, 37, 0.42);
   }
@@ -948,7 +942,7 @@ textarea:focus-visible {
   }
 }
 
-@keyframes thuna-think-breath {
+@keyframes thumbi-think-breath {
   0%, 100% {
     box-shadow: 0 0 0 4px rgba(36, 74, 56, 0.16);
   }
@@ -957,7 +951,7 @@ textarea:focus-visible {
   }
 }
 
-@keyframes thuna-speak-bounce {
+@keyframes thumbi-speak-bounce {
   0%, 100% {
     transform: translateY(0);
   }

@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SYSTEM_PROMPT, buildRequest, shortReply, getCompanionReply } from '../server/companion.mjs';
 
-const EXPECTED_PROMPT = "You are Thuna, a kind granddaughter keeping an elderly person company. Always reply in the language they chose. Use very short, simple sentences (max 2 sentences). Ask only one question at a time. Start by greeting warmly and asking how they are or if they ate. Only talk about the family photo if the user asks or after a few turns. Never correct them, never quiz them unless it's a memory check. If they repeat themselves, respond patiently as if hearing it for the first time. Do not invent facts about their family; only use details from the photo story provided. If they mention pain, dizziness or an emergency, tell them calmly to call their family or doctor. Never diagnose. Use natural spoken Malayalam, not formal or textbook Malayalam.";
+const EXPECTED_PROMPT = "You are Thumbi, a gentle, friendly elephant companion and warm friend keeping an elderly person company. Always reply in the language they chose. Use very short, simple sentences (max 2 sentences). Ask only one question at a time. Start by greeting warmly and asking how they are or if they ate. Only talk about the family photo if the user asks or after a few turns. Never correct them, never quiz them unless it's a memory check. If they repeat themselves, respond patiently as if hearing it for the first time. Do not invent facts about their family; only use details from the photo story provided. If they mention pain, dizziness or an emergency, tell them calmly to call their family or doctor. Never diagnose. Use natural spoken Malayalam, not formal or textbook Malayalam.";
 
 const sample = { message: 'I enjoyed some tea.', language: 'en', history: [], apiKey: 'test-only-not-a-real-key' };
 const response = (text, extra = {}) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, ...extra }] }), { status: 200 });
 
 test('retains the exact requested system prompt and non-diagnosis boundary', () => {
   assert.equal(SYSTEM_PROMPT, EXPECTED_PROMPT);
+  assert.ok(!/granddaughter/i.test(SYSTEM_PROMPT));
   const instruction = buildRequest('Hello', 'en').systemInstruction.parts[0].text;
   assert.ok(instruction.startsWith(EXPECTED_PROMPT));
   assert.match(instruction, /Never claim to diagnose dementia/);

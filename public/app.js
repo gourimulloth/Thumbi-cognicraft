@@ -16,11 +16,11 @@ import {
 
 const PAGE_COPY = {
   ml: {
-    title: 'തുണ / Thuna — എന്നും കൂടെ',
+    title: 'തുമ്പി / Thumbi — ഞാൻ ഓർക്കും, എന്നും കൂടെ',
     todayPhoto: 'ഇന്നത്തെ കുടുംബ ചിത്രം',
     talkAboutPhoto: 'ഈ ചിത്രത്തെക്കുറിച്ച് സംസാരിക്കാം',
     you: 'നിങ്ങൾ',
-    thuna: 'തുണ',
+    companionName: 'തുമ്പി',
     readAloud: 'വായിച്ചു കേൾക്കാം',
     stop: 'നിർത്തൂ',
     newChat: 'പുതിയ സംഭാഷണം',
@@ -29,21 +29,21 @@ const PAGE_COPY = {
     help: 'സഹായം',
     chooseVoice: 'ശബ്ദം തിരഞ്ഞെടുക്കൂ',
     autoVoice: 'സ്വയം തിരഞ്ഞെടുത്ത മലയാള ശബ്ദം',
-    voicePitch: 'ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.4)',
+    voicePitch: 'ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.1)',
     testVoice: 'ശബ്ദം കേൾക്കാം',
-    resetVoice: 'പഴയതുപോലെ (1.4)',
+    resetVoice: 'പഴയതുപോലെ (1.1)',
     typePrompt: 'എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?',
     typePlaceholder: 'ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…',
     send: 'അയയ്ക്കൂ',
     helpText: 'മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.',
-    greeting: 'നമസ്കാരം, ഞാൻ തുണയാണ്. ഇന്ന് സുഖമാണോ?',
-    sampleVoice: 'നമസ്കാരം, ഞാൻ തുണയാണ്. എന്നും കൂടെയുണ്ട്.',
+    greeting: 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?',
+    sampleVoice: 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഞാൻ ഓർക്കും, എന്നും കൂടെയുണ്ട്.',
     photoAskPrompt: 'ഈ കുടുംബ ചിത്രത്തെക്കുറിച്ച് എന്നോട് സ്നേഹത്തോടെ ഒരു ചോദ്യം ചോദിക്കൂ.',
     states: {
       ready: { status: 'സംസാരിക്കാൻ തയ്യാറാണ്', mic: 'സംസാരിക്കാൻ തൊടൂ' },
       listening: { status: 'കേൾക്കുന്നുണ്ട്… പതുക്കെ പറയൂ', mic: 'നിർത്താൻ വീണ്ടും തൊടൂ' },
-      thinking: { status: 'തുണ ആലോചിക്കുകയാണ്…', mic: 'ഒരു നിമിഷം…' },
-      speaking: { status: 'തുണ സംസാരിക്കുകയാണ്…', mic: 'വീണ്ടും സംസാരിക്കാൻ തൊടൂ' },
+      thinking: { status: 'തുമ്പി ആലോചിക്കുകയാണ്…', mic: 'ഒരു നിമിഷം…' },
+      speaking: { status: 'തുമ്പി സംസാരിക്കുകയാണ്…', mic: 'വീണ്ടും സംസാരിക്കാൻ തൊടൂ' },
     },
     errors: {
       unsupported: 'ഈ ബ്രൗസറിൽ മൈക്ക് കേൾക്കാനാവില്ല. “എഴുതി പറയാം” ഉപയോഗിക്കൂ.',
@@ -72,11 +72,11 @@ const PAGE_COPY = {
     },
   },
   en: {
-    title: 'തുണ / Thuna — Always by your side',
+    title: 'തുമ്പി / Thumbi — Elephants never forget. Always by your side.',
     todayPhoto: 'Today’s family photo',
     talkAboutPhoto: 'Talk about this photo',
     you: 'You',
-    thuna: 'Thuna',
+    companionName: 'Thumbi',
     readAloud: 'Read aloud',
     stop: 'Stop',
     newChat: 'New chat',
@@ -84,22 +84,22 @@ const PAGE_COPY = {
     typeInstead: 'Type instead',
     help: 'Help',
     chooseVoice: 'Choose voice',
-    autoVoice: 'Auto (Recommended English female voice)',
-    voicePitch: 'Voice pitch (default 1.4)',
+    autoVoice: 'Auto (Recommended gentle English voice)',
+    voicePitch: 'Voice pitch (default 1.1)',
     testVoice: 'Test voice',
-    resetVoice: 'Reset (1.4)',
+    resetVoice: 'Reset (1.1)',
     typePrompt: 'What would you like to say?',
     typePlaceholder: 'Tell me about your day…',
     send: 'Send message',
     helpText: 'Tap the large microphone button and speak naturally. Tap again when done. Family members can add photos on the Family page above.',
-    greeting: 'Hello, I am Thuna. How are you feeling today?',
-    sampleVoice: 'Hello, I am Thuna, always by your side.',
+    greeting: 'Hello, I am Thumbi. How are you feeling today?',
+    sampleVoice: 'Hello, I am Thumbi. Elephants never forget, and I am always by your side.',
     photoAskPrompt: 'Please ask me gently about this family photo.',
     states: {
       ready: { status: 'Ready to talk', mic: 'Tap to talk' },
       listening: { status: 'Listening… take your time', mic: 'Tap again when done' },
-      thinking: { status: 'Thuna is thinking…', mic: 'One moment…' },
-      speaking: { status: 'Thuna is speaking…', mic: 'Tap to speak again' },
+      thinking: { status: 'Thumbi is thinking…', mic: 'One moment…' },
+      speaking: { status: 'Thumbi is speaking…', mic: 'Tap to speak again' },
     },
     errors: {
       unsupported: 'Speech listening is not supported in this browser. Please use “Type instead”.',
@@ -146,12 +146,12 @@ let epoch = 0;
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
 
-const voiceKey = lang => `thuna-voice-uri-${lang}`;
+const voiceKey = lang => `thumbi-voice-uri-${lang}`;
 
 function loadVoicePrefs() {
   try {
     voiceURI = localStorage.getItem(voiceKey(language)) || '';
-    const savedPitch = localStorage.getItem('thuna-voice-pitch');
+    const savedPitch = localStorage.getItem('thumbi-voice-pitch');
     voicePitch = savedPitch ? clampPitch(savedPitch) : DEFAULT_PITCH;
   } catch {
     voiceURI = '';
@@ -164,7 +164,7 @@ function loadVoicePrefs() {
 function saveVoicePrefs() {
   try {
     localStorage.setItem(voiceKey(language), voiceURI);
-    localStorage.setItem('thuna-voice-pitch', String(voicePitch));
+    localStorage.setItem('thumbi-voice-pitch', String(voicePitch));
   } catch {}
 }
 
@@ -241,7 +241,7 @@ function pickSessionPhoto(advance = false) {
   }
   let chosen = null;
   try {
-    const savedId = sessionStorage.getItem('thuna-session-photo-id');
+    const savedId = sessionStorage.getItem('thumbi-session-photo-id');
     const savedIdx = allPhotos.findIndex(p => p.id === savedId);
     if (advance && savedIdx !== -1) {
       chosen = allPhotos[(savedIdx + 1) % allPhotos.length];
@@ -250,7 +250,7 @@ function pickSessionPhoto(advance = false) {
     } else {
       chosen = allPhotos[0];
     }
-    sessionStorage.setItem('thuna-session-photo-id', chosen.id);
+    sessionStorage.setItem('thumbi-session-photo-id', chosen.id);
   } catch {
     chosen = allPhotos[0];
   }

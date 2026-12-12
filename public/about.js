@@ -6,14 +6,14 @@ import {
 
 const PAGE_COPY = {
   ml: {
-    title: 'തുണയെക്കുറിച്ച് — തുണ / Thuna',
-    aboutHeading: 'തുണയെക്കുറിച്ച്',
-    backToTalk: 'തുണയുമായി സംസാരിക്കാം',
+    title: 'തുമ്പിയെക്കുറിച്ച് — തുമ്പി / Thumbi',
+    aboutHeading: 'തുമ്പിയെക്കുറിച്ച്',
+    backToTalk: 'തുമ്പിയുമായി സംസാരിക്കാം',
   },
   en: {
-    title: 'About Thuna — തുണ / Thuna',
-    aboutHeading: 'About Thuna',
-    backToTalk: 'Talk with Thuna',
+    title: 'About Thumbi — തുമ്പി / Thumbi',
+    aboutHeading: 'About Thumbi',
+    backToTalk: 'Talk with Thumbi',
   },
 };
 

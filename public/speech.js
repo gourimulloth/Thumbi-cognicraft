@@ -1,4 +1,4 @@
-export const DEFAULT_PITCH = 1.4;
+export const DEFAULT_PITCH = 1.1;
 export const DEFAULT_RATE = 0.9;
 
 const FEMALE_HINT = /\b(female|woman|sobhana|neerja|heera|veena|priya|kavya|lekha|swara|aditi|kajal|ananya|zira|aria|jenny|sonia|samantha|ava|susan|natasha|libby|clara|emma|olivia|victoria|karen|moira|tessa|fiona)\b/i;

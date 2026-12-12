@@ -26,9 +26,10 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(html, /id="mic-button"/);
     assert.match(html, /id="lang-ml"/);
     assert.match(html, /id="lang-en"/);
-    assert.match(html, /thuna-avatar\.png/);
-    assert.match(html, /തുണ/);
-    assert.match(html, />Thuna</);
+    assert.match(html, /thumbi-avatar\.png/);
+    assert.match(html, /തുമ്പി/);
+    assert.match(html, />Thumbi</);
+    assert.ok(!/Thuna|തുണ/.test(html));
     assert.match(html, /id="voice-select"/);
     assert.match(html, /id="pitch-range"/);
 
@@ -41,8 +42,9 @@ test('home, family, about, assets and route manifest return their actual content
     const about = await fetch(base + '/about');
     assert.equal(about.status, 200);
     const aboutHtml = await about.text();
-    assert.match(aboutHtml, /Thuna means "companion" in Malayalam\./);
-    assert.match(aboutHtml, /തുണ എന്നാൽ കൂട്ട്, താങ്ങ്\./);
+    assert.match(aboutHtml, /Thumbi is a voice companion for elderly people who live alone\. Like an elephant, Thumbi never forgets/);
+    assert.match(aboutHtml, /തനിച്ച് താമസിക്കുന്ന മുതിർന്നവർക്കായുള്ള ഒരു ശബ്ദ കൂട്ടുകാരനാണ് തുമ്പി\./);
+    assert.ok(!/Thuna|തുണ/.test(aboutHtml));
 
     for (const [path, type] of [
       ['/styles.css', 'text/css'],
@@ -53,7 +55,7 @@ test('home, family, about, assets and route manifest return their actual content
       ['/i18n.js', 'text/javascript'],
       ['/speech.js', 'text/javascript'],
       ['/icon.svg', 'image/svg+xml'],
-      ['/thuna-avatar.png', 'image/png'],
+      ['/thumbi-avatar.png', 'image/png'],
     ]) {
       const result = await fetch(base + path);
       assert.equal(result.status, 200, path);
@@ -63,9 +65,9 @@ test('home, family, about, assets and route manifest return their actual content
     const manifest = await fetch(base + '/manus-routes.json');
     assert.equal(manifest.status, 200);
     assert.deepEqual((await manifest.json()).routes, [
-      { path: '/', title: 'Thuna — Voice Companion' },
-      { path: '/family', title: 'Thuna — Family Photos' },
-      { path: '/about', title: 'About Thuna' },
+      { path: '/', title: 'Thumbi — Voice Companion' },
+      { path: '/family', title: 'Thumbi — Family Photos' },
+      { path: '/about', title: 'About Thumbi' },
     ]);
     assert.equal((await fetch(base + '/.env')).status, 404);
     assert.equal((await fetch(base + '/missing')).status, 404);

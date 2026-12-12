@@ -12,9 +12,9 @@ const server = createApp();
 server.requestTimeout = 30000;
 server.headersTimeout = 10000;
 server.on('error', error => {
-  console.error(`Thuna could not start (${error.code || 'server error'}).`);
+  console.error(`Thumbi could not start (${error.code || 'server error'}).`);
   process.exit(1); // Never silently pick another port.
 });
-server.listen(port, host, () => console.log(`Thuna is ready on ${host}:${port}.`));
+server.listen(port, host, () => console.log(`Thumbi is ready on ${host}:${port}.`));
 process.on('SIGTERM', () => server.close(() => process.exit(0)));
 process.on('SIGINT', () => server.close(() => process.exit(0)));
