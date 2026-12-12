@@ -122,6 +122,17 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['important-list'].children[0].children[1].textContent, 'Sample');
     assert.equal(requests.length, requestsBeforeImportant, 'fictional facts stay outside all API payloads');
 
+    assert.equal(elements['music-heading'].textContent, 'Music');
+    assert.equal(elements['music-list'].children.length, 2);
+    assert.equal(elements['music-list'].children[0].children[1].textContent, 'Sample');
+    const requestsBeforeMusic = requests.length;
+    elements['music-title'].value = 'Fictional music choice';
+    elements['music-link'].value = 'https://youtu.be/jmrvDx4okis';
+    elements['music-form'].submit(); await settle();
+    assert.equal(JSON.parse(stored.get('thumbi-music-songs')).length, 3);
+    assert.equal(elements['music-list'].children.length, 3);
+    assert.equal(requests.length, requestsBeforeMusic, 'songs never enter any API payload');
+
     elements['reminder-kind'].value = 'medicine'; elements['reminder-time'].value = '23:59';
     elements['reminder-form'].submit(); await settle();
     assert.equal(JSON.parse(stored.get('thumbi-reminders')).length, 1);
@@ -137,6 +148,11 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
     assert.equal(elements['routine-status'].textContent, '');
     assert.equal(elements['routine-list'].children[0].children[0].children[0].textContent, 'പ്രഭാതഭക്ഷണം');
+    for (const id of ['music-heading', 'music-note', 'music-title-label', 'music-link-label', 'music-submit', 'music-status']) {
+      assert.doesNotMatch(elements[id].textContent, /[A-Za-z]/, id);
+    }
+    assert.doesNotMatch(elements['music-list'].children[0].children[0].textContent, /[A-Za-z]/);
+    assert.doesNotMatch(elements['music-list'].children[2].children[0].textContent, /[A-Za-z]/, 'missing translation stays localized');
     for (const id of ['important-heading', 'important-note', 'important-timing', 'important-privacy', 'run-important-things', 'important-demo-note']) {
       assert.ok(!/[A-Za-z]/.test(elements[id].textContent), id);
     }

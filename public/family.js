@@ -12,6 +12,7 @@ import { RECALL_COPY } from './recall.js';
 import { initFamilyRoutine } from './routine.js';
 import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, getCalmTime, isCalmTime, requestCalmPreview, saveCalmTime, validCalmTime } from './calm-mode.js';
 import { initFamilyImportantThings } from './important-things.js';
+import { initFamilyMusic } from './music.js';
 
 const PAGE_COPY = {
   ml: {
@@ -81,6 +82,7 @@ let dashboardError = false;
 let dashboardLoading = true;
 const routineManager = initFamilyRoutine({ language });
 const importantManager = initFamilyImportantThings({ language });
+const musicManager = initFamilyMusic({ language });
 const careClient = createCareClient();
 let careManager = null;
 let speechController = null;
@@ -244,6 +246,7 @@ function applyLanguage(next, { persist = true } = {}) {
   reminderManager.setLanguage(language);
   routineManager.setLanguage(language);
   importantManager.setLanguage(language);
+  musicManager.setLanguage(language);
   if (persist) careManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   showNotice('');

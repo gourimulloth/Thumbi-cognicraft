@@ -93,7 +93,10 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     elements['recall-demo'].click(); await settle();
     assert.equal(spoken.length, beforeManual);
     elements['calm-music'].click();
-    assert.match(elements['calm-card-status'].textContent, /not available/);
+    assert.equal(elements['music-dialog'].open, true);
+    assert.equal(elements['music-song-buttons'].children.length, 2);
+    assert.equal(elements['music-player'].children.length, 0, 'opening never autoplays');
+    elements['music-close'].click();
     elements['calm-photos'].click();
     assert.equal(elements['memory-card'].scrolled, true);
     assert.equal(elements['ask-photo-button'].focused, true);
@@ -101,6 +104,9 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     elements['lang-ml'].click(); await settle();
     elements['calm-music'].click();
     for (const id of ['calm-card-title', 'calm-card-question', 'calm-music', 'calm-photos', 'calm-card-status']) assert.ok(!/[A-Za-z]/.test(elements[id].textContent), id);
+    assert.equal(elements['music-dialog'].open, true);
+    assert.doesNotMatch(elements['music-dialog-heading'].textContent, /[A-Za-z]/);
+    elements['music-close'].click();
     await type('മാതൃക മാത്രം');
     assert.equal(spoken.at(-1).lang, 'ml-IN');
     assert.equal(spoken.at(-1).rate, 0.7);
@@ -147,10 +153,15 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     assert.equal(elements['recall-demo'].disabled, true);
     assert.equal(elements['reply-text'].textContent, 'Hello, I am Thumbi. How are you feeling today?');
     assert.equal(elements['status-text'].textContent, 'Ready to talk');
+    elements['music-open'].click();
+    elements['music-song-buttons'].children[0].click();
+    assert.equal(elements['music-player'].children.length, 1);
     stored.set('thumbi-reminders', JSON.stringify([{ id: 'sample-meal', kind: 'meal', time: '16:00', enabled: true }]));
     const reminderEvent = new Event('storage'); reminderEvent.key = 'thumbi-reminders';
     win.dispatchEvent(reminderEvent); await settle();
     assert.equal(elements['reminder-dialog'].open, true, 'reminders continue in calm mode');
+    assert.equal(elements['music-dialog'].open, false, 'reminder closes Music first');
+    assert.equal(elements['music-player'].children.length, 0, 'reminder stops remote playback');
     assert.equal(spoken.at(-1).rate, 0.7);
     assert.equal(spoken.at(-1).volume, 0.65);
     elements['reminder-not-yet'].click();

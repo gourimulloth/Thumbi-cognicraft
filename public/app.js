@@ -20,6 +20,7 @@ import { initTalkRoutine } from './routine.js';
 import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, consumeCalmPreview, getCalmTime, isCalmTime } from './calm-mode.js';
 import { initMoodCheckIn } from './mood.js';
 import { initTalkImportantThings } from './important-talk.js';
+import { initTalkMusic } from './music-talk.js';
 
 const PAGE_COPY = {
   ml: {
@@ -169,6 +170,7 @@ let voicePitch = DEFAULT_PITCH;
 let careManager = null;
 let moodManager = null;
 let importantManager = null;
+let musicManager = null;
 const routineManager = initTalkRoutine({
   getLanguage: () => language,
   speak: text => {
@@ -179,7 +181,7 @@ const routineManager = initTalkRoutine({
 const recallDemo = initRecallDemo({
   getLanguage: () => language,
   getPhoto: () => sessionPhoto,
-  canStart: () => !calmActive && !isCalmTime(getCalmTime()) && !importantManager?.active,
+  canStart: () => !calmActive && !isCalmTime(getCalmTime()) && !importantManager?.active && !musicManager?.active,
   getInputCopy: () => ({ prompt: PAGE_COPY[language].typePrompt, placeholder: PAGE_COPY[language].typePlaceholder }),
   prepare: () => {
     cancelActivity();
@@ -204,7 +206,7 @@ const reminderManager = initReminders({
 moodManager = initMoodCheckIn({
   getLanguage: () => language,
   canChoose: () => phase === 'ready' && !recallDemo.active && !importantManager?.active && !careManager?.active
-    && !$('reminder-dialog').open && !$('fall-dialog').open && !document.hidden,
+    && !$('reminder-dialog').open && !$('fall-dialog').open && !musicManager?.active && !document.hidden,
   reportMood: value => careManager?.recordMood(value),
   respond: text => {
     currentReply = text;
@@ -225,7 +227,7 @@ importantManager = initTalkImportantThings({
   getLanguage: () => language,
   canStart: () => phase === 'ready' && !recallDemo.active && !careManager?.active
     && !document.hidden && !$('reminder-dialog').open && !$('fall-dialog').open
-    && !$('history-dialog').open && !$('message-input').value.trim(),
+    && !$('history-dialog').open && !musicManager?.active && !$('message-input').value.trim(),
   isCalm: () => calmActive || isCalmTime(getCalmTime()),
   prepare: () => {
     cancelActivity();
@@ -238,6 +240,14 @@ importantManager = initTalkImportantThings({
   setReply: text => { currentReply = text; $('reply-text').textContent = text; },
   play: (text, onReady) => playText(text, { onReady }),
   onState: () => { recallDemo.render(); setPhase(phase); importantManager?.render(); },
+});
+
+musicManager = initTalkMusic({
+  getLanguage: () => language,
+  canOpen: () => phase !== 'listening' && phase !== 'thinking' && !recallDemo.active && !importantManager?.active
+    && !careManager?.active && !$('reminder-dialog').open && !$('fall-dialog').open && !$('history-dialog').open,
+  prepare: () => { cancelActivity(); setPhase('ready'); },
+  onState: () => setPhase(phase),
 });
 
 const voiceKey = lang => `thumbi-voice-uri-${lang}`;
@@ -326,6 +336,8 @@ function setPhase(next) {
   $('send-button').disabled = busy || importantSpeaking;
   $('message-input').disabled = busy || importantSpeaking;
   $('thinking-dots').classList.toggle('hidden', next !== 'thinking');
+  $('music-open').disabled = busy || recallDemo.active || importantManager?.active || musicManager?.active;
+  $('calm-music').disabled = $('music-open').disabled;
   moodManager?.render();
   importantManager?.render();
 }
@@ -346,6 +358,7 @@ function cancelActivity() {
 }
 
 function cancelForInterruption() {
+  musicManager?.close();
   const wasRecall = recallDemo.active;
   const wasImportant = importantManager?.active;
   importantManager?.interrupt();
@@ -501,6 +514,7 @@ function applyLanguage(next, { persist = true } = {}) {
   reminderManager.setLanguage(language);
   routineManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
+  musicManager?.setLanguage();
   renderSessionPhoto();
   populateVoiceSelect();
   resetConversation(false);
@@ -741,10 +755,6 @@ $('help-toggle').addEventListener('click', () => {
   toggleDrawer('help-toggle', 'help-panel');
 });
 
-$('calm-music').addEventListener('click', () => {
-  calmCardStatus = 'musicUnavailable';
-  renderCalmCard();
-});
 $('calm-photos').addEventListener('click', () => {
   calmCardStatus = sessionPhoto ? '' : 'photosUnavailable';
   renderCalmCard();

@@ -58,6 +58,8 @@ test('actual Talk demo, normal retrieval and mic answers stay local, gentle, lan
     await tick(9999); assert.equal(elements['important-inline'].classes.has('hidden'), true); await tick(1); question();
     assert.equal(elements['routine-card-button'].disabled, true); assert.equal(elements['recall-demo'].disabled, true);
     assert.equal(elements['ask-photo-button'].disabled, true); assert.equal(elements['mood-check-good'].disabled, true);
+    assert.equal(elements['music-open'].disabled, true);
+    elements['music-open'].click(); assert.equal(elements['music-dialog'].open, false);
     assert.equal(elements['message-input-label'].textContent, 'Do you remember when Arun calls?');
     assert.equal(elements['mic-button'].disabled, false); assert.equal(elements['send-button'].disabled, false);
     elements['mic-button'].click(); assert.equal(recording.lang, 'en-IN');
@@ -76,7 +78,20 @@ test('actual Talk demo, normal retrieval and mic answers stay local, gentle, lan
     // Ending temporary mode restores normal facts. Explicit Help start uses normal gaps.
     elements['lang-ml'].click(); await settle(); elements['lang-en'].click(); await settle();
     elements['important-start'].click(); await settle(); assert.match(elements['reply-text'].textContent, /Let us share/);
-    await tick(59_999); assert.equal(elements['important-inline'].classes.has('hidden'), true); await tick(1); question();
+    const requestsBeforeMusic = requests.length;
+    elements['music-open'].click();
+    assert.equal(elements['music-dialog'].open, true);
+    assert.equal(elements['music-song-buttons'].children.length, 2);
+    assert.equal(elements['music-player'].children.length, 0);
+    elements['music-song-buttons'].children[0].click();
+    assert.match(elements['music-player'].children[0].attributes.src, /^https:\/\/www.youtube-nocookie.com\/embed\/jmrvDx4okis\?autoplay=1/);
+    assert.equal(elements['mood-check-good'].disabled, true);
+    await tick(60_000); assert.equal(elements['important-inline'].classes.has('hidden'), true, 'Music defers the due question');
+    assert.ok(requests.slice(requestsBeforeMusic).every(item => item.url !== '/api/chat'), 'Music makes no AI request');
+    assert.doesNotMatch(JSON.stringify(requests), /jmrvDx4okis|Warming Light|Beautiful Piano Music/, 'songs never enter any API payload');
+    elements['music-close'].click();
+    assert.equal(elements['music-dialog'].open, false); assert.equal(elements['music-player'].children.length, 0);
+    await tick(1); question();
     elements['important-unsure'].click(); await settle();
     assert.deepEqual(JSON.parse(stored.get(IMPORTANT_PROGRESS_KEY)).items[0].completed, [true]);
     assert.equal(elements['message-input-label'].textContent, 'What would you like to say?');

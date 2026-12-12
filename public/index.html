@@ -125,6 +125,8 @@
         </button>
       </section>
 
+      <button id="music-open" class="action-button gold music-open" type="button" aria-haspopup="dialog" aria-controls="music-dialog">പാട്ട്</button>
+
       <section class="routine-talk-card" aria-labelledby="routine-card-title">
         <h2 id="routine-card-title">ഇപ്പോൾ / അടുത്തത്</h2>
         <button id="routine-card-button" class="routine-card-button" type="button">
@@ -223,6 +225,22 @@
         <p id="fall-audio-note" role="status"></p>
         <button id="fall-fine" class="reminder-taken-button" type="button" data-care-copy="fine"></button>
         <button id="fall-close" class="reminder-not-yet hidden" type="button" data-care-copy="close"></button>
+      </dialog>
+
+      <dialog id="music-dialog" class="music-dialog" aria-labelledby="music-dialog-heading" aria-describedby="music-listen-note">
+        <div class="music-dialog-header">
+          <h2 id="music-dialog-heading"></h2>
+          <button id="music-close" class="action-button" type="button"></button>
+        </div>
+        <p id="music-listen-note"></p>
+        <p id="music-load-status" role="status"></p>
+        <div id="music-song-buttons" class="music-song-buttons"></div>
+        <p id="music-play-status" role="status" aria-live="polite"></p>
+        <div id="music-player" class="music-player"></div>
+        <div class="button-row">
+          <button id="music-stop" class="action-button" type="button" disabled></button>
+          <a id="music-fallback" class="action-button link-button hidden" target="_blank" rel="noopener noreferrer"></a>
+        </div>
       </dialog>
 
       <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-heading">

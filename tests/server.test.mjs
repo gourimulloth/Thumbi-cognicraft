@@ -23,6 +23,13 @@ test('home, family, about, assets and route manifest return their actual content
     const home = await fetch(base);
     assert.equal(home.status, 200);
     const html = await home.text();
+    const csp = home.headers.get('content-security-policy');
+    assert.match(csp, /frame-src https:\/\/www.youtube-nocookie.com https:\/\/player.vimeo.com;/);
+    assert.match(csp, /script-src 'self';/);
+    assert.match(csp, /connect-src 'self';/);
+    assert.match(html, /id="music-open"/);
+    assert.match(html, /id="music-dialog"/);
+    assert.doesNotMatch(html, /<audio|<iframe|lyrics/i, 'no hosted audio or automatic remote player');
     assert.match(html, /id="mic-button"/);
     assert.match(html, /id="lang-ml"/);
     assert.match(html, /id="lang-en"/);
@@ -89,6 +96,8 @@ test('home, family, about, assets and route manifest return their actual content
       ['/speech.js', 'text/javascript'],
       ['/reminders.js', 'text/javascript'],
       ['/calm-mode.js', 'text/javascript'],
+      ['/music.js', 'text/javascript'],
+      ['/music-talk.js', 'text/javascript'],
       ['/recall.js', 'text/javascript'],
       ['/recall-talk.js', 'text/javascript'],
       ['/recall-family.js', 'text/javascript'],

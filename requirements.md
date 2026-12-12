@@ -43,7 +43,7 @@ Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adu
 - Family's existing Demo tools card contains a calm-mode start-time setting, default 4:00 PM (`16:00`). Save it in this browser, separately from routines and reminders. Calm mode runs from that local device time until midnight each day while Talk is open; refresh on time, foreground and setting changes.
 - During calm mode, Thumbi uses extra-short reassuring replies, never argues or corrects, and asks no recall questions. Suppress both automatic checks and the manual Help demo; discard an unfinished recall check when calm mode begins. Keep medical safety advice and all existing language behavior.
 - Reuse the chosen browser voice and pitch, but speak slower (rate 0.7) and softer (volume 0.65) only during calm mode. Outside it, preserve rate 0.85 and full volume. Actual playback depends on the browser and device.
-- Talk shows a calm card asking “Would you like music or to look at photos?” with two large selected-language buttons. Photos scrolls to today's existing session family photo. No Music screen exists, so retain the Music button and show an honest localized not-available message, not a broken route or an added music feature.
+- Talk shows a calm card asking “Would you like music or to look at photos?” with two large selected-language buttons. Photos scrolls to today's existing session family photo. Music opens the same large song-selection dialog as Talk's Music button; it never starts a song automatically.
 - “Preview calm mode” under Family Demo tools opens Talk in temporary calm mode for that visit only, without changing the saved time. It does not start the fall simulation, send Telegram, or make an AI request. Refresh or leaving Talk clears preview; scheduled calm mode still applies.
 - Preserve all unrelated features, layout, mascot, routine behavior, reminders and care integrations.
 
@@ -66,6 +66,15 @@ Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adu
 - Language switching, New chat, hidden/page exit, reminders and fall alerts clear unfinished input and invalidate stale speech callbacks. Normal same-day scheduling may resume safely; no yesterday-to-today carryover. Evening scheduled/preview calm mode suppresses all Important things questions and retains existing slower/softer voice rules; no exception is added for the demo.
 - Family Demo tools has “Run important things now”, a one-use Talk handoff. It uses the selected-language saved sample facts, or one built-in fictional Arun fact when none are available. Two rounds use 10-second and 30-second gaps. Demo results stay only in page memory, never overwrite normal completion, and demo mode ends on language change or leaving Talk. It does not start fall/Telegram tests or make an AI call.
 - Preserve all unrelated design, branding, features and services. Show storage/speech failure honestly; verification uses isolated fictional data and mocked services.
+
+## Music
+
+- Family can add, edit and delete up to five songs as a short title (maximum 80 characters per language) and an HTTPS link. The limit includes two initially available instrumental examples labelled Sample. Persist the list in this browser only; deleting samples, including all songs, remains effective after refresh.
+- Keep independent Malayalam/English title slots. Family can switch language and edit to add a translation. Never display the other language's title; Talk uses a localized generic song name if its translation is missing. All app-owned Music labels switch immediately.
+- Talk has one large Music button opening a native dialog with large title buttons. Tapping a YouTube or public Vimeo song loads that service's remote player and requests playback. Other HTTPS music links open the service in a separate tab. Always offer a clear external fallback. Provider availability, ads and browser autoplay restrictions may require another Play tap; do not claim playback is verified from a frame load.
+- Do not embed lyrics or host, download or retain audio files. Save titles and links only, with identifiers and sample labels; no listening history, completion records, Gemini, care or Telegram payloads. Remote services receive requests only when the person selects a song or explicitly opens its link.
+- Stop/Close removes the embedded player. Escape, language switch, page exit or hiding the page also stops it. Reminders and fall alerts close Music before speaking; active listening, AI requests and recall/retrieval defer opening Music. A Music dialog delays scheduled Important things prompts and prevents mood interference. External tabs remain controlled by their service.
+- Preserve the existing design, mascot, voice settings, language behavior and unrelated features. Use no paid service or new runtime dependency. Verify with fictional configuration and mocked services.
 
 ## Daily reminders
 

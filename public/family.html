@@ -195,6 +195,26 @@
         <div id="important-list" class="important-list"></div>
         <p id="important-privacy"></p>
       </section>
+      <section class="section-card music-manager" aria-labelledby="music-heading">
+        <h2 id="music-heading" class="section-title"></h2>
+        <p id="music-note"></p>
+        <form id="music-form" class="music-form">
+          <div class="field-group">
+            <label id="music-title-label" for="music-title"></label>
+            <input id="music-title" type="text" maxlength="80" required autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label id="music-link-label" for="music-link"></label>
+            <input id="music-link" type="url" maxlength="2048" required autocomplete="off" aria-describedby="music-note">
+          </div>
+          <div class="button-row">
+            <button id="music-submit" class="action-button primary" type="submit"></button>
+            <button id="music-cancel" class="action-button hidden" type="button"></button>
+          </div>
+        </form>
+        <p id="music-status" role="status" aria-live="polite"></p>
+        <div id="music-list" class="music-list"></div>
+      </section>
       <section class="section-card reminders-card" aria-labelledby="reminders-heading">
         <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
         <p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>
