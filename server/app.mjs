@@ -93,7 +93,10 @@ export function validateChat(body) {
     }
     photoContext = { name, relationship, story };
   }
-  return { message, language: body.language, history: safeHistory, photoContext };
+  if (body.calmMode !== undefined && typeof body.calmMode !== 'boolean') {
+    throw new CompanionError('invalid-request', 400);
+  }
+  return { message, language: body.language, history: safeHistory, photoContext, calmMode: body.calmMode === true };
 }
 
 export function createApp({

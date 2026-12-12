@@ -309,6 +309,7 @@ export async function speak({
   voiceURI = '',
   pitch = DEFAULT_PITCH,
   rate = DEFAULT_RATE,
+  volume = 1,
   signal,
   onFinish,
   onError,
@@ -370,7 +371,7 @@ export async function speak({
     utterance.lang = voice.lang || (language === 'ml' ? 'ml-IN' : 'en-IN');
     utterance.rate = rate;
     utterance.pitch = clampPitch(pitch);
-    utterance.volume = 1;
+    utterance.volume = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
     const currentUtterance = utterance;
     currentUtterance.onstart = () => {
       clearTimeout(startTimer);

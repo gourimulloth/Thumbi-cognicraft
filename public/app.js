@@ -17,6 +17,7 @@ import { initReminders } from './reminders.js';
 import { initRecallDemo } from './recall-talk.js';
 import { initCare } from './care.js';
 import { initTalkRoutine } from './routine.js';
+import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, consumeCalmPreview, getCalmTime, isCalmTime } from './calm-mode.js';
 
 const PAGE_COPY = {
   ml: {
@@ -157,6 +158,10 @@ let speechController = null;
 let epoch = 0;
 let speechRetry = null;
 
+let calmPreview = consumeCalmPreview();
+let calmActive = calmPreview || isCalmTime(getCalmTime());
+let calmCardStatus = '';
+let calmTimer = null;
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
 let careManager = null;
@@ -170,6 +175,7 @@ const routineManager = initTalkRoutine({
 const recallDemo = initRecallDemo({
   getLanguage: () => language,
   getPhoto: () => sessionPhoto,
+  canStart: () => !calmActive && !isCalmTime(getCalmTime()),
   getInputCopy: () => ({ prompt: PAGE_COPY[language].typePrompt, placeholder: PAGE_COPY[language].typePlaceholder }),
   prepare: () => {
     cancelActivity();
@@ -180,12 +186,12 @@ const recallDemo = initRecallDemo({
     setPhase('ready');
   },
   setReply: text => { currentReply = text; $('reply-text').textContent = text; },
-  play: (text, onReady) => playText(text, { onReady }),
+  play: (text, onReady) => { refreshCalmMode(); if (!calmActive) playText(text, { onReady }); },
   onComplete: records => careManager?.recordRecall(records),
 });
 const reminderManager = initReminders({
   language,
-  getVoiceSettings: () => ({ voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
+  getVoiceSettings: () => calmVoiceSettings(calmPreview || isCalmTime(getCalmTime()), { voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
   beforeAlert: cancelForInterruption,
   onChange: () => careManager?.syncReminders(),
   canAlert: () => !careManager?.active && !$('fall-dialog').open,
@@ -273,7 +279,7 @@ function setPhase(next) {
   $('replay-button').disabled = next !== 'ready' || !currentReply;
   $('stop-speaking').classList.toggle('hidden', next !== 'speaking');
   $('ask-photo-button').disabled = busy || recallDemo.active;
-  $('recall-demo').disabled = busy;
+  $('recall-demo').disabled = busy || calmActive;
   $('send-button').disabled = busy;
   $('message-input').disabled = busy;
   $('thinking-dots').classList.toggle('hidden', next !== 'thinking');
@@ -306,6 +312,38 @@ function cancelForInterruption() {
     $('message-input').value = '';
   }
   setPhase('ready');
+}
+
+function renderCalmCard() {
+  const copy = CALM_COPY[language];
+  $('calm-card').classList.toggle('hidden', !calmActive);
+  $('calm-card-title').textContent = calmPreview ? copy.previewHeading : copy.heading;
+  $('calm-card-question').textContent = copy.question;
+  $('calm-music').textContent = copy.music;
+  $('calm-photos').textContent = copy.photos;
+  $('calm-card-status').textContent = copy[calmCardStatus] || '';
+}
+
+function refreshCalmMode() {
+  const next = calmPreview || isCalmTime(getCalmTime());
+  const changed = next !== calmActive;
+  calmActive = next;
+  if (changed && next) {
+    if (recallDemo.active) cancelForInterruption();
+    else if (phase === 'thinking') {
+      cancelForInterruption();
+      currentReply = PAGE_COPY[language].greeting;
+      $('reply-text').textContent = currentReply;
+    }
+    else if (phase === 'speaking') { stopAudio(); setPhase('ready'); }
+  }
+  renderCalmCard();
+  if (changed) { recallDemo.render(); setPhase(phase); }
+}
+
+function startCalmTimer() {
+  if (calmTimer !== null) return;
+  calmTimer = setInterval(refreshCalmMode, 15000);
 }
 
 function renderHistory() {
@@ -418,9 +456,11 @@ function applyLanguage(next, { persist = true } = {}) {
   populateVoiceSelect();
   resetConversation(false);
   careManager?.setLanguage(language);
+  refreshCalmMode();
 }
 
 function playText(text, { onReady, onSpeechError } = {}) {
+  refreshCalmMode();
   if (!text || phase === 'listening' || phase === 'thinking') return;
   stopAudio();
   notice(null);
@@ -447,9 +487,7 @@ function playText(text, { onReady, onSpeechError } = {}) {
   speak({
     text,
     language,
-    voiceURI,
-    pitch: voicePitch,
-    rate: DEFAULT_RATE,
+    ...calmVoiceSettings(calmActive, { voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
     signal: controller.signal,
     onFinish: () => {
       if (token !== epoch || controller.signal.aborted) return;
@@ -462,6 +500,10 @@ function playText(text, { onReady, onSpeechError } = {}) {
 }
 
 async function sendMessage(raw, { hideUserText = false } = {}) {
+  const wasRecall = recallDemo.active;
+  refreshCalmMode();
+  // Discard an in-flight recall answer if the scheduled mode just started.
+  if (wasRecall && calmActive) return;
   const message = raw.trim();
   if (!message || message.length > 1200) { notice('invalid-request'); return; }
   if (phase === 'thinking') return;
@@ -491,6 +533,7 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
         language,
         history,
         photoContext: photoContextPayload(),
+        calmMode: calmActive,
       }),
       signal: controller.signal,
     });
@@ -505,7 +548,7 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
     $('reply-text').textContent = data.reply;
     $('message-input').value = '';
     setPhase('ready');
-    playText(currentReply, { onReady: () => recallDemo.afterChat() });
+    playText(currentReply, { onReady: () => { refreshCalmMode(); recallDemo.afterChat(); } });
   } catch (error) {
     if (token !== epoch) return;
     currentReply = '';
@@ -535,6 +578,7 @@ function toggleDrawer(buttonId, panelId) {
 }
 
 mic.addEventListener('click', () => {
+  refreshCalmMode();
   if (phase === 'thinking') return;
   if (phase === 'listening') { recognition?.stop(); return; }
   if (phase === 'speaking' && recallDemo.active) recallDemo.markReady();
@@ -641,9 +685,35 @@ $('help-toggle').addEventListener('click', () => {
   toggleDrawer('help-toggle', 'help-panel');
 });
 
-window.addEventListener('pagehide', () => resetConversation(false));
+$('calm-music').addEventListener('click', () => {
+  calmCardStatus = 'musicUnavailable';
+  renderCalmCard();
+});
+$('calm-photos').addEventListener('click', () => {
+  calmCardStatus = sessionPhoto ? '' : 'photosUnavailable';
+  renderCalmCard();
+  if (sessionPhoto) {
+    renderSessionPhoto();
+    $('memory-card').scrollIntoView({ behavior: 'auto', block: 'start' });
+    $('ask-photo-button').focus({ preventScroll: true });
+  }
+});
+window.addEventListener('storage', event => {
+  if (event.key === CALM_TIME_KEY || event.key === null) refreshCalmMode();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCalmMode(); });
+window.addEventListener('pageshow', () => { refreshCalmMode(); startCalmTimer(); });
+window.addEventListener('pagehide', () => {
+  clearInterval(calmTimer);
+  calmTimer = null;
+  calmPreview = false;
+  calmActive = isCalmTime(getCalmTime());
+  resetConversation(false);
+  renderCalmCard();
+});
 
 applyLanguage(language, { persist: false });
+startCalmTimer();
 
 fetch('/api/photos')
   .then(res => res.json())

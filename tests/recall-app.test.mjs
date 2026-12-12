@@ -27,8 +27,14 @@ class Element extends EventTarget {
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); };
 
 test('actual app intercepts raw recall, sends only complete aggregate indicators, and clears interrupted checks', async () => {
-  const keys = ['document', 'window', 'localStorage', 'sessionStorage', 'fetch', 'SpeechSynthesisUtterance', 'setInterval', 'clearInterval'];
+  const keys = ['document', 'window', 'localStorage', 'sessionStorage', 'fetch', 'SpeechSynthesisUtterance', 'setInterval', 'clearInterval', 'Date'];
   const originals = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  const NativeDate = Date;
+  const daytime = new NativeDate(2026, 11, 12, 10, 0).getTime();
+  globalThis.Date = class extends NativeDate {
+    constructor(...args) { super(...(args.length ? args : [daytime])); }
+    static now() { return daytime; }
+  };
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   const elements = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(match => [match[1], new Element()]));
   const doc = new EventTarget();

@@ -238,6 +238,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
       await speak({
         text: reminderText(kind, 'spoken'), language: lang,
         voiceURI: settings.voiceURI || '', pitch: settings.pitch ?? DEFAULT_PITCH, rate: settings.rate ?? DEFAULT_RATE,
+        volume: settings.volume ?? 1,
         signal: audioController.signal, onFinish: () => {}, onError: showError,
       });
     } catch { showError('speech-error'); }

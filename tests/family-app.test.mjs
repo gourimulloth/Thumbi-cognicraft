@@ -59,6 +59,8 @@ test('actual Family controller shares summary/chart state, configures reminders 
   globalThis.document = doc;
   globalThis.localStorage = storage(stored); globalThis.sessionStorage = storage(new Map());
   const win = new EventTarget();
+  let destination = '';
+  win.location = { assign: value => { destination = value; } };
   win.setInterval = () => 0;
   win.speechSynthesis = { getVoices: () => [], cancel() {} };
   globalThis.window = win;
@@ -85,6 +87,19 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.match(privacy.textContent, /not saved or sent to the chat AI/);
     assert.match(privacy.textContent, /counts and timing are saved locally/);
     assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0, 'no send on load');
+    assert.equal(elements['calm-start-time'].value, '16:00');
+    assert.equal(elements['calm-start-label'].textContent, 'Calm mode start time');
+    assert.equal(elements['preview-calm-mode'].textContent, 'Preview calm mode');
+    const requestsBeforeCalm = requests.length;
+    elements['calm-start-time'].value = '17:30';
+    elements['calm-start-time'].dispatchEvent(new Event('change'));
+    assert.equal(stored.get('thumbi-calm-start-time'), '17:30');
+    assert.match(elements['calm-setting-status'].textContent, /saved/);
+    elements['calm-start-time'].value = '';
+    elements['calm-start-time'].dispatchEvent(new Event('change'));
+    assert.equal(stored.get('thumbi-calm-start-time'), '17:30');
+    assert.match(elements['calm-setting-status'].textContent, /valid time/);
+    assert.equal(requests.length, requestsBeforeCalm);
 
     assert.equal(elements['routine-list'].children.length, 4);
     assert.equal(elements['routine-heading'].textContent, 'Daily routine');
@@ -113,6 +128,17 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.match(elements['send-test-summary'].textContent, /പരീക്ഷണ സംഗ്രഹം/);
     assert.match(elements['photo-list'].children[0].children[0].children[1].children[0].textContent, /മീര/);
     assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0);
+    assert.equal(elements['calm-start-time'].value, '17:30');
+    for (const id of ['calm-start-label', 'calm-setting-note', 'calm-setting-status', 'preview-calm-mode', 'calm-preview-note']) {
+      assert.ok(!/[A-Za-z]/.test(elements[id].textContent), id);
+    }
+    const requestsBeforePreview = requests.length;
+    elements['preview-calm-mode'].click();
+    assert.equal(destination, '/#calm-card');
+    assert.ok(globalThis.sessionStorage.getItem('thumbi-calm-preview'));
+    assert.equal(stored.get('thumbi-calm-start-time'), '17:30');
+    assert.equal(requests.length, requestsBeforePreview, 'preview sends no request itself');
+    assert.equal(elements['fall-dialog'].open, false);
   } finally {
     win.dispatchEvent(new Event('pagehide'));
     for (const [key, value] of Object.entries(originals)) {

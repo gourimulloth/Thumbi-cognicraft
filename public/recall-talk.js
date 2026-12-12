@@ -1,6 +1,6 @@
 import { createRecallFlow, RECALL_COPY } from './recall.js';
 
-export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}), prepare, setReply, play, onComplete = () => {}, document: doc = document, clock }) {
+export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}), canStart = () => true, prepare, setReply, play, onComplete = () => {}, document: doc = document, clock }) {
   const flow = createRecallFlow({ clock });
   const $ = id => doc.getElementById(id);
   const copy = () => RECALL_COPY[getLanguage()];
@@ -16,7 +16,7 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
     $('recall-inline').classList.toggle('hidden', !visible);
     $('recall-progress').textContent = flow.active ? text.progress(flow.step) : completed ? text.discarded : '';
     $('recall-demo').textContent = text.tryDemo;
-    $('recall-demo').classList.toggle('hidden', visible);
+    $('recall-demo').classList.toggle('hidden', visible || !canStart());
     $('recall-skip').textContent = text.skip;
     $('recall-skip').classList.toggle('hidden', !flow.active);
     $('recall-dashboard').textContent = text.dashboard;
@@ -50,6 +50,7 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
   }
 
   function start() {
+    if (!canStart()) return;
     generation++;
     pendingNext = null;
     prepare();

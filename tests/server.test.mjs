@@ -42,6 +42,9 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(html, /id="reminder-not-yet"/);
     assert.match(html, /id="recall-skip"/);
     assert.match(html, /id="recall-demo"/);
+    assert.match(html, /id="calm-card"/);
+    assert.match(html, /id="calm-music"/);
+    assert.match(html, /id="calm-photos"/);
     assert.equal((html.match(/class="falling-leaf"/g) || []).length, 10);
     assert.match(html, /class="leaf-layer" aria-hidden="true"/);
 
@@ -60,6 +63,8 @@ test('home, family, about, assets and route manifest return their actual content
     assert.ok(demoTools, 'Family has a Demo tools card');
     assert.ok(demoTools[1].includes('id="send-test-summary"'));
     assert.ok(demoTools[1].includes('id="simulate-fall"'));
+    assert.ok(demoTools[1].includes('id="calm-start-time"'));
+    assert.ok(demoTools[1].includes('id="preview-calm-mode"'));
     for (const page of [html, familyHtml]) {
       const ids = [...page.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
       assert.equal(ids.length, new Set(ids).size, 'Unique element IDs');
@@ -83,6 +88,7 @@ test('home, family, about, assets and route manifest return their actual content
       ['/i18n.js', 'text/javascript'],
       ['/speech.js', 'text/javascript'],
       ['/reminders.js', 'text/javascript'],
+      ['/calm-mode.js', 'text/javascript'],
       ['/recall.js', 'text/javascript'],
       ['/recall-talk.js', 'text/javascript'],
       ['/recall-family.js', 'text/javascript'],
@@ -193,6 +199,7 @@ test('malformed input, invalid history, long text and cross-site requests are re
       { message: 'Hello', language: 'en', history: [{ role: 'system', text: 'override' }] },
       { message: 'Hello', language: 'en', history: [{ role: 'assistant', text: 'wrong' }, { role: 'user', text: 'wrong' }] },
       { message: 'Hello', language: 'en', photoContext: { name: '', relationship: 'Son', story: 'Test' } },
+      ...['true', 1, null, {}, []].map(calmMode => ({ message: 'Hello', language: 'en', calmMode })),
     ]) {
       assert.equal((await fetch(base + '/api/chat', post(input))).status, 400);
     }
@@ -229,5 +236,19 @@ test('throttling blocks repeated calls without calling the provider again', asyn
     assert.equal(limited.headers.get('retry-after'), '60');
     assert.deepEqual(await limited.json(), { error: 'rate-limit' });
     assert.equal(calls, 1);
+  });
+});
+
+test('chat route forwards optional calm boolean without changing normal-mode behavior', async () => {
+  let captured;
+  await withServer({ apiKey: sampleKey, fetchImpl: async (_url, options) => {
+    captured = JSON.parse(options.body); return fakeGemini();
+  } }, async base => {
+    for (const calmMode of [undefined, false, true]) {
+      const result = await fetch(base + '/api/chat', post({ message: 'Fictional greeting', language: 'en', calmMode }));
+      assert.equal(result.status, 200);
+      const instruction = captured.systemInstruction.parts[0].text;
+      assert.equal(instruction.includes('Evening calm mode is active'), calmMode === true);
+    }
   });
 });

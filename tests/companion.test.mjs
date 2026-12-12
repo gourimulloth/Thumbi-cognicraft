@@ -66,3 +66,24 @@ test('thinking text is never exposed as the spoken reply', async () => {
   const fetchImpl = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ thought: true, text: 'Private thinking' }, { text: 'I’m here with you.' }] } }] }));
   assert.equal(await getCompanionReply({ ...sample, fetchImpl }), 'I’m here with you.');
 });
+
+test('calm prompt is conditional, extra-short, no-recall and never corrective in both languages', async () => {
+  for (const language of ['en', 'ml']) {
+    const normal = buildRequest('Sample only', language).systemInstruction.parts[0].text;
+    assert.ok(!normal.includes('Evening calm mode is active'));
+    const calm = buildRequest('Sample only', language, [], null, true).systemInstruction.parts[0].text;
+    assert.match(calm, /Evening calm mode is active/);
+    assert.match(calm, /two extra-short sentences/);
+    assert.match(calm, /Never ask recall questions or quiz memory/);
+    assert.match(calm, /Never argue, contradict or correct/);
+    assert.match(calm, /Never claim to diagnose dementia/);
+    let sent;
+    await getCompanionReply({ ...sample, language, calmMode: true, fetchImpl: async (_url, options) => {
+      sent = JSON.parse(options.body); return response('I am here with you.');
+    } });
+    assert.match(sent.systemInstruction.parts[0].text, /Evening calm mode is active/);
+  }
+  const long = 'A peaceful sample '.repeat(60);
+  assert.ok(shortReply(long, true).length <= 240);
+  assert.ok(shortReply(long).length > 240 && shortReply(long).length <= 420);
+});

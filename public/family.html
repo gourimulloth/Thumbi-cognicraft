@@ -70,6 +70,16 @@
         <p data-care-copy="testNote"></p>
         <p id="test-summary-status" role="status" aria-live="polite"></p>
         <p data-care-copy="fallNote"></p>
+        <div class="calm-settings">
+          <div class="field-group">
+            <label id="calm-start-label" for="calm-start-time">ശാന്തമായി സംസാരിക്കാൻ തുടങ്ങുന്ന സമയം</label>
+            <input id="calm-start-time" type="time" value="16:00" required aria-describedby="calm-setting-note">
+          </div>
+          <p id="calm-setting-note"></p>
+          <p id="calm-setting-status" role="status" aria-live="polite"></p>
+          <button id="preview-calm-mode" class="action-button" type="button">ശാന്തമായ സംസാരം പരീക്ഷിക്കൂ</button>
+          <p id="calm-preview-note"></p>
+        </div>
       </section>
 
       <section class="section-card care-card" aria-labelledby="mood-heading">

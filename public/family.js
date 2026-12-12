@@ -10,6 +10,7 @@ import { initReminders } from './reminders.js';
 import { clampPitch, DEFAULT_PITCH, DEFAULT_RATE, speak } from './speech.js';
 import { RECALL_COPY } from './recall.js';
 import { initFamilyRoutine } from './routine.js';
+import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, getCalmTime, isCalmTime, requestCalmPreview, saveCalmTime, validCalmTime } from './calm-mode.js';
 
 const PAGE_COPY = {
   ml: {
@@ -81,13 +82,14 @@ const routineManager = initFamilyRoutine({ language });
 const careClient = createCareClient();
 let careManager = null;
 let speechController = null;
+let calmSettingStatus = '';
 function stopSpeech() { speechController?.abort(); window.speechSynthesis?.cancel(); }
 function voiceSettings() {
   try {
     const saved = localStorage.getItem('thumbi-voice-pitch');
-    return { voiceURI: localStorage.getItem(`thumbi-voice-uri-${language}`) || '',
-      pitch: saved && Number(saved) !== 1.1 ? clampPitch(saved) : DEFAULT_PITCH, rate: DEFAULT_RATE };
-  } catch { return { pitch: DEFAULT_PITCH, rate: DEFAULT_RATE }; }
+    return calmVoiceSettings(isCalmTime(getCalmTime()), { voiceURI: localStorage.getItem(`thumbi-voice-uri-${language}`) || '',
+      pitch: saved && Number(saved) !== 1.1 ? clampPitch(saved) : DEFAULT_PITCH, rate: DEFAULT_RATE });
+  } catch { return calmVoiceSettings(isCalmTime(getCalmTime()), { pitch: DEFAULT_PITCH, rate: DEFAULT_RATE }); }
 }
 const reminderManager = initReminders({
   language, getVoiceSettings: voiceSettings, beforeAlert: stopSpeech,
@@ -222,6 +224,16 @@ function renderPhotos(photos) {
   }
 }
 
+function renderCalmSettings() {
+  const copy = CALM_COPY[language];
+  $('calm-start-label').textContent = copy.startLabel;
+  $('calm-setting-note').textContent = copy.settingNote;
+  $('calm-setting-status').textContent = copy[calmSettingStatus] || '';
+  $('preview-calm-mode').textContent = copy.preview;
+  $('calm-preview-note').textContent = copy.previewNote;
+  $('calm-start-time').value = getCalmTime();
+}
+
 function applyLanguage(next, { persist = true } = {}) {
   language = next === 'en' ? 'en' : 'ml';
   if (persist) saveLanguage(language);
@@ -233,6 +245,7 @@ function applyLanguage(next, { persist = true } = {}) {
   document.title = PAGE_COPY[language].title;
   showNotice('');
   renderPhotos(cachedPhotos);
+  renderCalmSettings();
   renderRecallDashboard(language, document, cachedCare, { loading: dashboardLoading, error: dashboardError });
 }
 
@@ -248,6 +261,23 @@ async function loadPhotos() {
 
 $('lang-ml').addEventListener('click', () => applyLanguage('ml'));
 $('lang-en').addEventListener('click', () => applyLanguage('en'));
+
+$('calm-start-time').addEventListener('change', () => {
+  const time = $('calm-start-time').value;
+  calmSettingStatus = !validCalmTime(time) ? 'invalid' : saveCalmTime(time) ? 'saved' : 'saveFailed';
+  $('calm-setting-status').textContent = CALM_COPY[language][calmSettingStatus];
+});
+$('preview-calm-mode').addEventListener('click', () => {
+  if (!requestCalmPreview()) {
+    calmSettingStatus = 'previewFailed';
+    $('calm-setting-status').textContent = CALM_COPY[language].previewFailed;
+    return;
+  }
+  window.location.assign('/#calm-card');
+});
+window.addEventListener('storage', event => {
+  if (event.key === CALM_TIME_KEY || event.key === null) { calmSettingStatus = ''; renderCalmSettings(); }
+});
 
 $('photo-file').addEventListener('change', async event => {
   showNotice('');
