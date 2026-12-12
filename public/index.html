@@ -63,6 +63,17 @@
 
       <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
 
+      <section class="section-card care-card" aria-labelledby="mood-heading">
+        <h2 id="mood-heading" class="section-title" data-care-copy="heading"></h2>
+        <p data-care-copy="moodNote"></p>
+        <div class="button-row">
+          <button id="mood-good" class="action-button" type="button" aria-pressed="false" data-care-copy="good"></button>
+          <button id="mood-okay" class="action-button" type="button" aria-pressed="false" data-care-copy="okay"></button>
+          <button id="mood-low" class="action-button" type="button" aria-pressed="false" data-care-copy="low"></button>
+        </div>
+        <p id="mood-status" role="status"></p>
+      </section>
+
       <section class="reminders-card" aria-labelledby="reminders-heading">
         <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
         <p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>
@@ -137,16 +148,39 @@
       </section>
 
       <section id="recall-panel" class="section-card recall-card" aria-labelledby="recall-heading">
-        <h2 id="recall-heading" class="section-title">ഓർമ്മ ചോദ്യങ്ങളുടെ മാതൃക</h2>
+        <h2 id="recall-heading" class="section-title">ചില ലളിതമായ ഓർമ്മ ചോദ്യങ്ങൾ</h2>
         <p id="recall-privacy"></p>
         <p id="recall-progress" class="recall-progress" role="status" aria-live="polite"></p>
         <p id="recall-note"></p>
         <div class="button-row">
-          <button id="recall-demo" class="action-button gold" type="button">മൂന്ന് മാതൃകാ ചോദ്യങ്ങൾ പരീക്ഷിക്കാം</button>
+          <button id="recall-demo" class="action-button gold" type="button">മൂന്ന് ലളിതമായ ചോദ്യങ്ങൾ നോക്കാം</button>
           <button id="recall-skip" class="action-button hidden" type="button">ഈ ചോദ്യങ്ങൾ ഒഴിവാക്കാം</button>
         </div>
         <a id="recall-dashboard" href="/family"></a>
       </section>
+
+      <section class="section-card care-card" aria-labelledby="telegram-heading">
+        <h2 id="telegram-heading" class="section-title" data-care-copy="telegramHeading"></h2>
+        <p data-care-copy="schedule"></p>
+        <p data-care-copy="privacy"></p>
+        <p id="care-status" role="status" aria-live="polite"></p>
+        <p id="summary-status"></p>
+        <p id="reminder-sync-status"></p>
+        <h3 data-care-copy="fallHeading"></h3>
+        <p data-care-copy="fallNote"></p>
+        <button id="simulate-fall" class="action-button gold" type="button" disabled data-care-copy="simulate"></button>
+      </section>
+
+      <dialog id="fall-dialog" class="reminder-dialog" aria-labelledby="fall-title" aria-describedby="fall-description">
+        <h2 id="fall-title" class="reminder-alert-title" data-care-copy="fallHeading"></h2>
+        <p id="fall-description" data-care-copy="fallNote"></p>
+        <p id="fall-question" class="reminder-alert-text"></p>
+        <p id="fall-countdown" class="fall-countdown" role="timer" aria-live="off"></p>
+        <p id="fall-result" role="status" aria-live="polite"></p>
+        <p id="fall-audio-note" role="status"></p>
+        <button id="fall-fine" class="reminder-taken-button" type="button" data-care-copy="fine"></button>
+        <button id="fall-close" class="reminder-not-yet hidden" type="button" data-care-copy="close"></button>
+      </dialog>
 
       <div class="utility-row">
         <button id="voice-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="voice-panel" data-i18n="voiceSettings">ശബ്ദ ക്രമീകരണം</button>
@@ -186,7 +220,7 @@
     </main>
 
     <footer class="page-footer">
-      <span class="lbl-ml" data-i18n="footerNote">മാതൃകാ വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമല്ല</span>
+      <span class="lbl-ml" data-i18n="footerNote">സമ്മതത്തോടെയുള്ള വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമോ അടിയന്തര സേവനമോ അല്ല</span>
     </footer>
   </div>
   <div class="kasavu-band" aria-hidden="true"></div>

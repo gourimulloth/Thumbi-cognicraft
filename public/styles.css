@@ -1296,3 +1296,14 @@ textarea:focus-visible {
 .sample-day { padding: 16px; border: 2px solid var(--gold-line); border-radius: 14px; background: var(--cream); }
 .sample-day h3 { font-size: 26px; margin: 0 0 10px; }
 .sample-day p + p { margin-top: 12px !important; }
+
+/* Local care reporting reuses the existing cream, gold and green components. */
+.care-card { width: 100%; }
+.care-card p, .care-card h3 { margin: 0; overflow-wrap: anywhere; }
+.care-card h2 { font-size: 30px; }
+.care-card .action-button[aria-pressed="true"] { background: var(--green-mid); color: var(--white); }
+.fall-countdown { font-size: 34px; font-weight: 800; color: var(--gold-deep); }
+#fall-dialog { max-height: calc(100vh - 32px); overflow-y: auto; }
+#fall-dialog p { overflow-wrap: anywhere; }
+#fall-fine { margin-top: 16px; }
+#dashboard-load-status { color: var(--danger); font-weight: 700; }

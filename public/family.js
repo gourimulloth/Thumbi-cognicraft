@@ -5,6 +5,7 @@ import {
   saveLanguage,
 } from './i18n.js';
 import { renderRecallDashboard } from './recall-family.js';
+import { createCareClient } from './care.js';
 
 const PAGE_COPY = {
   ml: {
@@ -59,6 +60,10 @@ const $ = id => document.getElementById(id);
 let language = getSavedLanguage();
 let preparedImageData = '';
 let cachedPhotos = [];
+let cachedCare = null;
+let dashboardError = false;
+let dashboardLoading = true;
+const careClient = createCareClient();
 
 function showNotice(text) {
   const box = $('family-notice');
@@ -181,7 +186,19 @@ function applyLanguage(next, { persist = true } = {}) {
   document.title = PAGE_COPY[language].title;
   showNotice('');
   renderPhotos(cachedPhotos);
-  renderRecallDashboard(language);
+  renderRecallDashboard(language, document, cachedCare, { loading: dashboardLoading, error: dashboardError });
+  if (persist) careClient.post('/api/care/events', {
+    id: crypto.randomUUID(), type: 'language', language, value: null,
+  }).catch(() => {});
+}
+
+async function loadDashboard() {
+  try {
+    cachedCare = await careClient.status();
+    dashboardError = !cachedCare.storageReady;
+  } catch { cachedCare = null; dashboardError = true; }
+  dashboardLoading = false;
+  renderRecallDashboard(language, document, cachedCare, { error: dashboardError });
 }
 
 async function loadPhotos() {
@@ -255,3 +272,6 @@ $('photo-form').addEventListener('submit', async event => {
 
 applyLanguage(language, { persist: false });
 loadPhotos();
+loadDashboard();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadDashboard(); });
+setInterval(() => { if (!document.hidden) loadDashboard(); }, 30000);

@@ -26,7 +26,7 @@ class Element extends EventTarget {
 }
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); };
 
-test('actual app intercepts typed and spoken recall without requests, storage, or history and clears interrupted checks', async () => {
+test('actual app intercepts raw recall, sends only complete aggregate indicators, and clears interrupted checks', async () => {
   const keys = ['document', 'window', 'localStorage', 'sessionStorage', 'fetch', 'SpeechSynthesisUtterance', 'setInterval', 'clearInterval'];
   const originals = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -68,6 +68,8 @@ test('actual app intercepts typed and spoken recall without requests, storage, o
   globalThis.clearInterval = () => {};
   globalThis.fetch = async (url, options) => {
     requests.push({ url, body: options?.body });
+    if (url === '/api/care') return Response.json({ csrfToken: 'test-only-csrf', configured: true, storageReady: true, today: {}, fall: null });
+    if (url === '/api/care/events') return Response.json({ ok: true });
     if (url === '/api/photos') return Response.json({ photos: [{ id: 'sample', name: 'Meera', relationship: 'Granddaughter', story: 'Sample only.', imageData: 'data:image/png;base64,AA==', ml: { name: 'മീര' }, en: { name: 'Meera' } }] });
     if (url === '/api/health') return Response.json({ geminiConfigured: true });
     if (url === '/api/chat') return failChat ? Response.json({ error: 'quota' }, { status: 429 }) : Response.json({ reply: JSON.parse(options.body).language === 'en' ? 'I am glad to hear from you.' : 'പറഞ്ഞത് കേട്ടതിൽ സന്തോഷം.' });
@@ -97,6 +99,9 @@ test('actual app intercepts typed and spoken recall without requests, storage, o
     assert.equal(chatRequests().length, 1);
     assert.equal(elements['user-text'].textContent, '');
     assert.match(elements['reply-text'].textContent, /Thank you/);
+    const recallEvents = requests.filter(request => request.url === '/api/care/events' && JSON.parse(request.body).type === 'recall');
+    assert.equal(recallEvents.length, 1);
+    assert.equal(JSON.parse(recallEvents[0].body).value.records.length, 3);
     assert.ok(!JSON.stringify([...stored, ...session]).includes('private-demo-answer'));
 
     await type('Another fictional greeting');
@@ -109,7 +114,7 @@ test('actual app intercepts typed and spoken recall without requests, storage, o
     assert.equal(elements['message-input'].value, '');
     assert.equal(elements['user-text'].textContent, '');
     assert.equal(elements['recall-progress'].textContent, '');
-    assert.equal(elements['recall-heading'].textContent, 'ഓർമ്മ ചോദ്യങ്ങളുടെ മാതൃക');
+    assert.equal(elements['recall-heading'].textContent, 'ചില ലളിതമായ ഓർമ്മ ചോദ്യങ്ങൾ');
     elements['recall-demo'].click();
     await settle();
     assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണ്?');

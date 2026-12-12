@@ -17,6 +17,8 @@ test('three localized questions use the current weekday and selected photo witho
   }
   const missing = createRecallQuestions('en', null, saturday)[1];
   assert.equal(answerMatches('Someone', missing.accepted), null);
+  const fictionalPhoto = createRecallQuestions('en', { ...photo, isSample: true }, saturday)[1];
+  assert.equal(answerMatches('Meera', fictionalPhoto.accepted), null);
   assert.equal(answerMatches('NotSaturday', ['Saturday']), false);
   assert.equal(normalizeAnswer('  MEERA!  '), 'meera');
 });

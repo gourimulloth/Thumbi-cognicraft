@@ -1,6 +1,6 @@
 # Thumbi requirements
 
-Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adults living alone in Kerala. Use sample data only. Keep code simple and dependency-free, with no paid integrations or real patient records.
+Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adults living alone in Kerala. Keep code simple and dependency-free, with no paid integrations. On 12 December 2026 the owner explicitly approved real local mood, reminder confirmations, speech duration and aggregate recall indicators for Telegram delivery. This is a single-household local prototype, not a production health service.
 
 ## Experience and brand
 
@@ -29,20 +29,30 @@ Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adu
 - Pop up an accessible alert and speak it in the currently selected language while the Talk page is open and the device/browser can play audio. Do not promise closed-app, locked-phone, or sleep-mode delivery.
 - Make the primary confirmation very large: “I took it” for medicine or “I ate” for a meal, with Malayalam equivalents.
 - Record a confirmation only when explicitly pressed, including reminder type, scheduled time, local date, and actual acknowledgement time. Show today's record on the same screen. “Not yet” dismisses without a taken record.
-- Keep schedules and records in this browser's localStorage; not synced to family devices or sent to the AI. Survive refresh. Alert once per reminder per day and queue simultaneous reminders rather than dropping them. Keep empty state and page-open/audio limitations visible.
+- Keep schedules and records in this browser's localStorage and sync dated occurrences to the authorized local reporting service. Raw schedule details are not sent to the chat AI or synced to family devices; only summary counts go to Telegram. Survive refresh. Alert once per reminder per day and queue simultaneous reminders rather than dropping them. Keep empty state and page-open/audio limitations visible.
 
-## Demo-only recall and Family dashboard
+## Real aggregate recall and Family dashboard
 
 - After each successfully completed chat reply, ask three simple questions, one at a time: today's weekday, the name in the current uploaded/sample family photo, and the last meal. Keep the existing large mic and text input. A separate Try demo control works without Gemini; Skip is always available during the check.
-- The user selected **Demo-only, sample records**. Do not persist live recall answers or indicators in localStorage, sessionStorage, files, or any database. Do not send them to Gemini or add them to chat history. Transient answers are cleared at completion, skip, new chat, language switch, reminder interruption, and page exit. The browser's own voice recognition service may still process microphone audio.
+- The owner superseded the earlier demo-only choice with **real aggregate recall colour**. Never persist raw or normalized answers or send them to Gemini/history. Retain only counts of matches, scored/total responses, timely responses, repetition, delay total and completed checks on the local server. Save a check only on completion; discard incomplete checks on Skip, interruption, new chat, language switch or page exit. Browser recognition may still process microphone audio.
 - Demonstrate simple answer matching, response delay after question speech/fallback, and exact normalized answer repetition within the three-question check. Never correct or grade the person aloud. Without a known meal or an available photo name, mark the corresponding live answer unscored rather than guessing.
-- `/family` shows a seven-day green/yellow/red chart and weekly sample score from **21 hardcoded fictional sample records only**, independent of live interactions, photos, and reminders. Include numeric scores and color names so meaning never depends only on color. Provide sample per-question match, delay, and repetition details.
-- State the arbitrary demo formula and color thresholds clearly; these are illustrative design values, not validated clinical cutoffs. Display the exact English label “changes to discuss with a doctor, not a diagnosis.” and its Malayalam equivalent. All recall questions, labels, notes, and chart copy follow the saved one-language-at-a-time toggle immediately.
-- Preserve the existing avatar, kasavu design, photo form, voice settings, and reminders. No real health trend, family sync, or Telegram delivery is added.
+- `/family` reads real aggregate observations for the last seven Asia/Kolkata dates. Missing days or no scored responses = Not assessed, never red or zero. Fictional fixtures are not a live fallback; sample photo names are not scored as real family-memory matches. Pair score with color names, denominators and delays.
+- Keep the accepted illustrative formula: 70% match rate + 20% responses within 10 seconds + 10% non-repeated answers. Green >=80, yellow >=50, red <50. These arbitrary, unvalidated values are not clinical cutoffs. Display “changes to discuss with a doctor, not a diagnosis.” and its Malayalam equivalent. Follow the selected language immediately.
+- Preserve the avatar, kasavu design, photo form, voice settings and reminders. No validated cognitive assessment or multi-user family sync is claimed.
+
+## Local daily Telegram summary and fall simulation
+
+- Owner accepted defaults: one summary at 8:00 PM Asia/Kolkata. Computer, Node server and internet must be running; no sleep/offline/shutdown delivery guarantee. Page closure alone must not cancel server scheduling. No cloud cron, paid host, publication or OS task is requested.
+- Add optional Good / Okay / Low mood buttons; no AI inference. Count medicine reminder confirmations and overdue occurrences not confirmed, not verified taken/missed tablets. Sync today's timestamped browser schedules and acknowledgements to the server, with visible sync status. Future occurrences must not count as missed; retain due occurrences if a schedule is removed.
+- Measure approximate user speech activity with browser speechstart/speechend events, excluding typing, recognition wait and companion voice. Missing events = Unknown, not fabricated zero. No audio retained.
+- Send only to protected TELEGRAM_CHAT_ID via protected TELEGRAM_BOT_TOKEN. Include date, self-reported mood, medicine confirmations/not-confirmed counts and sync freshness, unvalidated weekly recall colour or Not assessed, and approximate speech minutes. Exclude transcripts, photos, names/stories and medicine names. Keep all keys out of files, logs and browser responses.
+- Use an ignored local data/care.json store with at most 30 days of aggregate data and persistent send deduplication. Restrict real-data routes to loopback/localhost and same-origin requests. Single-household use only. Public deployment needs separately approved authentication, durable storage and scheduling. Bound known-safe retries; unknown network outcomes are uncertain and are not auto-resent. Corrupt state disables delivery rather than resetting send history.
+- Clearly label Simulate fall as a test. Ask “Are you okay?” aloud in the selected language and show a very large I'm fine button. Start a server-owned 30-second deadline; acknowledge only if the request reaches the server before it. Otherwise send “SIMULATION — no response” to Telegram. Never claim real fall detection or emergency care.
+- Prevent overlapping simulations. Refresh/page closure/language change must not reset or silently acknowledge the timer. Escape must not dismiss it as safe. Show pending, acknowledged, sent, failed or uncertain states honestly; explain network and computer-off limitations. A new chat does not cancel a test.
 
 ## Services and verification
 
 - Manus-managed website; checkpointing is not publication. Keep API keys only in environment variables, never code, logs, or browser responses.
 - Gemini `gemini-3.5-flash-lite` via protected `GEMINI_API_KEY`; browser Web Speech API for recognition/playback. No third-party runtime dependencies.
 - Validate and throttle chat input; keep health and route manifest available. Use mocked provider tests and local-only verification; do not send saved photo stories to external APIs in tests.
-- Reminders and recall are hackathon demonstrations, not a reliable medication monitoring service, medical advice, verified ingestion, or clinical assessment. Real Family trends and Telegram delivery remain unimplemented.
+- Reminders, recall and fall simulation are hackathon features, not reliable medication monitoring, medical advice, verified ingestion, diagnosis or emergency services. Tests use fictional data and mocked Telegram; no messages during implementation verification. Browser tooling is unavailable, so real microphone/audio and actual Telegram receipt remain unverified user checks.

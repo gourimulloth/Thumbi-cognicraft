@@ -1,53 +1,47 @@
-# Thuna — your companion
+# Thumbi — your companion
 
-A calm, single-screen Malayalam and English voice companion for elderly people. The app has a large microphone, a language toggle, visible conversation text, spoken Gemini replies, and a type-instead fallback. It is a sample-only hackathon prototype, not medical advice or emergency care.
+A Malayalam/English voice companion for older adults, with the existing cream-and-gold kasavu design and static elephant mascot. Includes voice/text chat, family photo reminiscence, browser-local medicine/meal reminders, optional mood check-in, real aggregate recall chart, and a local Telegram summary/fall-simulation integration. This is a single-household hackathon prototype, not diagnosis, verified medication monitoring or emergency care.
 
-## Try it
+## Use it
 
-Choose English or മലയാളം. Tap the microphone, allow microphone access, and speak. Tap again to finish, or pause to let the browser finish recognition. Your words appear on screen; Gemini's short, gentle reply is displayed and read aloud. You can interrupt a reply with the microphone, replay it with **Read aloud**, or use **Stop speaking**. **New conversation** clears the in-memory chat.
+Choose മലയാളം or English. All copy, microphone recognition and spoken prompts follow the selected language. Tap the large mic to speak; use Type instead where recognition is unsupported. Thumbi gives short gentle replies. Voice settings retain pitch 1.1 and rate 0.9 defaults. A matching voice must be installed on the actual device; a visible fallback explains unavailable speech.
 
-The app never starts recording on its own. Language changes cancel listening, pending requests and playback, and start a fresh conversation. If a Gemini request fails, the app keeps your words in the typing field so you can resend them; it never invents a fallback AI reply.
+After each successful chat reply, three optional recall questions use the existing mic/text input. Skip is always available. Raw answers are cleared and never enter Gemini/history or storage. Only completed-check counts, delays and repetition indicators are aggregated locally. Meals and fictional sample-photo names are unscored. The Family chart uses the last seven IST dates, with missing data **Not assessed**, never invented sample data or automatic red.
 
-## Development
+The accepted illustrative score is `round(70*matches/scored + 20*timely/total + 10*(1-repeated/total))`, green >=80, yellow >=50, red below 50. It is **unvalidated**; simple text matching can miss correct answers, and timing includes speaking/typing. These are **changes to discuss with a doctor, not a diagnosis**.
 
-Node.js 22 or later is required (tested with Node 24). There are no third-party runtime dependencies and no installation step is needed.
+Mood is an optional Good / Okay / Low self-report. Reminders show/speak only while Talk is open and the device can play sound; I took it records a self-report, not proof of ingestion. The family summary counts due confirmations and overdue **not confirmed** occurrences, not definite taken/missed tablets. Reminder snapshots sync while Talk is open. Missing/stale sync is identified in the summary rather than assumed adherence. User voice duration uses browser speech-activity events, not chat length or silence waiting for recognition. Unsupported timing is Unknown. Typing and Thumbi’s voice are excluded.
 
-The Manus-managed preview uses the protected `GEMINI_API_KEY` value and a Session-local port. Development is started by Manus's declared dev command; do not run a second server on the same port.
+## Telegram and fall simulation
 
-For ordinary local development outside Manus, copy `.env.example` to `.env` and privately add your key. Never commit `.env`. Then run:
+Protected `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are loaded only by the server. The family must start the bot in a private chat or add it to the intended group. The app sends only to this fixed destination; no token or chat ID is returned to the browser.
 
-```sh
-npm run dev
-```
+The local Node server sends one daily summary at **8:00 PM Asia/Kolkata** with mood, medicine confirmations/not-confirmed counts and sync timestamp, unvalidated weekly recall colour or Not assessed, and approximate speech minutes. It excludes raw answers, chat transcripts, photos, stories, family names and medicine names. It can send while the page is closed **only if this computer, Node server and internet remain running**. It cannot guarantee delivery during sleep, shutdown, offline periods or a closed server. It does not create an OS startup task. It may catch up the current evening after restart, not days missed offline.
 
-The default local listener is `127.0.0.1:3000`. Override `HOST` and `PORT` through the process environment when needed. The server never silently changes ports. Production Docker listens on `0.0.0.0`, honors `PORT`, and exposes `/api/health` for readiness.
+**Simulate fall** is intentionally a test, not fall detection. It speaks “Are you okay?” in the selected language and starts a server-owned 30-second deadline. Press the very large **I’m fine** button before the deadline; the response must reach the server in time. Otherwise it sends a clearly labelled **SIMULATION — no response** Telegram alert. Closing/refreshing the page, Escape, new chat or changing language does not cancel the timer. A server restart can delay delivery. Network failure may prevent a response from arriving; the UI shows this honestly. Never rely on the simulation for emergency response.
+
+Telegram success means API acceptance, not a family member reading the message. Normal ticks/restarts are deduplicated. Known-safe transient rejections receive bounded retries. Network/timeout outcomes may be uncertain and are not automatically resent because sendMessage has no idempotency key. The app distinguishes saved credentials, pending, accepted, failed and uncertain outcomes. No live Telegram message is sent by automated tests.
+
+## Development and privacy
+
+Node.js 22+; no third-party runtime dependencies or installation step. Manus runs the declared `web` command on the Session port—do not start a duplicate server. Protected environment values are injected, not written into source. For ordinary development outside Manus, privately fill `.env` from the blank `.env.example` and use `npm run dev`.
 
 ```sh
 npm run check
 npm test
 ```
 
-## How it works
+Care APIs are **local-only**: loopback socket, localhost Host, same-origin checks and an ephemeral mutation capability header. Local care is disabled in production/nonloopback entrypoint mode. These are not public authentication. Do not expose this prototype publicly or on a LAN with real records. Public hosting requires separately approved authentication, durable database storage and scheduler setup; it is not part of this change.
 
-`public/app.js` manages four states: ready, listening, thinking and speaking. `public/speech.js` wraps the browser's SpeechRecognition and SpeechSynthesis APIs. The browser sends only transcribed text and up to four recent exchanges to `POST /api/chat`. `server/app.mjs` validates and bounds the payload; `server/companion.mjs` calls Gemini using a server-only environment key. The base prompt is exactly the one requested, with language and no-diagnosis instructions added. A small formatter limits the displayed reply to three sentences and stops after its first question.
+Care data lives in ignored `data/care.json` with at most 30 days of aggregate records and delivery state, atomically written and excluded from checkpoints. Ordinary OS account permissions apply; files are not encrypted. Corrupt/unreadable state disables sending rather than resetting delivery history. Browser reminder schedules/confirmations remain in this origin’s localStorage; photos have a separate local JSON store. This is one household/browser, not multi-user sync.
 
-`GEMINI_MODEL` defaults to the documented free-tier `gemini-3.5-flash-lite`. Keep the Google AI Studio project on its free tier **with billing disabled**. The app uses no paid fallback or automatic upgrade. Google controls model availability and quotas; a quota or configuration error is shown clearly. A key from a billing-enabled project may incur Google's charges even for a free-tier-capable model, so the key's account configuration matters.
+Recent ordinary chat exists only in browser memory; browser recognition may send audio to its vendor, and ordinary chat/history plus photo-story context go to Gemini. Care aggregates/recall answers are not sent to Gemini. Keep Google AI Studio billing disabled; no paid fallback is used. Obtain the person’s permission and avoid sensitive disclosures in ordinary chat.
 
-## Browser and language limits
-
-Browser speech recognition is not supported everywhere. Try a supported Google Chrome browser with internet access. The Manus embedded preview may not expose SpeechRecognition; the type-instead path remains usable. If needed, open the running site in a supported external browser. Microphone access requires HTTPS or localhost and permission from the user.
-
-English uses `en-IN`; Malayalam uses `ml-IN`. For speech synthesis, a matching language voice must be available on the browser/device. The app waits for voices to load and never silently reads Malayalam with an English voice. If a Malayalam voice is missing, the reply stays visible and the app explains that a matching voice is needed. Voice availability and real microphone behavior must be checked on the elderly user's actual device.
-
-## Data and scope
-
-Use **sample conversations only**, not real patient data. Thuna does not save audio or transcripts, use localStorage, or maintain a database. Recent chat exists in browser memory and disappears on reload, reset or language change. Browser recognition may send audio to its own service; transcript/history go to Gemini, whose free-tier terms may allow data use for product improvement. Do not claim the whole flow is local or private.
-
-This build covers the requested voice-chat slice only. Family-photo reminiscence, medicine/meal reminders, memory trends and Telegram summaries are not implemented. The companion never claims to diagnose dementia; memory concerns are “changes to discuss with a doctor.”
+Tests use fictional input and mocked Gemini/Telegram. Real microphone availability, audible selected-language prompts and live Telegram receipt need testing on the user’s device. A saved Manus version is not publication; this change is not published.
 
 ## References
 
+- [Telegram Bot API](https://core.telegram.org/bots/api)
 - [Gemini generateContent API](https://ai.google.dev/api/generate-content)
-- [Gemini free-tier pricing](https://ai.google.dev/gemini-api/docs/pricing)
-- [MDN SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)
-- [MDN SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis)
+- [Browser SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)
+- [Browser SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis)

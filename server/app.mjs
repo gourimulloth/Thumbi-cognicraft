@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, sep, extname } from 'node:path';
 import { CompanionError, DEFAULT_MODEL, getCompanionReply } from './companion.mjs';
 import { createPhotoStore } from './photos.mjs';
+import { CareError } from './care.mjs';
 
 const PUBLIC_DIR = resolve(fileURLToPath(new URL('../public/', import.meta.url)));
 const DEFAULT_PHOTOS_FILE = resolve(fileURLToPath(new URL('../data/photos.json', import.meta.url)));
@@ -16,6 +17,36 @@ const TYPES = {
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
+}
+
+function loopbackAddress(address) {
+  if (typeof address !== 'string') return false;
+  const normalized = address.toLowerCase().replace(/^::ffff:/, '');
+  return normalized === '::1' || /^127(?:\.\d{1,3}){3}$/.test(normalized);
+}
+
+function requestIsLocalSameOrigin(req) {
+  if (!loopbackAddress(req.socket.remoteAddress)) return false;
+  const rawHost = req.headers.host;
+  if (typeof rawHost !== 'string' || !rawHost) return false;
+  let hostUrl;
+  try { hostUrl = new URL(`http://${rawHost}`); } catch { return false; }
+  if (hostUrl.username || hostUrl.password || hostUrl.pathname !== '/' || hostUrl.search || hostUrl.hash) return false;
+  const hostname = hostUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (hostname !== 'localhost' && !loopbackAddress(hostname)) return false;
+  if (String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') return false;
+  const rawOrigin = req.headers.origin;
+  if (rawOrigin === undefined) return true;
+  if (typeof rawOrigin !== 'string' || rawOrigin === 'null') return false;
+  let origin;
+  try { origin = new URL(rawOrigin); } catch { return false; }
+  if (origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash) return false;
+  const secure = Boolean(req.socket.encrypted);
+  if (origin.protocol !== (secure ? 'https:' : 'http:')) return false;
+  const originHost = origin.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  const hostPort = hostUrl.port || (secure ? '443' : '80');
+  const originPort = origin.port || (origin.protocol === 'https:' ? '443' : '80');
+  return originHost === hostname && originPort === hostPort;
 }
 
 async function readJson(req, maxBytes = 24000) {
@@ -71,6 +102,7 @@ export function createApp({
   fetchImpl = fetch,
   rateLimit = 8,
   photoStore = createPhotoStore({ filePath: DEFAULT_PHOTOS_FILE }),
+  careService = null,
 } = {}) {
   const requests = new Map();
   return createServer(async (req, res) => {
@@ -83,6 +115,36 @@ export function createApp({
       const pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
       if (req.method === 'GET' && pathname === '/api/health') {
         json(res, 200, { ok: true, geminiConfigured: Boolean(apiKey), model });
+        return;
+      }
+      if (pathname === '/api/care' || pathname.startsWith('/api/care/')) {
+        if (!careService) { json(res, 404, { error: 'not-found' }); return; }
+        if (!requestIsLocalSameOrigin(req)) { json(res, 403, { error: 'invalid-request' }); return; }
+        if (pathname === '/api/care' && req.method === 'GET') {
+          json(res, 200, await careService.status());
+          return;
+        }
+        if (req.method !== 'POST') { json(res, 405, { error: 'method-not-allowed' }); return; }
+        const current = await careService.status();
+        if (typeof req.headers['x-thumbi-care'] !== 'string' || req.headers['x-thumbi-care'] !== current.csrfToken) {
+          json(res, 403, { error: 'invalid-request' }); return;
+        }
+        const body = await readJson(req, 32000);
+        if (pathname === '/api/care/events') {
+          json(res, 200, await careService.event(body));
+          return;
+        }
+        if (pathname === '/api/care/fall') {
+          json(res, 200, await careService.startFall(body));
+          return;
+        }
+        if (pathname === '/api/care/fall/ack') {
+          if (!body || typeof body !== 'object' || Array.isArray(body)
+            || Object.keys(body).length !== 1 || typeof body.id !== 'string') throw new CareError('invalid-request', 400);
+          json(res, 200, await careService.acknowledgeFall(body.id));
+          return;
+        }
+        json(res, 404, { error: 'not-found' });
         return;
       }
       if (pathname === '/api/photos') {
@@ -154,6 +216,7 @@ export function createApp({
     } catch (error) {
       if (res.destroyed || res.writableEnded) return;
       if (error instanceof CompanionError) json(res, error.status, { error: error.code });
+      else if (error instanceof CareError) json(res, error.status, { error: error.code });
       else json(res, 500, { error: 'server-error' });
       // Never log transcripts, provider response bodies, or credentials.
     }

@@ -15,6 +15,7 @@ import {
 } from './i18n.js';
 import { initReminders } from './reminders.js';
 import { initRecallDemo } from './recall-talk.js';
+import { initCare } from './care.js';
 
 const PAGE_COPY = {
   ml: {
@@ -147,6 +148,7 @@ let epoch = 0;
 
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
+let careManager = null;
 const recallDemo = initRecallDemo({
   getLanguage: () => language,
   getPhoto: () => sessionPhoto,
@@ -161,11 +163,21 @@ const recallDemo = initRecallDemo({
   },
   setReply: text => { currentReply = text; $('reply-text').textContent = text; },
   play: (text, onReady) => playText(text, { onReady }),
+  onComplete: records => careManager?.recordRecall(records),
 });
 const reminderManager = initReminders({
   language,
   getVoiceSettings: () => ({ voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
   beforeAlert: cancelForInterruption,
+  onChange: () => careManager?.syncReminders(),
+  canAlert: () => !careManager?.active && !$('fall-dialog').open,
+});
+careManager = initCare({
+  language,
+  getReminders: () => reminderManager.snapshot(),
+  beforeFall: cancelForInterruption,
+  onFallEnd: () => { cancelForInterruption(); reminderManager.check(); },
+  playPrompt: (text, onError) => playText(text, { onSpeechError: onError }),
 });
 
 const voiceKey = lang => `thumbi-voice-uri-${lang}`;
@@ -344,9 +356,10 @@ function applyLanguage(next, { persist = true } = {}) {
   renderSessionPhoto();
   populateVoiceSelect();
   resetConversation(false);
+  careManager?.setLanguage(language);
 }
 
-function playText(text, { onReady } = {}) {
+function playText(text, { onReady, onSpeechError } = {}) {
   if (!text || phase === 'listening' || phase === 'thinking') return;
   stopAudio();
   notice(null);
@@ -372,12 +385,14 @@ function playText(text, { onReady } = {}) {
       speechController = null;
       setPhase('ready');
       notice(code);
+      onSpeechError?.();
       onReady?.();
     },
   }).catch(() => {
     if (token !== epoch || controller.signal.aborted) return;
     setPhase('ready');
     notice('speech-error');
+    onSpeechError?.();
     onReady?.();
   });
 }
@@ -466,6 +481,7 @@ mic.addEventListener('click', () => {
   try {
     recognition = listen({
       language,
+      onActivity: seconds => careManager?.recordSpeech(seconds),
       onPartial: text => {
         if (token !== epoch) return;
         $('you-block').classList.toggle('hidden', !text);

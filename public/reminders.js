@@ -126,7 +126,7 @@ function text(tag, className, value) {
   return element;
 }
 
-export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voiceURI: '', pitch: 1.1, rate: 0.9 }), beforeAlert = () => {} } = {}) {
+export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voiceURI: '', pitch: 1.1, rate: 0.9 }), beforeAlert = () => {}, onChange = () => {}, canAlert = () => true } = {}) {
   const $ = id => document.getElementById(id);
   const form = $('reminder-form');
   if (!form) return { setLanguage() {}, check() {}, destroy() {} };
@@ -186,6 +186,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
         }
         saveArray(REMINDERS_KEY, reminders);
         render();
+        onChange();
       });
       row.append(info, remove);
       list.append(row);
@@ -259,13 +260,14 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
       pending.push(reminder);
     }
     saveArray(FIRED_KEY, fired);
-    if (!activeReminder && pending.length) showAlert(pending.shift());
+    if (!activeReminder && pending.length && canAlert()) showAlert(pending.shift());
   }
 
   $('reminder-taken')?.addEventListener('click', () => {
     if (!activeReminder) return;
     log.push(createTakenRecord(activeReminder));
     saveArray(LOG_KEY, log.slice(-300));
+    onChange();
     activeReminder = null;
     audioToken += 1;
     audioController?.abort();
@@ -303,6 +305,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     reminders = normalizeReminders([...reminders, { id: makeId(), kind, time, enabled: true }]);
     saveArray(REMINDERS_KEY, reminders);
     form.reset();
+    onChange();
     render();
     check();
   });
@@ -329,5 +332,5 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
   updateCopy();
   check();
-  return { setLanguage, check, destroy };
+  return { setLanguage, check, destroy, snapshot: () => ({ reminders: reminders.map(item => ({ ...item })), log: log.map(item => ({ ...item })) }) };
 }

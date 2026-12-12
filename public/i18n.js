@@ -12,8 +12,8 @@ export const SHARED_COPY = {
     navTalk: 'സംസാരിക്കാം',
     navFamily: 'കുടുംബം',
     navAbout: 'തുമ്പിയെക്കുറിച്ച്',
-    footerNote: 'മാതൃകാ വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമല്ല',
-    footerFamily: 'മാതൃകാ വിവരങ്ങൾ മാത്രം · യഥാർത്ഥ രോഗികളുടെ വിവരങ്ങൾ നൽകരുത്',
+    footerNote: 'സമ്മതത്തോടെയുള്ള വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമോ അടിയന്തര സേവനമോ അല്ല',
+    footerFamily: 'ഈ കമ്പ്യൂട്ടറിലെ കണക്കുകൾ മാത്രം · രോഗനിർണയമല്ല',
   },
   en: {
     skipMic: 'Skip to microphone',
@@ -23,8 +23,8 @@ export const SHARED_COPY = {
     navTalk: 'Talk',
     navFamily: 'Family',
     navAbout: 'About',
-    footerNote: 'Sample data only · A warm companion, not medical diagnosis',
-    footerFamily: 'Sample data only · Do not upload real patient records',
+    footerNote: 'Use with consent · Not medical advice or emergency care',
+    footerFamily: 'Local aggregate observations · Not a diagnosis',
   },
 };
 

@@ -23,11 +23,13 @@ test('Talk recall progresses locally, thanks without grading, supports skip, and
   let language = 'en';
   let reply = '';
   const played = [];
+  const completed = [];
   const flow = initRecallDemo({
     document: doc, getLanguage: () => language, getPhoto: () => ({ name: 'Meera' }),
     getInputCopy: () => ({ prompt: 'Normal chat prompt', placeholder: 'Normal chat placeholder' }),
     prepare() {}, setReply: text => { reply = text; },
     play: (text, onReady) => { played.push(text); onReady?.(); },
+    onComplete: records => completed.push(records),
   });
   flow.afterChat();
   assert.equal(flow.active, true);
@@ -44,6 +46,9 @@ test('Talk recall progresses locally, thanks without grading, supports skip, and
   assert.equal(flow.active, false);
   assert.match(reply, /Thank you/);
   assert.ok(!/correct|incorrect|score/i.test(reply));
+  assert.equal(completed.length, 1);
+  assert.equal(completed[0].length, 3);
+  assert.ok(!JSON.stringify(completed).includes('fictional rice'));
   assert.match(doc.getElementById('recall-progress').textContent, /cleared/);
   assert.equal(doc.getElementById('message-input-label').textContent, 'Normal chat prompt');
   assert.equal(doc.getElementById('message-input').placeholder, 'Normal chat placeholder');
@@ -54,26 +59,35 @@ test('Talk recall progresses locally, thanks without grading, supports skip, and
   language = 'ml';
   flow.clear();
   assert.equal(flow.active, false);
-  assert.equal(doc.getElementById('recall-heading').textContent, 'ഓർമ്മ ചോദ്യങ്ങളുടെ മാതൃക');
+  assert.equal(completed.length, 1);
+  assert.equal(doc.getElementById('recall-heading').textContent, 'ചില ലളിതമായ ഓർമ്മ ചോദ്യങ്ങൾ');
   doc.getElementById('recall-demo').click();
   assert.equal(reply, 'ഇന്ന് ഏത് ദിവസമാണ്?');
   assert.equal(played.at(-1), reply);
 });
 
-test('Family renders fictional records, accessible numeric color bars, and immediate one-language-at-a-time copy', () => {
+test('Family renders real aggregate data, leaves missing days unassessed, and changes language immediately', () => {
   const doc = makeDoc();
-  renderRecallDashboard('en', doc);
-  assert.match(doc.getElementById('dashboard-sample').textContent, /Fictional sample records only/);
+  const score = { score: 100, color: 'green', matches: 2, scored: 2, total: 3, repeated: 0, averageDelay: 5 };
+  const week = Array.from({ length: 7 }, (_, i) => ({ day: `2026-12-${String(i + 6).padStart(2, '0')}`, score: i === 6 ? score : null,
+    recall: i === 6 ? { total: 3, matches: 2, scored: 2, repeated: 0, delayTotal: 15, checks: 1 } : { total: 0 } }));
+  const state = { weekly: score, week };
+  renderRecallDashboard('en', doc, state);
+  assert.match(doc.getElementById('dashboard-sample').textContent, /Real local aggregate/);
   assert.equal(doc.getElementById('dashboard-disclaimer').textContent, 'changes to discuss with a doctor, not a diagnosis.');
   const bars = doc.getElementById('recall-chart').children;
   assert.equal(bars.length, 7);
-  assert.equal(bars[0].children[1].value, 100);
-  assert.match(bars[0].children[1].attributes['aria-label'], /Monday.*100.*Green/);
+  assert.equal(bars[0].children.length, 1);
+  assert.match(bars[0].children[0].textContent, /Not assessed/);
+  assert.equal(bars[6].children[1].value, 100);
+  assert.match(bars[6].children[1].attributes['aria-label'], /Saturday.*100.*Green/);
   assert.equal(doc.getElementById('sample-records').children.length, 7);
-  assert.equal(doc.getElementById('sample-records').children.flatMap(day => day.children.slice(1)).length, 21);
-  renderRecallDashboard('ml', doc);
+  renderRecallDashboard('ml', doc, state);
   assert.equal(doc.getElementById('recall-chart').children.length, 7);
   assert.ok(!/[A-Za-z]/.test(doc.getElementById('chart-legend').textContent));
   assert.match(doc.getElementById('dashboard-disclaimer').textContent, /രോഗനിർണയമല്ല/);
-  assert.match(doc.getElementById('recall-chart').children[0].children[0].textContent, /തിങ്കൾ.*പച്ച/);
+  assert.match(doc.getElementById('recall-chart').children[6].children[0].textContent, /പച്ച/);
+  renderRecallDashboard('en', doc, null, { error: true });
+  assert.equal(doc.getElementById('recall-chart').children.length, 0);
+  assert.match(doc.getElementById('dashboard-load-status').textContent, /No sample data/);
 });

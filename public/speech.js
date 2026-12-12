@@ -48,7 +48,7 @@ export function transcriptFromResults(results, finalOnly = false) {
     .join(' ').trim();
 }
 
-export function listen({ language, onPartial, onComplete, onError }) {
+export function listen({ language, onPartial, onComplete, onError, onActivity = () => {}, clock = () => performance.now() }) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) throw new Error('unsupported');
   const recognition = new Recognition();
@@ -60,20 +60,43 @@ export function listen({ language, onPartial, onComplete, onError }) {
   let latestText = '';
   let finished = false;
   let timer;
+  let speechStarted = null;
+  let speechMilliseconds = 0;
+  let timingKnown = false;
+  let activityReported = false;
+  const finishSegment = () => {
+    if (speechStarted === null) return;
+    speechMilliseconds += Math.max(0, clock() - speechStarted);
+    speechStarted = null;
+  };
+  const reportActivity = () => {
+    if (activityReported) return;
+    activityReported = true;
+    finishSegment();
+    onActivity(timingKnown ? Math.min(35, Math.round(speechMilliseconds / 100) / 10) : null);
+  };
 
   const cleanup = () => {
     clearTimeout(timer);
     recognition.onresult = null;
     recognition.onend = null;
     recognition.onerror = null;
+    recognition.onspeechstart = null;
+    recognition.onspeechend = null;
   };
   const fail = code => {
     if (finished) return;
     finished = true;
+    reportActivity();
     cleanup();
     try { recognition.abort(); } catch { /* Already stopped. */ }
     onError(code);
   };
+  recognition.onspeechstart = () => {
+    timingKnown = true;
+    if (speechStarted === null) speechStarted = clock();
+  };
+  recognition.onspeechend = finishSegment;
   recognition.onresult = event => {
     finalText = transcriptFromResults(event.results, true);
     latestText = transcriptFromResults(event.results);
@@ -83,6 +106,7 @@ export function listen({ language, onPartial, onComplete, onError }) {
   recognition.onend = () => {
     if (finished) return;
     finished = true;
+    reportActivity();
     cleanup();
     onComplete(finalText || latestText);
   };
@@ -99,6 +123,7 @@ export function listen({ language, onPartial, onComplete, onError }) {
     },
     abort() {
       finished = true;
+      reportActivity();
       cleanup();
       try { recognition.abort(); } catch { /* Already stopped. */ }
     },

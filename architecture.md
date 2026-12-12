@@ -2,37 +2,49 @@
 
 ## Approach
 
-A dependency-free Node.js ESM server serves static HTML/CSS/JavaScript and calls Gemini's REST API using a server-only environment key. Browser Web Speech APIs provide recognition and playback. There is no paid integration, authentication, or managed database. Use sample data only.
+A dependency-free Node.js ESM server serves static HTML/CSS/JavaScript and calls Gemini's REST API using a server-only environment key. Browser Web Speech APIs provide recognition and playback. No paid integration or managed database is added. The owner approved real local aggregate reporting to Telegram as a single-household prototype; it is not a public health monitoring platform.
 
 ## Files and responsibilities
 
-- `server/app.mjs`: static `/`, `/family`, `/about`, health, route manifest, validated/rate-limited chat, and photo CRUD.
+- `server/app.mjs`: static `/`, `/family`, `/about`, health, route manifest, validated/rate-limited chat, photo CRUD and guarded local care APIs.
 - `server/companion.mjs`: Thumbi's friendly elephant persona, selected-language instructions, short replies, photo-story grounding, safety boundaries, and Gemini request.
 - `server/photos.mjs`: localized sample photo memories plus validated photo store. Local JSON photo persistence is a prototype, not a durable production database.
-- `server/index.mjs`: environment loading and strict port startup. Managed `web` command listens on Session port 3000 locally; Docker honors `PORT`.
+- `server/index.mjs`: environment loading, strict port startup and local care scheduler lifecycle. Managed `web` listens on Session port 3000 locally; Docker honors `PORT` with care disabled.
 - `public/index.html`, `public/app.js`: Talk UI, state/speech orchestration, photo selection, and language switching.
 - `public/family.*`, `public/about.*`: localized Family and About pages.
 - `public/i18n.js`, `public/date.js`: saved language, shared labels, localized photo fields, and live date/day display on all pages.
 - `public/speech.js`: speech recognition/voice selection and playback (pitch 1.1, rate 0.9 defaults).
 - `public/reminders.js`: browser-local daily medicine/meal schedules, due-minute polling, once-per-day occurrence keys, pending alert queue, localized dialog and speech, explicit acknowledgement records, and today's record.
-- `public/recall.js`: bilingual question/copy dictionary, pure transient recall state machine, matching/repetition/timing helpers, and a hardcoded 21-answer fictional sample week with illustrative scoring.
-- `public/recall-talk.js`: localized recall card, try/skip actions, three-question progression, and clearing. Existing app mic/text inputs intercept recall answers before the chat/history path.
-- `public/recall-family.js`: sample-only weekly score, labeled seven-day progress bars, and expandable per-question sample indicators; never consumes live answers or browser storage.
+- `public/recall.js`: localized question dictionary, transient answer matching/timing helpers and illustrative scoring. Legacy fictional fixtures are pure test examples, not live chart data.
+- `public/recall-talk.js`: try/skip actions, three-question progression, complete-check aggregate emission and raw-answer clearing before the chat/history path.
+- `public/recall-family.js`: real aggregate weekly score, labeled daily progress bars, empty/unknown states and expandable aggregate counts; never raw answers.
 - `tests/`: Node tests for domain rules, speech wrappers, reminder/date behavior, and local HTTP routes. Provider calls are mocked.
 
 ## Reminder ownership and limits
 
 Reminders use the existing application's browser lifecycle, not Manus tasks or an external scheduler. Schedules (`thumbi-reminders`), occurrence keys (`thumbi-reminders-fired`), and acknowledgements (`thumbi-reminders-taken`, latest 300) live in localStorage on the current browser origin. Records include scheduled time plus actual local acknowledgement date/time. No reminder data is sent to Gemini. Poll every 15 seconds while the Talk page runs and check again on visibility return; daily times follow the device clock. Simultaneously due reminders are queued. Native `<dialog>` provides modal focus handling and a large primary confirmation; Not yet never writes a taken record.
 
-A closed page, sleeping device, absent compatible voice, browser autoplay restriction, or disabled sound can prevent delivery. This is a hackathon demonstration, not clinical adherence monitoring. No claim of verified medicine ingestion is made. No service worker, push delivery, real family trend/sync, or Telegram integration is introduced.
+A closed page, sleeping device, absent compatible voice, browser autoplay restriction, or disabled sound can prevent the browser reminder appearing. No verified medicine-ingestion claim is made. No service worker or push reminder delivery is added. Reporting snapshots go separately to the local care server, whose daily Telegram timer has its own computer/server/internet limitations.
 
-## Demo recall ownership and limits
+## Recall ownership and limits
 
 The Talk controller starts recall after a successful ordinary chat reply finishes speaking or shows its visual fallback. It asks one local question at a time via the existing reply, mic, and text UI; no extra AI calls are made for recall. Timing is approximate elapsed time from question speech completion/fallback to answer submission, including speaking/typing time. Repetition is exact NFKC-normalized answer equality within the same three questions. Day/name matching is a simple local demonstration, not robust semantic grading. Meal correctness and missing-photo correctness are unknown (`null`). No error or score is shown to correct the person.
 
-Only transient normalized answers are held during a check; no new storage keys, backend endpoints, or persistent records exist. Each returned live indicator is immediately discarded by the UI. Completion, Skip, reset, language switching, reminder interruption, and page exit clear the flow and answer fields. Recall text is never appended to chat history or posted to `/api/chat`. Browser Web Speech recognition can use the browser vendor's remote service; this is not an offline audio guarantee.
+Only transient normalized answers are held during a check. Completed checks emit sanitized match/delay/repetition indicators to the local care service, which immediately reduces them to daily counts and delay totals. Incomplete checks are discarded. Completion, Skip, reset, language switching, reminder interruption and page exit clear raw answers. Recall text never enters chat history or `/api/chat`; sample photo names are unscored as real family recall. Browser recognition can use a vendor service; this is not an offline audio guarantee.
 
-The Family dashboard always builds a fresh fixed Monday–Sunday fictional sample week. Its sample score is `round(70 * match rate + 20 * fraction of responses <= 10 seconds + 10 * non-repeated fraction)`. Green is >=80, yellow >=50, red below 50; the weekly score aggregates all 21 sample records, not rounded daily scores. These arbitrary design thresholds are prominently described as non-clinical. Color is paired with labels and scores; native progress elements need no inline styles under the existing CSP. All sample copy and record labels rerender with the language toggle. Real responses cannot change the chart.
+Family now reads the real last seven IST dates, never fictional sample fixtures. Its accepted illustrative score is `round(70 * match rate + 20 * fraction of responses <= 10 seconds + 10 * non-repeated fraction)`. Green >=80, yellow >=50, red below 50. Missing data/no scored responses = Not assessed. These arbitrary unvalidated thresholds are not clinical cutoffs. Color is paired with labels and scores; native progress elements need no inline styles under CSP. All copy rerenders with the selected language.
+
+## Local care integration
+
+`server/care.mjs` owns serialized atomic JSON persistence under ignored `data/care.json`, at most 30 days of aggregates, request deduplication, summary formatting, Telegram HTTPS transport and application-owned timing. `public/care.js` owns mood check-in, sync status, Fall modal and API calls. No credentials, raw answers, names, photos or medication names are in care state. Files have ordinary OS-account protection, not encryption. Corrupt/unreadable state disables sending rather than losing deduplication. Public responses contain redacted statuses only.
+
+Local care API is enabled explicitly by the local entrypoint, guarded by a loopback socket and localhost Host, same-origin checks and an ephemeral mutation capability header. It is disabled outside local mode; these guards are not a substitute for cloud authentication. Production needs a separately approved login/durable-storage/scheduler design. No publication in this task.
+
+Daily server timer targets 20:00 Asia/Kolkata, persists a claim before sending, deduplicates days/restarts and catches up only the current evening. Bounded retries apply only to known-safe transient failures. Unknown network/timeout outcomes are marked uncertain with no automatic resend because Telegram sendMessage has no idempotency key. A Telegram success means accepted by Telegram, not read by a person. No process/internet means no reliable delivery; user accepted this. Browser closure alone does not stop it.
+
+Fall simulation stores an absolute server deadline 30 seconds after start. Refresh, page closure and language change cannot cancel it. Acknowledgement must reach the server before the deadline. Tests use injected clocks/transport, never actual Telegram messages. Server restart can delay delivery until it runs again. Every alert says SIMULATION and no response; never real fall detection or emergency-service dispatch.
+
+Reminder UI keeps its established browser-local scheduling, but syncs today's dated occurrence timestamps and confirmations to care state for reporting. Due removed occurrences remain for that day's report; future removed occurrences are cancelled. Future schedules are not called missed. Sync freshness and absent data are explicit. Mood is optional self-report. Speech duration uses recognition speechstart/speechend events only, excludes silence/typing/companion voice, and is Unknown if timing is unsupported. No audio retained.
 
 ## Visual and interaction design
 
@@ -42,4 +54,4 @@ Only the logo and language choices are intentionally bilingual. All other copy f
 
 ## Security and deployment
 
-`GEMINI_API_KEY` is environment-only, the CSP permits self-hosted scripts/styles and self/data images, and there are no inline scripts/styles. Automated checks stay on loopback with mock Gemini, not saved patient or photo data. Use Managed Git to save checkpoints and publish only when authorized. Browser-local reminder storage is separate per origin/device and is not durable shared hosting storage.
+`GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are environment-only. CSP permits self-hosted scripts/styles and self/data images; no inline scripts/styles. Automated checks use loopback and mocked Gemini/Telegram with fictional test data. Use Managed Git checkpoint without publication. Ignored data/ and .env never enter checkpoints. Browser tooling is unavailable; actual microphone/audio and Telegram receipt are not claimed verified. The language-server launcher was denied execution; use existing Node syntax checks and persistent tests as diagnostics fallback.

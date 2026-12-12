@@ -1,10 +1,11 @@
 import { createRecallFlow, RECALL_COPY } from './recall.js';
 
-export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}), prepare, setReply, play, document: doc = document, clock }) {
+export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}), prepare, setReply, play, onComplete = () => {}, document: doc = document, clock }) {
   const flow = createRecallFlow({ clock });
   const $ = id => doc.getElementById(id);
   const copy = () => RECALL_COPY[getLanguage()];
   let completed = false;
+  let indicators = [];
 
   function render() {
     const text = copy();
@@ -34,6 +35,7 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
   function start() {
     prepare();
     completed = false;
+    indicators = [];
     flow.start(getLanguage(), getPhoto());
     showQuestion();
     $('reply-text')?.scrollIntoView?.({ block: 'center', behavior: 'auto' });
@@ -42,6 +44,7 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
   function finish() {
     prepare();
     flow.clear();
+    indicators = [];
     completed = true;
     render();
     setReply(copy().done);
@@ -59,13 +62,17 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
       prepare();
       const result = flow.submit(raw);
       if (!result) return true;
-      // Indicators are demo-only and discarded here, never sent to the server or Family page.
-      if (result.complete) finish();
+      // No raw answer is in this record. Send only after a whole check completes.
+      indicators.push(result.indicator);
+      if (result.complete) {
+        onComplete(indicators.map(item => ({ ...item })));
+        finish();
+      }
       else showQuestion();
       return true;
     },
     markReady: () => flow.markReady(),
-    clear() { flow.clear(); completed = false; render(); },
+    clear() { flow.clear(); indicators = []; completed = false; render(); },
     render,
   };
 }
