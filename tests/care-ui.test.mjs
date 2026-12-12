@@ -112,6 +112,7 @@ test('fall UI uses server deadline, does not acknowledge on Escape/language chan
     assert.equal(state.fall.status, 'acknowledged');
     doc.getElementById('fall-close').click();
     assert.equal(doc.getElementById('fall-dialog').open, false);
+    assert.equal(doc.getElementById('fall-result').textContent, '');
     await controller.refresh();
     assert.equal(doc.getElementById('fall-dialog').open, false);
     assert.ok(!/[A-Za-z]/.test(Object.values(CARE_COPY.ml).filter(value => typeof value === 'string').join('')));
@@ -121,34 +122,77 @@ test('fall UI uses server deadline, does not acknowledge on Escape/language chan
 });
 
 
-test('reloaded fall UI restores server timer and retains failed-ack warning through status refresh', async () => {
+test('reloaded fall UI dismisses restored timers and results on load and language change', async () => {
   const doc = documentStub();
+  doc.getElementById('fall-dialog').open = true;
+  doc.getElementById('fall-result').textContent = 'Saved test result';
+  doc.getElementById('fall-countdown').textContent = '20 seconds left';
   const originals = { setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval };
   globalThis.setInterval = () => 1; globalThis.clearInterval = () => {};
   let state = initialState();
   const now = Date.parse('2026-12-12T10:30:10Z');
   state.fall = { id: 'existing-test', status: 'waiting', startedAt: '2026-12-12T10:30:00Z', deadline: '2026-12-12T10:30:30Z' };
+  const posts = [];
   const client = {
     status: async () => structuredClone(state),
-    post: async path => { if (path.endsWith('/ack')) throw new Error('offline'); return { ok: true }; },
+    post: async (path, body) => { posts.push({ path, body }); if (path.endsWith('/ack')) throw new Error('offline'); return { ok: true }; },
   };
   let controller;
   try {
     controller = initCare({ language: 'en', document: doc, clock: () => now, client });
+    assert.equal(doc.getElementById('fall-dialog').open, false, 'restored DOM is closed before status loads');
+    assert.equal(doc.getElementById('fall-result').textContent, '');
     await settle();
-    assert.equal(doc.getElementById('fall-dialog').open, true);
-    assert.match(doc.getElementById('fall-countdown').textContent, /20/);
-    doc.getElementById('fall-fine').click(); await settle();
-    assert.match(doc.getElementById('fall-result').textContent, /did not reach the server/);
-    assert.equal(state.fall.status, 'waiting');
+    assert.equal(doc.getElementById('fall-dialog').open, false);
+    assert.equal(doc.getElementById('fall-countdown').textContent, '');
+    assert.equal(controller.active, true, 'the server test continues without reopening its dialog');
+    assert.equal(posts.some(item => item.path.endsWith('/api/care/fall') || item.path.endsWith('/ack')), false);
     await controller.refresh();
-    assert.match(doc.getElementById('care-status').textContent, /did not reach the server/);
+    assert.equal(doc.getElementById('fall-dialog').open, false);
     state.fall.status = 'sent'; await controller.refresh();
-    assert.match(doc.getElementById('fall-result').textContent, /SIMULATION alert/);
-    assert.equal(doc.getElementById('fall-fine').disabled, true);
-    assert.equal(doc.getElementById('fall-close').classes.has('hidden'), false);
+    assert.equal(doc.getElementById('fall-dialog').open, false, 'a persisted result is not reopened');
+    assert.equal(doc.getElementById('fall-result').textContent, '');
+    controller.setLanguage('ml'); await settle();
+    assert.equal(doc.getElementById('fall-dialog').open, false, 'language changes never open a dismissed test');
+    assert.equal(posts.some(item => item.path.endsWith('/ack')), false, 'reload and localization never acknowledge the test');
   } finally {
     controller?.destroy(); globalThis.setInterval = originals.setInterval; globalThis.clearInterval = originals.clearInterval;
+  }
+});
+
+
+test('page navigation closes the locally opened dialog without acknowledging or cancelling the server timer', async () => {
+  const doc = documentStub();
+  const originals = { setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval,
+    addEventListener: globalThis.addEventListener, removeEventListener: globalThis.removeEventListener };
+  globalThis.setInterval = () => 1; globalThis.clearInterval = () => {};
+  let pagehide;
+  globalThis.addEventListener = (type, callback) => { if (type === 'pagehide') pagehide = callback; };
+  globalThis.removeEventListener = () => {};
+  const state = initialState();
+  const posts = [];
+  const client = {
+    status: async () => structuredClone(state),
+    post: async (path, body) => {
+      posts.push({ path, body });
+      if (path === '/api/care/fall') state.fall = { id: 'local-test', status: 'waiting', startedAt: '2026-12-12T10:30:00.000Z', deadline: '2026-12-12T10:30:30.000Z' };
+      return { fall: state.fall };
+    },
+  };
+  let controller;
+  try {
+    controller = initCare({ language: 'en', document: doc, client }); await settle();
+    doc.getElementById('simulate-fall').click(); await settle();
+    assert.equal(doc.getElementById('fall-dialog').open, true, 'an explicit Family test press opens the dialog');
+    pagehide();
+    assert.equal(doc.getElementById('fall-dialog').open, false);
+    assert.equal(state.fall.status, 'waiting', 'navigation does not acknowledge or cancel the server timer');
+    assert.equal(posts.some(item => item.path.endsWith('/ack')), false);
+  } finally {
+    controller?.destroy();
+    for (const [key, value] of Object.entries(originals)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
   }
 });
 

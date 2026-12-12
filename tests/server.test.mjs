@@ -33,6 +33,7 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(html, /id="voice-select"/);
     assert.match(html, /id="pitch-range"/);
     assert.doesNotMatch(html, /id="reminder-form"|id="recall-panel"|id="send-test-summary"/);
+    assert.doesNotMatch(html, /id="simulate-fall"/);
     assert.match(html, /id="history-dialog"/);
     assert.match(html, /id="recall-inline"/);
     assert.ok(html.indexOf('class="conversation-card"') < html.indexOf('class="mic-section"'));
@@ -55,6 +56,10 @@ test('home, family, about, assets and route manifest return their actual content
     for (const id of ['reminder-form', 'reminder-taken', 'telegram-heading', 'send-test-summary', 'privacy-heading', 'simulate-fall']) {
       assert.ok(familyHtml.includes(`id="${id}"`), id);
     }
+    const demoTools = familyHtml.match(/<section class="section-card care-card" aria-labelledby="demo-tools-heading">([\s\S]*?)<\/section>/);
+    assert.ok(demoTools, 'Family has a Demo tools card');
+    assert.ok(demoTools[1].includes('id="send-test-summary"'));
+    assert.ok(demoTools[1].includes('id="simulate-fall"'));
     for (const page of [html, familyHtml]) {
       const ids = [...page.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
       assert.equal(ids.length, new Set(ids).size, 'Unique element IDs');

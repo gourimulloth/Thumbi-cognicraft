@@ -168,7 +168,12 @@ test('fall start is idempotent, acknowledgement is server-deadline bounded, and 
   const timeoutService = createCareService(serviceOptions(secondTime, { transport: async (text, meta) => { timeoutSent.push({ text, meta }); return { kind: 'sent' }; } }));
   await timeoutService.init();
   const pending = await timeoutService.startFall({ language: 'en' });
-  secondTime.advance(30_000);
+  await timeoutService.tick();
+  assert.equal(timeoutSent.length, 0, 'starting a test does not send a Telegram alert');
+  secondTime.advance(29_999);
+  await timeoutService.tick();
+  assert.equal(timeoutSent.length, 0, 'no alert is sent before the full 30-second deadline');
+  secondTime.advance(1);
   await assert.rejects(timeoutService.acknowledgeFall(pending.fall.id), { code: 'conflict' });
   await timeoutService.tick();
   assert.equal(timeoutSent.length, 1);

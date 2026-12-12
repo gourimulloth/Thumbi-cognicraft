@@ -12,7 +12,7 @@ export const CARE_COPY = {
     syncing: 'Saving your update…', synced: 'Your update was saved on this computer.',
     syncFailed: 'The update was not saved. Keep this page open to retry. The family summary may be incomplete.',
     noMood: 'Mood: not recorded today.', moodSaved: label => `Today’s mood: ${label}.`,
-    simulate: 'Simulate fall', fallHeading: 'Fall alert simulation',
+    demoTools: 'Demo tools', simulate: 'Simulate fall (test)', fallHeading: 'Fall alert simulation',
     fallNote: 'Test only—not fall detection. If you do not respond in 30 seconds, a SIMULATION alert is sent to the family Telegram chat. Internet is needed for your response to reach the server.',
     question: 'Are you okay?', fine: 'I’m fine', countdown: seconds => `${seconds} seconds left`,
     starting: 'Starting the test on this computer…', acknowledging: 'Sending your response…',
@@ -56,7 +56,7 @@ export const CARE_COPY = {
     syncing: 'വിവരം സൂക്ഷിക്കുന്നു…', synced: 'വിവരം ഈ കമ്പ്യൂട്ടറിൽ സൂക്ഷിച്ചു.',
     syncFailed: 'വിവരം സൂക്ഷിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കാൻ ഈ പേജ് തുറന്നുവെക്കൂ. വീട്ടുകാർക്കുള്ള വിവരം പൂർണ്ണമാകണമെന്നില്ല.',
     noMood: 'ഇന്നത്തെ മനോഭാവം രേഖപ്പെടുത്തിയിട്ടില്ല.', moodSaved: label => `ഇന്നത്തെ മനോഭാവം: ${label}.`,
-    simulate: 'വീഴ്ചയുടെ പരീക്ഷണം', fallHeading: 'വീഴ്ച അറിയിപ്പിന്റെ പരീക്ഷണം',
+    demoTools: 'പരീക്ഷണ ഉപകരണങ്ങൾ', simulate: 'വീഴ്ചയുടെ പരീക്ഷണം', fallHeading: 'വീഴ്ച അറിയിപ്പിന്റെ പരീക്ഷണം',
     fallNote: 'പരീക്ഷണം മാത്രം; വീഴ്ച കണ്ടെത്തുന്ന സംവിധാനമല്ല. മുപ്പത് സെക്കൻഡിൽ മറുപടി നൽകിയില്ലെങ്കിൽ വീട്ടുകാർക്ക് പരീക്ഷണ അറിയിപ്പ് ടെലഗ്രാമിൽ അയയ്ക്കും. മറുപടി എത്താൻ ഇന്റർനെറ്റ് വേണം.',
     question: 'കുഴപ്പമൊന്നുമില്ലല്ലോ?', fine: 'എനിക്ക് കുഴപ്പമില്ല', countdown: seconds => `${seconds} സെക്കൻഡ് ബാക്കി`,
     starting: 'ഈ കമ്പ്യൂട്ടറിൽ പരീക്ഷണം തുടങ്ങുന്നു…', acknowledging: 'നിങ്ങളുടെ മറുപടി അയയ്ക്കുന്നു…',
@@ -149,6 +149,8 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   let warning = '';
   let lastClosed = '';
   let lastPrompted = '';
+  let fallDialogRequested = false;
+  let fallSnapshotCleared = false;
   let lastPoll = 0;
   let lastSync = 0;
   let dead = false;
@@ -162,6 +164,23 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   const copy = () => CARE_COPY[lang];
   const ongoing = fall => fall && ['waiting', 'sending', 'retrying'].includes(fall.status);
   const setText = (key, value) => { if ($(key) && $(key).textContent !== value) $(key).textContent = value; };
+
+  function dismissFallDialog(clearState = false) {
+    fallDialogRequested = false;
+    lastClosed = state?.fall?.id || lastClosed;
+    lastPrompted = '';
+    warning = '';
+    for (const key of ['fall-question', 'fall-countdown', 'fall-result', 'fall-audio-note']) setText(key, '');
+    $('fall-fine')?.classList.toggle('hidden', true);
+    $('fall-close')?.classList.toggle('hidden', true);
+    const dialog = $('fall-dialog');
+    if (dialog?.open) {
+      if (typeof dialog.close === 'function') dialog.close(); else dialog.removeAttribute?.('open');
+    }
+    if (clearState && state) state = { ...state, fall: null };
+  }
+
+  function handlePageHide() { dismissFallDialog(); }
 
   function render() {
     for (const el of doc.querySelectorAll('[data-care-copy]')) {
@@ -188,7 +207,7 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
     if ($('send-test-summary')) $('send-test-summary').disabled = testBusy || !state?.configured || !state?.storageReady || Boolean(cooldown) || test?.status === 'sending';
     const fall = state?.fall;
     const dialog = $('fall-dialog');
-    if (!dialog || !fall || (lastClosed === fall.id && !ongoing(fall))) return;
+    if (!dialog || !fall || !fallDialogRequested || (lastClosed === fall.id && !ongoing(fall))) return;
     const active = ongoing(fall);
     if (!dialog.open) {
       if (active) beforeFall();
@@ -211,7 +230,12 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
     if (dead || refreshBusy) return;
     refreshBusy = true;
     try {
-      state = await client.status();
+      const nextState = await client.status();
+      if (!fallSnapshotCleared) {
+        lastClosed = nextState.fall?.id || '';
+        fallSnapshotCleared = true;
+      }
+      state = nextState;
       message = !state.storageReady ? 'stateError' : !state.configured ? 'notConfigured' : pending.length ? 'syncFailed' : 'ready';
     } catch { message = 'unavailable'; }
     finally {
@@ -271,6 +295,8 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   $('simulate-fall')?.addEventListener('click', async () => {
     if (fallBusy || ongoing(state?.fall)) return;
     if ($('reminder-dialog')?.open) { message = 'reminderBusy'; render(); return; }
+    fallDialogRequested = true;
+    lastClosed = '';
     warning = '';
     beforeFall(); fallBusy = true; message = 'starting'; render();
     try {
@@ -292,11 +318,11 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   });
   $('fall-close')?.addEventListener('click', () => {
     if (ongoing(state?.fall)) return;
-    lastClosed = state?.fall?.id || '';
-    if (typeof $('fall-dialog').close === 'function') $('fall-dialog').close(); else $('fall-dialog').removeAttribute('open');
+    dismissFallDialog(true);
     onFallEnd();
   });
   $('fall-dialog')?.addEventListener('cancel', event => { event.preventDefault(); });
+  globalThis.addEventListener?.('pagehide', handlePageHide);
   const timer = setInterval(() => {
     if (dead) return;
     render();
@@ -307,6 +333,7 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   }, 1000);
   const visible = () => { if (!doc.hidden) { void refresh(); syncReminders(); } };
   doc.addEventListener('visibilitychange', visible);
+  dismissFallDialog(true);
   void refresh().then(() => { if (!dead) syncReminders(); });
   return {
     get active() { return Boolean(ongoing(state?.fall)); },
@@ -319,6 +346,9 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
       })) });
     },
     refresh,
-    destroy() { dead = true; clearInterval(timer); doc.removeEventListener('visibilitychange', visible); pending = []; },
+    destroy() {
+      dead = true; clearInterval(timer); doc.removeEventListener('visibilitychange', visible);
+      globalThis.removeEventListener?.('pagehide', handlePageHide); pending = [];
+    },
   };
 }
