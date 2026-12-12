@@ -144,6 +144,10 @@ export function createApp({
           json(res, 200, await careService.acknowledgeFall(body.id));
           return;
         }
+        if (pathname === '/api/care/summary/test') {
+          json(res, 200, { testSummary: await careService.testSummary(body) });
+          return;
+        }
         json(res, 404, { error: 'not-found' });
         return;
       }

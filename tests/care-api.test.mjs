@@ -50,7 +50,7 @@ test('GET /api/care returns only the exact public status contract and blocks for
     const response = await fetch(`${base}/api/care`);
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.deepEqual(Object.keys(body), ['csrfToken', 'configured', 'storageReady', 'day', 'language', 'today', 'week', 'weekly', 'summary', 'fall']);
+    assert.deepEqual(Object.keys(body), ['csrfToken', 'configured', 'storageReady', 'day', 'language', 'today', 'week', 'weekly', 'summary', 'testSummary', 'fall']);
     assert.equal(body.day, '2026-12-12');
     assert.equal(body.configured, true);
     assert.equal(body.storageReady, true);
@@ -61,6 +61,7 @@ test('GET /api/care returns only the exact public status contract and blocks for
     assert.deepEqual(Object.keys(body.week[0].recall), ['total', 'scored', 'matches', 'timely', 'repeated', 'delayTotal', 'checks']);
     assert.equal(body.weekly, null);
     assert.equal(body.summary, null);
+    assert.equal(body.testSummary, null);
     assert.equal(body.fall, null);
 
     const crossSite = await fetch(`${base}/api/care`, { headers: { 'Sec-Fetch-Site': 'cross-site' } });
@@ -122,6 +123,52 @@ test('fall HTTP endpoints return idempotent server deadline data and only accept
     assert.equal((await ack.json()).fall.status, 'acknowledged');
     const extra = await fetch(`${base}/api/care/fall/ack`, post({ id: first.fall.id, safe: true }, csrfToken));
     assert.equal(extra.status, 400);
+  });
+  await care.close();
+});
+
+test('test-summary HTTP endpoint uses local guards, strict input, request replay, and cooldown', async () => {
+  const sent = [];
+  const care = createCareService({
+    store: createMemoryCareStore(), clock, token: 'fake-token', chatId: 'fake-chat',
+    transport: async (text, meta) => { sent.push({ text, meta }); return { kind: 'sent' }; },
+  });
+  await care.init();
+  await withServer(care, async base => {
+    const status = await (await fetch(`${base}/api/care`)).json();
+    const path = `${base}/api/care/summary/test`;
+    const requestId = randomUUID();
+    const body = { requestId, language: 'en' };
+    assert.equal((await fetch(path, post(body))).status, 403, 'mutation capability is required');
+    assert.equal((await fetch(path, post(body, status.csrfToken, { 'Sec-Fetch-Site': 'cross-site' }))).status, 403);
+
+    const response = await fetch(path, post(body, status.csrfToken));
+    assert.equal(response.status, 200);
+    const first = await response.json();
+    assert.deepEqual(Object.keys(first), ['testSummary']);
+    assert.deepEqual(first.testSummary, {
+      status: 'sent', at: '2026-12-12T14:00:00.000Z', requestId, retryAfterSeconds: 60,
+    });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].meta.kind, 'test-summary');
+    assert.deepEqual(Object.keys(sent[0].meta), ['kind', 'language']);
+    assert.match(sent[0].text, /^Thumbi — TEST SUMMARY/);
+
+    const replay = await fetch(path, post({ requestId, language: 'ml' }, status.csrfToken));
+    assert.deepEqual(await replay.json(), first);
+    assert.equal(sent.length, 1, 'replay does not send again');
+    assert.equal((await fetch(path, post({ requestId: randomUUID(), language: 'en', text: 'caller content' }, status.csrfToken))).status, 400);
+    assert.equal((await fetch(path, post({ requestId: randomUUID(), language: 'xx' }, status.csrfToken))).status, 400);
+    const cooledDown = await fetch(path, post({ requestId: randomUUID(), language: 'en' }, status.csrfToken));
+    assert.equal(cooledDown.status, 429);
+    assert.deepEqual(await cooledDown.json(), { error: 'rate-limit' });
+    assert.equal(sent.length, 1);
+
+    const redacted = await (await fetch(`${base}/api/care`)).json();
+    assert.deepEqual(Object.keys(redacted.testSummary), ['status', 'at', 'requestId', 'retryAfterSeconds']);
+    assert.equal(redacted.testSummary.status, 'sent');
+    assert.ok(!JSON.stringify(redacted.testSummary).includes('fake-token'));
+    assert.ok(!JSON.stringify(redacted.testSummary).includes('chat'));
   });
   await care.close();
 });

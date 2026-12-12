@@ -1,8 +1,9 @@
-export const DEFAULT_PITCH = 1.1;
-export const DEFAULT_RATE = 0.9;
+export const DEFAULT_PITCH = 1.0;
+export const DEFAULT_RATE = 0.85;
 
 const FEMALE_HINT = /\b(female|woman|sobhana|neerja|heera|veena|priya|kavya|lekha|swara|aditi|kajal|ananya|zira|aria|jenny|sonia|samantha|ava|susan|natasha|libby|clara|emma|olivia|victoria|karen|moira|tessa|fiona)\b/i;
 const MALE_HINT = /\b(male|man|midhun|prabhat|ravi|rishi|madhur|david|mark|george|daniel|ryan|guy|christopher|alex|thomas|james)\b/i;
+const PREFERRED_PROVIDER_HINT = /\b(google|natural|online)\b/i;
 
 export function recognitionSupported() {
   return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -18,7 +19,8 @@ export function isLikelyMaleVoice(voice) {
 
 export function chooseVoice(voices, language, preferredVoiceURI = '') {
   if (preferredVoiceURI) {
-    const chosen = voices.find(voice => voice.voiceURI === preferredVoiceURI || voice.name === preferredVoiceURI);
+    const chosen = voices.find(voice => (voice.voiceURI === preferredVoiceURI || voice.name === preferredVoiceURI)
+      && (voice.lang || '').toLowerCase().replaceAll('_', '-').split('-')[0] === language);
     if (chosen) return chosen;
   }
   const requested = language === 'ml' ? 'ml-IN' : 'en-IN';
@@ -26,11 +28,14 @@ export function chooseVoice(voices, language, preferredVoiceURI = '') {
   const exact = voices.filter(voice => normalized(voice.lang) === normalized(requested));
   const byPrefix = voices.filter(voice => normalized(voice.lang).split('-')[0] === language);
 
-  const pickBest = pool =>
-    pool.find(isLikelyFemaleVoice)
-    || pool.find(voice => !isLikelyMaleVoice(voice))
-    || pool[0]
-    || null;
+  const pickBest = pool => {
+    const preferredProviders = pool.filter(voice => PREFERRED_PROVIDER_HINT.test(voice.name || ''));
+    const candidates = preferredProviders.length ? preferredProviders : pool;
+    return candidates.find(isLikelyFemaleVoice)
+      || candidates.find(voice => !isLikelyMaleVoice(voice))
+      || candidates[0]
+      || null;
+  };
 
   return pickBest(exact) || pickBest(byPrefix) || null; // Never read Malayalam with an English voice automatically.
 }
@@ -153,13 +158,46 @@ export async function listVoices() {
   return [...voices].sort((a, b) => {
     const score = v => {
       const lang = (v.lang || '').toLowerCase();
-      if (lang.startsWith('ml')) return isLikelyFemaleVoice(v) ? 0 : 1;
-      if (lang === 'en-in') return isLikelyFemaleVoice(v) ? 2 : 3;
-      if (lang.startsWith('en')) return isLikelyFemaleVoice(v) ? 4 : 5;
-      return 6;
+      const languagePriority = lang === 'ml-in' ? 0 : lang.startsWith('ml') ? 10
+        : lang === 'en-in' ? 20 : lang.startsWith('en') ? 30 : 40;
+      const providerPriority = PREFERRED_PROVIDER_HINT.test(v.name || '') ? 0 : 4;
+      const voicePriority = isLikelyFemaleVoice(v) ? 0 : isLikelyMaleVoice(v) ? 2 : 1;
+      return languagePriority + providerPriority + voicePriority;
     };
     return score(a) - score(b) || a.name.localeCompare(b.name);
   });
+}
+
+export const SENTENCE_PAUSE_MS = 280;
+
+const SENTENCE_TERMINATORS = new Set(['.', '!', '?', '।', '…']);
+const CLOSING_QUOTES = new Set(['"', "'", '”', '’', ')', ']', '}']);
+
+export function splitSentences(text) {
+  const source = String(text ?? '').trim();
+  if (!source) return [];
+  const sentences = [];
+  let start = 0;
+
+  for (let index = 0; index < source.length; index += 1) {
+    if (!SENTENCE_TERMINATORS.has(source[index])) continue;
+    if (source[index] === '.' && /\d/.test(source[index - 1] || '') && /\d/.test(source[index + 1] || '')) continue;
+
+    let end = index + 1;
+    while (SENTENCE_TERMINATORS.has(source[end])) end += 1;
+    while (CLOSING_QUOTES.has(source[end])) end += 1;
+    if (end < source.length && !/\s/u.test(source[end])) continue;
+
+    const sentence = source.slice(start, end).trim();
+    if (sentence) sentences.push(sentence);
+    while (end < source.length && /\s/u.test(source[end])) end += 1;
+    start = end;
+    index = end - 1;
+  }
+
+  const remainder = source.slice(start).trim();
+  if (remainder) sentences.push(remainder);
+  return sentences;
 }
 
 export async function speak({
@@ -180,24 +218,27 @@ export async function speak({
   if (signal.aborted) return;
   const voice = chooseVoice(voices, language, voiceURI);
   if (!voice) { onError('missing-voice'); return; }
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voice;
-  utterance.lang = voice.lang || (language === 'ml' ? 'ml-IN' : 'en-IN');
-  utterance.rate = rate;
-  utterance.pitch = clampPitch(pitch);
-  utterance.volume = 1;
+  const sentences = splitSentences(text);
+  if (!sentences.length) { onFinish?.(); return; }
   let finished = false;
+  let utterance = null;
+  let sentenceIndex = 0;
   let startTimer;
   let endTimer;
+  let pauseTimer;
   const cleanup = () => {
     clearTimeout(startTimer);
     clearTimeout(endTimer);
+    clearTimeout(pauseTimer);
     signal.removeEventListener('abort', cancel);
-    utterance.onstart = null;
-    utterance.onend = null;
-    utterance.onerror = null;
+    if (utterance) {
+      utterance.onstart = null;
+      utterance.onend = null;
+      utterance.onerror = null;
+    }
   };
   const cancel = () => {
+    if (finished) return;
     finished = true;
     cleanup();
     synth.cancel();
@@ -209,19 +250,46 @@ export async function speak({
     synth.cancel();
     onError(code);
   };
-  utterance.onstart = () => {
-    clearTimeout(startTimer);
-    endTimer = setTimeout(() => fail('speech-error'), 90000);
-  };
-  utterance.onend = () => {
+
+  const finish = () => {
     if (finished || signal.aborted) return;
     finished = true;
     cleanup();
-    onFinish();
+    onFinish?.();
   };
-  utterance.onerror = () => fail('speech-error');
+
+  const speakNext = () => {
+    if (finished || signal.aborted) return;
+    if (sentenceIndex >= sentences.length) { finish(); return; }
+    utterance = new SpeechSynthesisUtterance(sentences[sentenceIndex]);
+    sentenceIndex += 1;
+    utterance.voice = voice;
+    utterance.lang = voice.lang || (language === 'ml' ? 'ml-IN' : 'en-IN');
+    utterance.rate = rate;
+    utterance.pitch = clampPitch(pitch);
+    utterance.volume = 1;
+    const currentUtterance = utterance;
+    currentUtterance.onstart = () => {
+      clearTimeout(startTimer);
+      endTimer = setTimeout(() => fail('speech-error'), 90000);
+    };
+    currentUtterance.onend = () => {
+      if (finished || signal.aborted) return;
+      clearTimeout(startTimer);
+      clearTimeout(endTimer);
+      currentUtterance.onstart = null;
+      currentUtterance.onend = null;
+      currentUtterance.onerror = null;
+      if (sentenceIndex < sentences.length) pauseTimer = setTimeout(speakNext, SENTENCE_PAUSE_MS);
+      else finish();
+    };
+    currentUtterance.onerror = () => fail('speech-error');
+    startTimer = setTimeout(() => fail('speech-error'), 5000);
+    try { synth.speak(currentUtterance); }
+    catch { fail('speech-error'); }
+  };
+
   signal.addEventListener('abort', cancel, { once: true });
-  startTimer = setTimeout(() => fail('speech-error'), 5000);
-  try { synth.cancel(); synth.speak(utterance); }
+  try { synth.cancel(); speakNext(); }
   catch { fail('speech-error'); }
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initReminders } from '../public/reminders.js';
+import { DEFAULT_PITCH, DEFAULT_RATE } from '../public/speech.js';
 
 // Minimal browser boundary: exercise the actual reminder controller and handlers.
 class Element extends EventTarget {
@@ -72,8 +73,8 @@ test('scheduled alerts queue, speak, record only explicit confirmation, and pers
     assert.equal(elements['reminder-dialog'].open, true);
     assert.equal(elements['reminder-taken'].textContent, 'I took it');
     assert.equal(spoken[0].lang, 'en-IN');
-    assert.equal(spoken[0].pitch, 1.1);
-    assert.equal(spoken[0].rate, 0.9);
+    assert.equal(spoken[0].pitch, DEFAULT_PITCH);
+    assert.equal(spoken[0].rate, DEFAULT_RATE);
 
     // Confirmation after the original due minute still reveals the queued meal.
     now += 2 * 60000;

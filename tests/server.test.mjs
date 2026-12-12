@@ -32,7 +32,11 @@ test('home, family, about, assets and route manifest return their actual content
     assert.ok(!/Thuna|തുണ/.test(html));
     assert.match(html, /id="voice-select"/);
     assert.match(html, /id="pitch-range"/);
-    assert.match(html, /id="reminder-form"/);
+    assert.doesNotMatch(html, /id="reminder-form"|id="recall-panel"|id="send-test-summary"/);
+    assert.match(html, /id="history-dialog"/);
+    assert.match(html, /id="recall-inline"/);
+    assert.ok(html.indexOf('class="conversation-card"') < html.indexOf('class="mic-section"'));
+    assert.ok(html.indexOf('class="utility-row"') > html.indexOf('class="mic-section"'));
     assert.match(html, /id="reminder-taken"/);
     assert.match(html, /id="reminder-not-yet"/);
     assert.match(html, /id="recall-skip"/);
@@ -48,6 +52,13 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(familyHtml, /id="recall-chart"/);
     assert.match(familyHtml, /id="dashboard-disclaimer"/);
     assert.match(familyHtml, /id="sample-records"/);
+    for (const id of ['reminder-form', 'reminder-taken', 'telegram-heading', 'send-test-summary', 'privacy-heading', 'simulate-fall']) {
+      assert.ok(familyHtml.includes(`id="${id}"`), id);
+    }
+    for (const page of [html, familyHtml]) {
+      const ids = [...page.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
+      assert.equal(ids.length, new Set(ids).size, 'Unique element IDs');
+    }
     assert.equal((familyHtml.match(/class="falling-leaf"/g) || []).length, 10);
 
     const about = await fetch(base + '/about');

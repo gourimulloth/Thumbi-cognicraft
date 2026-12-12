@@ -1,4 +1,4 @@
-import { speak } from './speech.js';
+import { DEFAULT_PITCH, DEFAULT_RATE, speak } from './speech.js';
 
 const REMINDERS_KEY = 'thumbi-reminders';
 const FIRED_KEY = 'thumbi-reminders-fired';
@@ -126,10 +126,10 @@ function text(tag, className, value) {
   return element;
 }
 
-export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voiceURI: '', pitch: 1.1, rate: 0.9 }), beforeAlert = () => {}, onChange = () => {}, canAlert = () => true } = {}) {
+export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voiceURI: '', pitch: DEFAULT_PITCH, rate: DEFAULT_RATE }), beforeAlert = () => {}, onChange = () => {}, canAlert = () => true } = {}) {
   const $ = id => document.getElementById(id);
   const form = $('reminder-form');
-  if (!form) return { setLanguage() {}, check() {}, destroy() {} };
+  if (!$('reminder-dialog')) return { setLanguage() {}, check() {}, destroy() {}, snapshot: () => ({ reminders: [], log: [] }) };
 
   let currentLanguage = language === 'en' ? 'en' : 'ml';
   let reminders = normalizeReminders(readArray(REMINDERS_KEY));
@@ -237,7 +237,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     try {
       await speak({
         text: reminderText(kind, 'spoken'), language: lang,
-        voiceURI: settings.voiceURI || '', pitch: settings.pitch ?? 1.1, rate: settings.rate ?? 0.9,
+        voiceURI: settings.voiceURI || '', pitch: settings.pitch ?? DEFAULT_PITCH, rate: settings.rate ?? DEFAULT_RATE,
         signal: audioController.signal, onFinish: () => {}, onError: showError,
       });
     } catch { showError('speech-error'); }
@@ -297,7 +297,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     window.speechSynthesis?.cancel();
   });
 
-  form.addEventListener('submit', event => {
+  form?.addEventListener('submit', event => {
     event.preventDefault();
     const kind = $('reminder-kind').value;
     const time = $('reminder-time').value;
@@ -328,8 +328,25 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     }
   }
 
-  function destroy() { clearInterval(timer); audioToken += 1; audioController?.abort(); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  function reloadSchedules() {
+    reminders = normalizeReminders(readArray(REMINDERS_KEY));
+    log = readArray(LOG_KEY).filter(entry => entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.day)
+      && ['medicine', 'meal'].includes(entry.kind) && /^\d{2}:\d{2}$/.test(entry.time || '')
+      && /^\d{2}:\d{2}$/.test(entry.takenAt || ''));
+    render();
+    check();
+  }
+  const visible = () => { if (!document.hidden) reloadSchedules(); };
+  const storageChanged = event => {
+    if ([REMINDERS_KEY, LOG_KEY, FIRED_KEY].includes(event.key)) reloadSchedules();
+  };
+  function destroy() {
+    clearInterval(timer); audioToken += 1; audioController?.abort();
+    document.removeEventListener('visibilitychange', visible);
+    window.removeEventListener?.('storage', storageChanged);
+  }
+  document.addEventListener('visibilitychange', visible);
+  window.addEventListener?.('storage', storageChanged);
   updateCopy();
   check();
   return { setLanguage, check, destroy, snapshot: () => ({ reminders: reminders.map(item => ({ ...item })), log: log.map(item => ({ ...item })) }) };

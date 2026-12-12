@@ -3,6 +3,7 @@ export const RECALL_COPY = {
   en: {
     heading: 'A few gentle recall questions',
     privacy: 'Optional. Answers are cleared, not saved or sent to the chat AI. Only completed-check counts and timing are saved locally and shared in the family summary. These are unvalidated observations, not a diagnosis.',
+    shortPrivacy: 'Optional. Raw answers are not saved; summary indicators are stored. Details on Family.',
     progress: (step) => `Question ${step} of 3 · Take your time`,
     day: 'What day is it today?',
     family: 'What is the name of the person in this photo?',
@@ -42,6 +43,7 @@ export const RECALL_COPY = {
   ml: {
     heading: 'ചില ലളിതമായ ഓർമ്മ ചോദ്യങ്ങൾ',
     privacy: 'ഇഷ്ടമുണ്ടെങ്കിൽ മാത്രം മറുപടി പറയൂ. ഉത്തരങ്ങൾ സൂക്ഷിക്കുകയോ സംഭാഷണ സേവനത്തിലേക്ക് അയയ്ക്കുകയോ ചെയ്യില്ല. പൂർത്തിയായ ചോദ്യങ്ങളുടെ കണക്കും സമയവും മാത്രം ഈ കമ്പ്യൂട്ടറിൽ സൂക്ഷിച്ച് വീട്ടുകാർക്ക് അറിയിക്കും. ഇത് വൈദ്യപരമായി ഉറപ്പാക്കിയ പരിശോധനയോ രോഗനിർണയമോ അല്ല.',
+    shortPrivacy: 'ഇഷ്ടമുണ്ടെങ്കിൽ മാത്രം. ഉത്തരങ്ങൾ സൂക്ഷിക്കില്ല; സംഗ്രഹ സൂചകങ്ങൾ സൂക്ഷിക്കും. വിശദാംശങ്ങൾ കുടുംബ പേജിൽ.',
     progress: (step) => `ചോദ്യം ${step} / 3 · പതുക്കെ പറഞ്ഞാൽ മതി`,
     day: 'ഇന്ന് ഏത് ദിവസമാണ്?',
     family: 'ഈ ചിത്രത്തിലുള്ള ആളുടെ പേരെന്താണ്?',

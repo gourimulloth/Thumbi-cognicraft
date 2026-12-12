@@ -15,13 +15,13 @@ function result(text, isFinal) {
   return entry;
 }
 
-test('voice defaults use pitch 1.1 and rate 0.9 and clamp user pitch safely', () => {
-  assert.equal(DEFAULT_PITCH, 1.1);
-  assert.equal(DEFAULT_RATE, 0.9);
+test('voice defaults use pitch 1.0 and rate 0.85 and clamp user pitch safely', () => {
+  assert.equal(DEFAULT_PITCH, 1.0);
+  assert.equal(DEFAULT_RATE, 0.85);
   assert.equal(clampPitch(1.6), 1.6);
   assert.equal(clampPitch(9), 2);
   assert.equal(clampPitch(0.1), 0.5);
-  assert.equal(clampPitch('bad'), 1.1);
+  assert.equal(clampPitch('bad'), 1.0);
 });
 
 test('voice selection prefers female Malayalam or Indian English voices, honors user override, and never substitutes English for Malayalam', () => {

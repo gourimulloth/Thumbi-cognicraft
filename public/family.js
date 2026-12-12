@@ -5,7 +5,10 @@ import {
   saveLanguage,
 } from './i18n.js';
 import { renderRecallDashboard } from './recall-family.js';
-import { createCareClient } from './care.js';
+import { createCareClient, initCare } from './care.js';
+import { initReminders } from './reminders.js';
+import { clampPitch, DEFAULT_PITCH, DEFAULT_RATE, speak } from './speech.js';
+import { RECALL_COPY } from './recall.js';
 
 const PAGE_COPY = {
   ml: {
@@ -30,6 +33,11 @@ const PAGE_COPY = {
     saveFailed: 'ചിത്രം ചേർക്കാനായില്ല. എല്ലാ വിവരങ്ങളും നൽകി വീണ്ടും ശ്രമിക്കൂ.',
     loadFailed: 'ചിത്രങ്ങൾ ലോഡ് ചെയ്യാനായില്ല.',
     deleteFailed: 'നീക്കം ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.',
+    privacyHeading: 'വിവരങ്ങളും സ്വകാര്യതയും',
+    recallPrivacy: RECALL_COPY.ml.privacy,
+    chatPrivacy: 'സാധാരണ സംഭാഷണവും തിരഞ്ഞെടുത്ത ചിത്രത്തിലെ പേരും ബന്ധവും കഥയും മറുപടിക്കായി ജെമിനിയിലേക്ക് അയയ്ക്കും. സംഭാഷണത്തിന്റെ അടുത്തകാല സന്ദേശങ്ങൾ ഈ പേജിലെ താൽക്കാലിക ഓർമ്മയിൽ മാത്രം. ബ്രൗസറിന്റെ ശബ്ദ സേവനം മൈക്ക് ശബ്ദം കൈകാര്യം ചെയ്തേക്കാം; തുമ്പി ശബ്ദം സൂക്ഷിക്കില്ല.',
+    reminderPrivacy: 'ഓർമ്മിപ്പിക്കൽ സമയവും സ്ഥിരീകരണവും ഈ ബ്രൗസറിൽ സൂക്ഷിക്കും. സംസാര പേജോ കുടുംബ പേജോ തുറന്നിരിക്കണം; കമ്പ്യൂട്ടർ ഉറങ്ങുകയോ പേജ് അടയ്ക്കുകയോ ചെയ്താൽ ഓർമ്മിപ്പിക്കൽ ഉറപ്പില്ല. ചേർത്ത ചിത്രങ്ങളും കഥകളും നീക്കം ചെയ്യുന്നതുവരെ ഈ കമ്പ്യൂട്ടറിൽ സൂക്ഷിക്കും.',
+    localPrivacy: 'ഇത് ഒരു വീട്ടിനുള്ള പ്രാദേശിക മാതൃക മാത്രം; കുടുംബ ഉപകരണങ്ങൾക്കിടയിൽ സ്വയമേവ വിവരങ്ങൾ പങ്കിടില്ല. പൂർത്തിയായ ചോദ്യങ്ങളുടെ ഒത്തുവരവ്, സമയം, ആവർത്തനം എന്നിവയുടെ കണക്കുകൾ മാത്രം മുപ്പത് ദിവസം വരെ സൂക്ഷിക്കും. പൂർത്തിയാകാത്ത ചോദ്യങ്ങളുടെ ഉത്തരങ്ങൾ മായും. സൂചകങ്ങൾ ഉറപ്പാക്കിയ പരിശോധനയല്ല; ഡോക്ടറുമായി ചർച്ച ചെയ്യേണ്ട മാറ്റങ്ങൾ, രോഗനിർണയമല്ല.',
   },
   en: {
     title: 'Family — തുമ്പി / Thumbi',
@@ -53,6 +61,11 @@ const PAGE_COPY = {
     saveFailed: 'Could not save photo. Please check all fields and try again.',
     loadFailed: 'Could not load family photos.',
     deleteFailed: 'Could not remove photo. Please try again.',
+    privacyHeading: 'Data and privacy',
+    recallPrivacy: RECALL_COPY.en.privacy,
+    chatPrivacy: 'Ordinary chat text and the selected photo’s name, relationship and story are sent to Gemini for replies. Recent chat history stays only in page memory. Browser speech services may process microphone audio; Thumbi does not save audio.',
+    reminderPrivacy: 'Reminder schedules and confirmations stay in this browser. Keep Talk or Family open; reminders are not guaranteed when the page is closed or the computer sleeps. Uploaded photos and stories stay on this computer until removed.',
+    localPrivacy: 'Single-household local prototype, not automatic sync between family devices. Only completed-check totals for matches, timing and repetition are stored for up to 30 days. Incomplete checks are discarded. These indicators are unvalidated: changes to discuss with a doctor, not a diagnosis.',
   },
 };
 
@@ -64,6 +77,34 @@ let cachedCare = null;
 let dashboardError = false;
 let dashboardLoading = true;
 const careClient = createCareClient();
+let careManager = null;
+let speechController = null;
+function stopSpeech() { speechController?.abort(); window.speechSynthesis?.cancel(); }
+function voiceSettings() {
+  try {
+    const saved = localStorage.getItem('thumbi-voice-pitch');
+    return { voiceURI: localStorage.getItem(`thumbi-voice-uri-${language}`) || '',
+      pitch: saved && Number(saved) !== 1.1 ? clampPitch(saved) : DEFAULT_PITCH, rate: DEFAULT_RATE };
+  } catch { return { pitch: DEFAULT_PITCH, rate: DEFAULT_RATE }; }
+}
+const reminderManager = initReminders({
+  language, getVoiceSettings: voiceSettings, beforeAlert: stopSpeech,
+  onChange: () => careManager?.syncReminders(),
+  canAlert: () => !careManager?.active && !$('fall-dialog').open,
+});
+careManager = initCare({
+  language, client: careClient, getReminders: () => reminderManager.snapshot(),
+  beforeFall: stopSpeech, onFallEnd: () => { stopSpeech(); reminderManager.check(); },
+  playPrompt: (text, onError) => {
+    stopSpeech();
+    speechController = new AbortController();
+    speak({ text, language, ...voiceSettings(), signal: speechController.signal, onError }).catch(onError);
+  },
+  onStatus: (state, { error }) => {
+    cachedCare = state; dashboardError = error; dashboardLoading = false;
+    renderRecallDashboard(language, document, cachedCare, { error });
+  },
+});
 
 function showNotice(text) {
   const box = $('family-notice');
@@ -182,23 +223,14 @@ function renderPhotos(photos) {
 function applyLanguage(next, { persist = true } = {}) {
   language = next === 'en' ? 'en' : 'ml';
   if (persist) saveLanguage(language);
+  stopSpeech();
   applyLanguageCopy(language, PAGE_COPY);
+  reminderManager.setLanguage(language);
+  if (persist) careManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   showNotice('');
   renderPhotos(cachedPhotos);
   renderRecallDashboard(language, document, cachedCare, { loading: dashboardLoading, error: dashboardError });
-  if (persist) careClient.post('/api/care/events', {
-    id: crypto.randomUUID(), type: 'language', language, value: null,
-  }).catch(() => {});
-}
-
-async function loadDashboard() {
-  try {
-    cachedCare = await careClient.status();
-    dashboardError = !cachedCare.storageReady;
-  } catch { cachedCare = null; dashboardError = true; }
-  dashboardLoading = false;
-  renderRecallDashboard(language, document, cachedCare, { error: dashboardError });
 }
 
 async function loadPhotos() {
@@ -272,6 +304,4 @@ $('photo-form').addEventListener('submit', async event => {
 
 applyLanguage(language, { persist: false });
 loadPhotos();
-loadDashboard();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loadDashboard(); });
-setInterval(() => { if (!document.hidden) loadDashboard(); }, 30000);
+window.addEventListener('pagehide', stopSpeech);

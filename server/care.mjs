@@ -9,6 +9,7 @@ const MAX_DAYS = 30;
 const MAX_SEND_ATTEMPTS = 3;
 const MAX_SAFE_RETRY_SECONDS = 24 * 60 * 60;
 const SUMMARY_HOUR = 20;
+const TEST_SUMMARY_COOLDOWN_MS = 60_000;
 const FALL_DURATION_MS = 30_000;
 const FRESHNESS_MS = 6 * 60 * 60 * 1000;
 const DEFAULT_FILE = resolve(fileURLToPath(new URL('../data/care.json', import.meta.url)));
@@ -81,13 +82,14 @@ function blankDay(language = 'en') {
 }
 
 function blankState() {
-  return { version: 1, language: 'en', days: {}, eventIds: {}, falls: [], fallRequests: {} };
+  return { version: 1, language: 'en', days: {}, eventIds: {}, falls: [], fallRequests: {}, testSummaries: [] };
 }
 
 function validateLoadedState(state) {
   if (!plainObject(state) || state.version !== 1 || !['en', 'ml'].includes(state.language)
     || !plainObject(state.days) || !plainObject(state.eventIds) || !Array.isArray(state.falls)
-    || !plainObject(state.fallRequests)) return false;
+    || !plainObject(state.fallRequests)
+    || (state.testSummaries !== undefined && !Array.isArray(state.testSummaries))) return false;
   for (const [day, record] of Object.entries(state.days)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !plainObject(record)
       || !['en', 'ml'].includes(record.language) || !plainObject(record.recall)
@@ -101,6 +103,16 @@ function validateLoadedState(state) {
       || !['waiting', 'acknowledged', 'sending', 'sent', 'failed', 'uncertain', 'retrying'].includes(fall.status)
       || typeof fall.deadline !== 'string' || typeof fall.startedAt !== 'string'
       || !Number.isInteger(fall.attempts)) return false;
+  }
+  const requestIds = new Set();
+  for (const item of state.testSummaries || []) {
+    if (!exactKeys(item, ['requestId', 'language', 'status', 'at', 'startedAt'])
+      || !validUuidLike(item.requestId) || requestIds.has(item.requestId)
+      || !['en', 'ml'].includes(item.language)
+      || !['sending', 'sent', 'failed', 'uncertain'].includes(item.status)
+      || typeof item.at !== 'string' || !Number.isFinite(Date.parse(item.at))
+      || typeof item.startedAt !== 'string' || !Number.isFinite(Date.parse(item.startedAt))) return false;
+    requestIds.add(item.requestId);
   }
   return true;
 }
@@ -194,6 +206,12 @@ function validateEvent(body, day) {
   return body;
 }
 
+function validateTestSummary(body) {
+  if (!exactKeys(body, ['requestId', 'language']) || !validUuidLike(body.requestId)
+    || !['en', 'ml'].includes(body.language)) throw new CareError('invalid-request', 400);
+  return body;
+}
+
 function scoreRecall(recall) {
   if (!recall || recall.scored < 1 || recall.total < 1) return null;
   const score = Math.round(70 * recall.matches / recall.scored
@@ -207,6 +225,12 @@ function scoreRecall(recall) {
 function publicFall(fall) {
   if (!fall) return null;
   return { id: fall.id, deadline: fall.deadline, status: fall.status, startedAt: fall.startedAt };
+}
+
+function publicTestSummary(item, nowMs, latest = item) {
+  const elapsed = nowMs - Date.parse(latest.startedAt);
+  const retryAfterSeconds = Math.max(0, Math.ceil((TEST_SUMMARY_COOLDOWN_MS - elapsed) / 1000));
+  return { status: item.status, at: item.at, requestId: item.requestId, retryAfterSeconds };
 }
 
 function parseRetrySeconds(result) {
@@ -260,7 +284,7 @@ function displayColor(color, language) {
   return color;
 }
 
-function buildSummaryText({ day, language, dayData, score, now }) {
+function buildSummaryText({ day, language, dayData, score, now, test = false }) {
   const ml = language === 'ml';
   const medicines = Object.values(dayData?.reminders || {}).filter(item => item.kind === 'medicine');
   const confirmed = medicines.filter(item => item.taken).length;
@@ -284,8 +308,8 @@ function buildSummaryText({ day, language, dayData, score, now }) {
       : `${confirmed} confirmations; ${overdue} overdue without confirmation; ${total} scheduled; ${freshness} (synced ${syncedAt})`;
   }
   const body = ml
-    ? `തുമ്പി — ദിവസസംഗ്രഹം (${day})\nസ്വയം പറഞ്ഞ മനോഭാവം: ${moodLabel}\nമരുന്ന് ഓർമ്മപ്പെടുത്തലുകൾ: ${reminderLabel}. സ്ഥിരീകരണം മരുന്ന് കഴിച്ചതിന്റെ തെളിവല്ല.\nആഴ്ചയിലെ ഓർമ്മ സൂചകങ്ങൾ: ${weekly}\nസംസാര പ്രവർത്തനം: ${speechLabel}`
-    : `Thumbi — daily summary (${day})\nSelf-reported mood: ${moodLabel}\nMedicine reminders: ${reminderLabel}. Confirmations do not verify medicine-taking.\nWeekly recall indicator: ${weekly}\nSpeech activity: ${speechLabel}`;
+    ? `തുമ്പി — ${test ? 'പരീക്ഷണ സംഗ്രഹം' : 'ദിവസസംഗ്രഹം'} (${day})\nസ്വയം പറഞ്ഞ മനോഭാവം: ${moodLabel}\nമരുന്ന് ഓർമ്മപ്പെടുത്തലുകൾ: ${reminderLabel}. സ്ഥിരീകരണം മരുന്ന് കഴിച്ചതിന്റെ തെളിവല്ല.\nആഴ്ചയിലെ ഓർമ്മ സൂചകങ്ങൾ: ${weekly}\nസംസാര പ്രവർത്തനം: ${speechLabel}`
+    : `Thumbi — ${test ? 'TEST SUMMARY' : 'daily summary'} (${day})\nSelf-reported mood: ${moodLabel}\nMedicine reminders: ${reminderLabel}. Confirmations do not verify medicine-taking.\nWeekly recall indicator: ${weekly}\nSpeech activity: ${speechLabel}`;
   return `${body}\n\n${CARE_DISCLAIMER[language]}`;
 }
 
@@ -337,6 +361,10 @@ export function createCareService({
     next.falls = next.falls.filter(fall => istDate(fall.startedAt) >= earliest && istDate(fall.startedAt) <= today);
     const retained = new Set(next.falls.map(fall => fall.id));
     for (const [requestId, fallId] of Object.entries(next.fallRequests)) if (!retained.has(fallId)) delete next.fallRequests[requestId];
+    next.testSummaries = (next.testSummaries || []).filter(item => {
+      const day = istDate(item.startedAt);
+      return day >= earliest && day <= today;
+    });
   }
 
   function commit(mutator) {
@@ -380,11 +408,19 @@ export function createCareService({
         changed = true;
       }
     }
+    for (const item of next.testSummaries || []) {
+      if (item.status === 'sending') {
+        item.status = 'uncertain';
+        item.at = isoNow(clock);
+        changed = true;
+      }
+    }
     if (!changed) return;
     try {
       await persistence.save(next);
       state = next;
     } catch {
+      state = next;
       storageReady = false;
     }
   }
@@ -400,6 +436,7 @@ export function createCareService({
       } else {
         if (!validateLoadedState(loaded)) throw new Error('Invalid care state');
         state = loaded;
+        state.testSummaries ||= [];
       }
       storageReady = true;
       await markInflightUncertain();
@@ -422,12 +459,12 @@ export function createCareService({
     prunedDay = day;
   }
 
-  function weeklyStatus(day) {
+  function weeklyStatus(day, source = state) {
     const entries = [];
     const combined = blankRecall();
     for (let back = 6; back >= 0; back -= 1) {
       const date = dateDaysBack(day, back);
-      const recall = state.days[date]?.recall || blankRecall();
+      const recall = source.days[date]?.recall || blankRecall();
       for (const key of Object.keys(combined)) combined[key] += Number(recall[key] || 0);
       entries.push({ day: date, recall: clone(recall), score: scoreRecall(recall) });
     }
@@ -446,6 +483,8 @@ export function createCareService({
     const summary = todayData.summary
       ? { status: todayData.summary.status, at: todayData.summary.at, attempts: todayData.summary.attempts }
       : null;
+    const latestTestSummary = state.testSummaries.at(-1) || null;
+    const testSummary = latestTestSummary ? publicTestSummary(latestTestSummary, now.getTime()) : null;
     const fall = state.falls.length ? publicFall(state.falls[state.falls.length - 1]) : null;
     return {
       csrfToken,
@@ -468,6 +507,7 @@ export function createCareService({
       week: weekly.entries,
       weekly: weekly.score,
       summary,
+      testSummary,
       fall,
     };
   }
@@ -568,9 +608,41 @@ export function createCareService({
     return result;
   }
 
-  function summaryText(day, record, now) {
-    const weekly = weeklyStatus(day).score;
-    return buildSummaryText({ day, language: record.language || state.language, dayData: record, score: weekly, now });
+  function summaryText(day, record, now, test = false, source = state, language = undefined) {
+    const weekly = weeklyStatus(day, source).score;
+    return buildSummaryText({ day, language: language || record.language || source.language, dayData: record, score: weekly, now, test });
+  }
+
+  async function testSummary(body) {
+    const accepted = validateTestSummary(body);
+    if (!storageReady) throw new CareError('not-ready', 503);
+    const existing = state.testSummaries.find(item => item.requestId === accepted.requestId);
+    if (existing) return publicTestSummary(existing, nowDate().getTime(), state.testSummaries.at(-1));
+    const claim = await commit(next => {
+      const existing = next.testSummaries.find(item => item.requestId === accepted.requestId);
+      if (existing) return { replay: true };
+      if (!configured) throw new CareError('not-ready', 503);
+      if (next.testSummaries.some(item => item.status === 'sending')) throw new CareError('conflict', 409);
+      const now = nowDate();
+      const latest = next.testSummaries.at(-1);
+      if (latest && now.getTime() - Date.parse(latest.startedAt) < TEST_SUMMARY_COOLDOWN_MS) {
+        throw new CareError('rate-limit', 429);
+      }
+      const startedAt = now.toISOString();
+      const day = istDate(now);
+      const dayData = next.days[day] || blankDay(next.language);
+      next.testSummaries.push({
+        requestId: accepted.requestId, language: accepted.language,
+        status: 'sending', at: startedAt, startedAt,
+      });
+      return {
+        kind: 'test-summary', requestId: accepted.requestId,
+        text: summaryText(day, dayData, now.getTime(), true, next, accepted.language), language: accepted.language,
+      };
+    });
+    if (!claim.replay) await sendClaim(claim);
+    const item = state.testSummaries.find(entry => entry.requestId === accepted.requestId);
+    return publicTestSummary(item, nowDate().getTime(), state.testSummaries.at(-1));
   }
 
   function retryPlan(outcome, attempts, nowMs, kind, day) {
@@ -587,7 +659,7 @@ export function createCareService({
     try { outcome = classifyTransport(await sender(claim.text, { kind: claim.kind, language: claim.language })); }
     catch { outcome = { type: 'uncertain' }; }
     const now = nowDate();
-    const retryAt = retryPlan(outcome, claim.attempts, now.getTime(), claim.kind, claim.day);
+    const retryAt = claim.kind === 'test-summary' ? null : retryPlan(outcome, claim.attempts, now.getTime(), claim.kind, claim.day);
     try {
       await commit(next => {
         let record;
@@ -595,11 +667,17 @@ export function createCareService({
         if (claim.kind === 'summary') {
           record = next.days[claim.day];
           item = record?.summary;
+        } else if (claim.kind === 'test-summary') {
+          item = next.testSummaries.find(entry => entry.requestId === claim.requestId);
         } else {
           item = getFallById(claim.id, next);
         }
         if (!item || item.status !== 'sending') return;
         item.at = now.toISOString();
+        if (claim.kind === 'test-summary') {
+          item.status = outcome.type === 'retry' ? 'failed' : outcome.type;
+          return;
+        }
         item.updatedAt = now.toISOString();
         if (outcome.type === 'sent') {
           item.status = 'sent';
@@ -612,7 +690,16 @@ export function createCareService({
           item.nextAttemptAt = null;
         }
       });
-    } catch { /* Storage failure disables future delivery; the persisted sending claim becomes uncertain after restart. */ }
+    } catch {
+      if (claim.kind === 'test-summary') {
+        const item = state.testSummaries.find(entry => entry.requestId === claim.requestId);
+        if (item?.status === 'sending') {
+          item.status = 'uncertain';
+          item.at = now.toISOString();
+        }
+      }
+      // Storage failure disables future delivery; persisted sending claims become uncertain after restart.
+    }
   }
 
   async function processSummary(now = nowDate()) {
@@ -695,6 +782,6 @@ export function createCareService({
     await writes;
   }
 
-  const service = { init, start, close, tick, status, event, startFall, acknowledgeFall };
+  const service = { init, start, close, tick, status, event, testSummary, startFall, acknowledgeFall };
   return service;
 }

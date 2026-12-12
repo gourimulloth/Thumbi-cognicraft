@@ -41,7 +41,8 @@ test('Talk recall progresses locally, thanks without grading, supports skip, and
   assert.equal(doc.getElementById('message-input-label').textContent, reply);
   flow.answer('Meera');
   assert.equal(reply, 'What did you have for your last meal?');
-  assert.match(doc.getElementById('recall-note').textContent, /not marked right or wrong/);
+  assert.match(doc.getElementById('recall-privacy').textContent, /Raw answers are not saved; summary indicators are stored/);
+  assert.equal(doc.getElementById('recall-inline').classes.has('hidden'), false);
   flow.answer('fictional rice');
   assert.equal(flow.active, false);
   assert.match(reply, /Thank you/);
@@ -60,7 +61,8 @@ test('Talk recall progresses locally, thanks without grading, supports skip, and
   flow.clear();
   assert.equal(flow.active, false);
   assert.equal(completed.length, 1);
-  assert.equal(doc.getElementById('recall-heading').textContent, 'ചില ലളിതമായ ഓർമ്മ ചോദ്യങ്ങൾ');
+  assert.match(doc.getElementById('recall-privacy').textContent, /ഉത്തരങ്ങൾ സൂക്ഷിക്കില്ല/);
+  assert.equal(doc.getElementById('recall-inline').classes.has('hidden'), true);
   doc.getElementById('recall-demo').click();
   assert.equal(reply, 'ഇന്ന് ഏത് ദിവസമാണ്?');
   assert.equal(played.at(-1), reply);

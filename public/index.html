@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body class="talk-page">
   <div class="leaf-layer" aria-hidden="true">
     <span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span>
     <span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span>
@@ -57,6 +57,35 @@
         </div>
       </section>
 
+      <section class="conversation-card" aria-labelledby="conversation-title">
+        <div id="conversation-title" class="hidden" data-i18n="navTalk">സംസാരിക്കാം</div>
+        <div id="you-block" class="you-block hidden">
+          <div class="speaker-tag">
+            <span class="lbl-ml" data-i18n="you">നിങ്ങൾ</span>
+          </div>
+          <p id="user-text" class="user-text" dir="auto"></p>
+        </div>
+
+        <div class="reply-block" aria-live="polite" aria-atomic="true">
+          <div class="speaker-tag">
+            <span class="lbl-ml" data-i18n="companionName">തുമ്പി</span>
+          </div>
+          <p id="reply-text" class="reply-text" dir="auto">നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?</p>
+          <div id="thinking-dots" class="thinking-dots hidden" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+
+        <div id="recall-inline" class="recall-inline hidden">
+          <p id="recall-progress" class="recall-progress" role="status"></p>
+          <p id="recall-privacy"></p>
+          <button id="recall-skip" class="text-button hidden" type="button"></button>
+        </div>
+        <div class="conversation-actions">
+          <button id="replay-button" class="text-button" type="button" data-i18n="readAloud">വായിച്ചു കേൾക്കാം</button>
+          <button id="stop-speaking" class="text-button hidden" type="button" data-i18n="stop">നിർത്തൂ</button>
+          <button id="history-toggle" class="text-button" type="button" aria-haspopup="dialog" data-i18n="history">മുൻ സംഭാഷണം</button>
+        </div>
+      </section>
+
       <section class="mic-section" aria-label="Microphone">
         <button id="mic-button" class="mic-button" type="button" aria-pressed="false">
           <svg id="mic-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="17" y="5" width="14" height="26" rx="7" stroke="currentColor" stroke-width="3"/><path d="M11 23v2a13 13 0 0 0 26 0v-2M24 38v6M17 44h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
@@ -65,56 +94,44 @@
         </button>
       </section>
 
+      <div class="utility-row">
+        <button id="voice-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="voice-panel"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm13-2a7 7 0 0 1 0 10m3-13a11 11 0 0 1 0 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="voiceSettings">ശബ്ദ ക്രമീകരണം</span></button>
+        <button id="type-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="type-form"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M7 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="typeInstead">എഴുതി പറയാം</span></button>
+        <button id="help-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="help-panel"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M9 8a3 3 0 0 1 6 0c0 2-3 2-3 5m0 3v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="help">സഹായം</span></button>
+      </div>
+
       <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
-
-      <section class="section-card care-card" aria-labelledby="mood-heading">
-        <h2 id="mood-heading" class="section-title" data-care-copy="heading"></h2>
-        <p data-care-copy="moodNote"></p>
-        <div class="button-row">
-          <button id="mood-good" class="action-button" type="button" aria-pressed="false" data-care-copy="good"></button>
-          <button id="mood-okay" class="action-button" type="button" aria-pressed="false" data-care-copy="okay"></button>
-          <button id="mood-low" class="action-button" type="button" aria-pressed="false" data-care-copy="low"></button>
+      <section id="voice-panel" class="drawer-panel hidden" aria-label="Voice settings">
+        <div class="field-group">
+          <label for="voice-select" class="lbl-ml" data-i18n="chooseVoice">ശബ്ദം തിരഞ്ഞെടുക്കൂ</label>
+          <select id="voice-select"></select>
         </div>
-        <p id="mood-status" role="status"></p>
-      </section>
-
-      <section class="reminders-card" aria-labelledby="reminders-heading">
-        <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
-        <p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>
-        <form id="reminder-form" class="reminder-form">
-          <div class="reminder-fields">
-            <div class="field-group">
-              <label for="reminder-kind" data-reminder-copy="kindLabel">എന്ത് ഓർമ്മിപ്പിക്കണം?</label>
-              <select id="reminder-kind" required>
-                <option value="medicine" data-reminder-copy="medicine">മരുന്ന്</option>
-                <option value="meal" data-reminder-copy="meal">ഭക്ഷണം</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="reminder-time" data-reminder-copy="timeLabel">സമയം</label>
-              <input id="reminder-time" type="time" required>
-            </div>
+        <div class="field-group">
+          <label for="pitch-range" class="lbl-ml" data-i18n="voicePitch">ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.0)</label>
+          <div class="pitch-row">
+            <input id="pitch-range" type="range" min="0.5" max="2.0" step="0.1" value="1.0">
+            <span id="pitch-value" class="pitch-value">1.0</span>
           </div>
-          <button class="action-button primary" type="submit" data-reminder-copy="add">ഓർമ്മിപ്പിക്കൽ ചേർക്കൂ</button>
-        </form>
-        <div class="reminder-list-block">
-          <h3 data-reminder-copy="savedHeading">എന്റെ ഓർമ്മിപ്പിക്കലുകൾ</h3>
-          <div id="reminder-list" class="reminder-list" aria-live="polite"></div>
         </div>
-        <div class="reminder-log-block">
-          <h3 data-reminder-copy="logHeading">ഇന്നത്തെ രേഖ</h3>
-          <div id="reminder-log" class="reminder-log" aria-live="polite"></div>
+        <div class="button-row">
+          <button id="test-voice-button" class="action-button primary" type="button" data-i18n="testVoice">ശബ്ദം കേൾക്കാം</button>
+          <button id="reset-voice-button" class="action-button" type="button" data-i18n="resetVoice">പഴയതുപോലെ (1.0)</button>
         </div>
       </section>
 
-      <dialog id="reminder-dialog" class="reminder-dialog" aria-labelledby="reminder-alert-title">
-        <h2 id="reminder-alert-title" class="reminder-alert-title"></h2>
-        <p id="reminder-alert-text" class="reminder-alert-text"></p>
-        <p id="reminder-audio-note" class="hidden" role="status"></p>
-        <button id="reminder-taken" class="reminder-taken-button" type="button"></button>
-        <button id="reminder-not-yet" class="reminder-not-yet" type="button"></button>
-      </dialog>
+      <form id="type-form" class="drawer-panel hidden">
+        <div class="field-group">
+          <label id="message-input-label" for="message-input" class="lbl-ml" data-i18n="typePrompt">എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?</label>
+          <textarea id="message-input" maxlength="1200" rows="1" data-i18n-placeholder="typePlaceholder" placeholder="ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…"></textarea>
+        </div>
+        <button id="send-button" class="action-button primary" type="submit" data-i18n="send">അയയ്ക്കൂ</button>
+      </form>
 
+      <aside id="help-panel" class="drawer-panel hidden" aria-label="Help">
+        <p class="lbl-ml" data-i18n="helpText">മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.</p>
+        <button id="recall-demo" class="action-button" type="button"></button>
+        <a id="recall-dashboard" href="/family#privacy-heading"></a>
+      </aside>
       <section id="memory-card" class="memory-card hidden" aria-labelledby="memory-title">
         <div class="memory-header">
           <span id="memory-title" class="lbl-ml" data-i18n="todayPhoto">ഇന്നത്തെ കുടുംബ ചിത്രം</span>
@@ -127,53 +144,13 @@
         </div>
       </section>
 
-      <section class="conversation-card" aria-labelledby="conversation-title">
-        <div id="conversation-title" class="hidden" data-i18n="navTalk">സംസാരിക്കാം</div>
-        <div id="you-block" class="you-block hidden">
-          <div class="speaker-tag">
-            <span class="lbl-ml" data-i18n="you">നിങ്ങൾ</span>
-          </div>
-          <p id="user-text" class="user-text" dir="auto"></p>
-        </div>
-
-        <div class="reply-block">
-          <div class="speaker-tag">
-            <span class="lbl-ml" data-i18n="companionName">തുമ്പി</span>
-          </div>
-          <p id="reply-text" class="reply-text" dir="auto">നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?</p>
-          <div id="thinking-dots" class="thinking-dots hidden" aria-hidden="true"><span></span><span></span><span></span></div>
-        </div>
-
-        <div class="button-row">
-          <button id="replay-button" class="action-button primary" type="button" data-i18n="readAloud">വായിച്ചു കേൾക്കാം</button>
-          <button id="stop-speaking" class="action-button gold hidden" type="button" data-i18n="stop">നിർത്തൂ</button>
-          <button id="reset-button" class="action-button" type="button" data-i18n="newChat">പുതിയ സംഭാഷണം</button>
-        </div>
-      </section>
-
-      <section id="recall-panel" class="section-card recall-card" aria-labelledby="recall-heading">
-        <h2 id="recall-heading" class="section-title">ചില ലളിതമായ ഓർമ്മ ചോദ്യങ്ങൾ</h2>
-        <p id="recall-privacy"></p>
-        <p id="recall-progress" class="recall-progress" role="status" aria-live="polite"></p>
-        <p id="recall-note"></p>
-        <div class="button-row">
-          <button id="recall-demo" class="action-button gold" type="button">മൂന്ന് ലളിതമായ ചോദ്യങ്ങൾ നോക്കാം</button>
-          <button id="recall-skip" class="action-button hidden" type="button">ഈ ചോദ്യങ്ങൾ ഒഴിവാക്കാം</button>
-        </div>
-        <a id="recall-dashboard" href="/family"></a>
-      </section>
-
-      <section class="section-card care-card" aria-labelledby="telegram-heading">
-        <h2 id="telegram-heading" class="section-title" data-care-copy="telegramHeading"></h2>
-        <p data-care-copy="schedule"></p>
-        <p data-care-copy="privacy"></p>
-        <p id="care-status" role="status" aria-live="polite"></p>
-        <p id="summary-status"></p>
-        <p id="reminder-sync-status"></p>
-        <h3 data-care-copy="fallHeading"></h3>
-        <p data-care-copy="fallNote"></p>
-        <button id="simulate-fall" class="action-button gold" type="button" disabled data-care-copy="simulate"></button>
-      </section>
+      <dialog id="reminder-dialog" class="reminder-dialog" aria-labelledby="reminder-alert-title">
+        <h2 id="reminder-alert-title" class="reminder-alert-title"></h2>
+        <p id="reminder-alert-text" class="reminder-alert-text"></p>
+        <p id="reminder-audio-note" class="hidden" role="status"></p>
+        <button id="reminder-taken" class="reminder-taken-button" type="button"></button>
+        <button id="reminder-not-yet" class="reminder-not-yet" type="button"></button>
+      </dialog>
 
       <dialog id="fall-dialog" class="reminder-dialog" aria-labelledby="fall-title" aria-describedby="fall-description">
         <h2 id="fall-title" class="reminder-alert-title" data-care-copy="fallHeading"></h2>
@@ -186,41 +163,15 @@
         <button id="fall-close" class="reminder-not-yet hidden" type="button" data-care-copy="close"></button>
       </dialog>
 
-      <div class="utility-row">
-        <button id="voice-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="voice-panel" data-i18n="voiceSettings">ശബ്ദ ക്രമീകരണം</button>
-        <button id="type-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="type-form" data-i18n="typeInstead">എഴുതി പറയാം</button>
-        <button id="help-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="help-panel" data-i18n="help">സഹായം</button>
-      </div>
-
-      <section id="voice-panel" class="drawer-panel hidden" aria-label="Voice settings">
-        <div class="field-group">
-          <label for="voice-select" class="lbl-ml" data-i18n="chooseVoice">ശബ്ദം തിരഞ്ഞെടുക്കൂ</label>
-          <select id="voice-select"></select>
+      <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-heading">
+        <div class="history-header">
+          <h2 id="history-heading" data-i18n="history"></h2>
+          <button id="history-close" class="action-button" type="button" data-i18n="closeHistory"></button>
         </div>
-        <div class="field-group">
-          <label for="pitch-range" class="lbl-ml" data-i18n="voicePitch">ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.1)</label>
-          <div class="pitch-row">
-            <input id="pitch-range" type="range" min="0.5" max="2.0" step="0.1" value="1.1">
-            <span id="pitch-value" class="pitch-value">1.1</span>
-          </div>
-        </div>
-        <div class="button-row">
-          <button id="test-voice-button" class="action-button primary" type="button" data-i18n="testVoice">ശബ്ദം കേൾക്കാം</button>
-          <button id="reset-voice-button" class="action-button" type="button" data-i18n="resetVoice">പഴയതുപോലെ (1.1)</button>
-        </div>
-      </section>
-
-      <form id="type-form" class="drawer-panel hidden">
-        <div class="field-group">
-          <label id="message-input-label" for="message-input" class="lbl-ml" data-i18n="typePrompt">എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?</label>
-          <textarea id="message-input" maxlength="1200" rows="3" data-i18n-placeholder="typePlaceholder" placeholder="ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…"></textarea>
-        </div>
-        <button id="send-button" class="action-button primary" type="submit" data-i18n="send">അയയ്ക്കൂ</button>
-      </form>
-
-      <aside id="help-panel" class="drawer-panel hidden" aria-label="Help">
-        <p class="lbl-ml" data-i18n="helpText">മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.</p>
-      </aside>
+        <p data-i18n="historyNote"></p>
+        <ol id="history-list" class="history-list"></ol>
+        <button id="reset-button" class="action-button" type="button" data-i18n="newChat"></button>
+      </dialog>
     </main>
 
     <footer class="page-footer">

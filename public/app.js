@@ -30,11 +30,15 @@ const PAGE_COPY = {
     voiceSettings: 'ശബ്ദ ക്രമീകരണം',
     typeInstead: 'എഴുതി പറയാം',
     help: 'സഹായം',
+    history: 'മുൻ സംഭാഷണം',
+    closeHistory: 'അടയ്ക്കൂ',
+    historyNote: 'ഈ സംഭാഷണത്തിലെ അടുത്തകാല സന്ദേശങ്ങൾ മാത്രം. പുതുതായി തുടങ്ങുമ്പോഴോ പേജ് വിടുമ്പോഴോ മായും. ഓർമ്മ ചോദ്യങ്ങളുടെ ഉത്തരങ്ങൾ ഇവിടെ വരില്ല.',
+    historyEmpty: 'ഇതുവരെ സംഭാഷണമില്ല.',
     chooseVoice: 'ശബ്ദം തിരഞ്ഞെടുക്കൂ',
     autoVoice: 'സ്വയം തിരഞ്ഞെടുത്ത മലയാള ശബ്ദം',
-    voicePitch: 'ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.1)',
+    voicePitch: 'ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.0)',
     testVoice: 'ശബ്ദം കേൾക്കാം',
-    resetVoice: 'പഴയതുപോലെ (1.1)',
+    resetVoice: 'പഴയതുപോലെ (1.0)',
     typePrompt: 'എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?',
     typePlaceholder: 'ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…',
     send: 'അയയ്ക്കൂ',
@@ -86,14 +90,18 @@ const PAGE_COPY = {
     voiceSettings: 'Voice settings',
     typeInstead: 'Type instead',
     help: 'Help',
+    history: 'History',
+    closeHistory: 'Close',
+    historyNote: 'Recent messages in this chat only. Cleared on new chat or leaving the page. Recall answers never appear here.',
+    historyEmpty: 'No conversation yet.',
     chooseVoice: 'Choose voice',
     autoVoice: 'Auto (Recommended gentle English voice)',
-    voicePitch: 'Voice pitch (default 1.1)',
+    voicePitch: 'Voice pitch (default 1.0)',
     testVoice: 'Test voice',
-    resetVoice: 'Reset (1.1)',
+    resetVoice: 'Reset (1.0)',
     typePrompt: 'What would you like to say?',
     typePlaceholder: 'Tell me about your day…',
-    send: 'Send message',
+    send: 'Send',
     helpText: 'Tap the large microphone button and speak naturally. Tap again when done. Family members can add photos on the Family page above.',
     greeting: 'Hello, I am Thumbi. How are you feeling today?',
     sampleVoice: 'Hello, I am Thumbi. Elephants never forget, and I am always by your side.',
@@ -186,7 +194,12 @@ function loadVoicePrefs() {
   try {
     voiceURI = localStorage.getItem(voiceKey(language)) || '';
     const savedPitch = localStorage.getItem('thumbi-voice-pitch');
-    voicePitch = savedPitch ? clampPitch(savedPitch) : DEFAULT_PITCH;
+    if (savedPitch && Number(savedPitch) === 1.1) {
+      voicePitch = DEFAULT_PITCH;
+      localStorage.setItem('thumbi-voice-pitch', String(DEFAULT_PITCH));
+    } else {
+      voicePitch = savedPitch ? clampPitch(savedPitch) : DEFAULT_PITCH;
+    }
   } catch {
     voiceURI = '';
     voicePitch = DEFAULT_PITCH;
@@ -270,6 +283,25 @@ function cancelForInterruption() {
   setPhase('ready');
 }
 
+function renderHistory() {
+  const list = $('history-list');
+  list.replaceChildren();
+  const items = history.length ? history : [{ role: 'empty', text: PAGE_COPY[language].historyEmpty }];
+  for (const item of items) {
+    const row = document.createElement('li');
+    if (item.role !== 'empty') {
+      const speaker = document.createElement('strong');
+      speaker.textContent = PAGE_COPY[language][item.role === 'user' ? 'you' : 'companionName'];
+      row.appendChild(speaker);
+    }
+    const text = document.createElement('p');
+    text.dir = 'auto';
+    text.textContent = item.text;
+    row.appendChild(text);
+    list.appendChild(row);
+  }
+}
+
 function renderSessionPhoto() {
   const card = $('memory-card');
   if (!sessionPhoto) {
@@ -314,6 +346,7 @@ function resetConversation(advancePhoto = false) {
     pickSessionPhoto(true);
   }
   history = [];
+  renderHistory();
   currentReply = PAGE_COPY[language].greeting;
   $('reply-text').textContent = currentReply;
   $('user-text').textContent = '';
@@ -327,7 +360,7 @@ async function populateVoiceSelect() {
   const select = $('voice-select');
   const voices = await listVoices();
   const matching = voices.filter(v => (v.lang || '').toLowerCase().startsWith(language));
-  const pool = matching.length ? matching : voices;
+  const pool = matching;
   select.innerHTML = '';
   const autoOpt = document.createElement('option');
   autoOpt.value = '';
@@ -436,6 +469,7 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
       throw new Error(data.error || 'empty-reply');
     }
     history = [...history, { role: 'user', text: message }, { role: 'assistant', text: data.reply }].slice(-8);
+    renderHistory();
     currentReply = data.reply;
     $('reply-text').textContent = data.reply;
     $('message-input').value = '';
@@ -458,6 +492,11 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
 function toggleDrawer(buttonId, panelId) {
   const panel = $(panelId);
   const open = panel.classList.contains('hidden');
+  for (const [button, drawer] of [['voice-toggle', 'voice-panel'], ['type-toggle', 'type-form'], ['help-toggle', 'help-panel']]) {
+    if (drawer === panelId) continue;
+    $(drawer).classList.add('hidden');
+    $(button).setAttribute('aria-expanded', 'false');
+  }
   panel.classList.toggle('hidden', !open);
   $(buttonId).setAttribute('aria-expanded', String(open));
   if (open) panel.scrollIntoView({ behavior: 'auto', block: 'nearest' });
@@ -510,7 +549,9 @@ $('lang-ml').addEventListener('click', () => applyLanguage('ml'));
 $('lang-en').addEventListener('click', () => applyLanguage('en'));
 $('replay-button').addEventListener('click', () => playText(currentReply, { onReady: () => recallDemo.markReady() }));
 $('stop-speaking').addEventListener('click', () => { stopAudio(); recallDemo.markReady(); setPhase('ready'); });
-$('reset-button').addEventListener('click', () => resetConversation(true));
+$('reset-button').addEventListener('click', () => { resetConversation(true); $('history-dialog').close(); });
+$('history-toggle').addEventListener('click', () => { renderHistory(); $('history-dialog').showModal(); });
+$('history-close').addEventListener('click', () => $('history-dialog').close());
 
 $('ask-photo-button').addEventListener('click', () => {
   if (!sessionPhoto) return;
@@ -560,7 +601,7 @@ $('help-toggle').addEventListener('click', () => {
   toggleDrawer('help-toggle', 'help-panel');
 });
 
-window.addEventListener('pagehide', cancelForInterruption);
+window.addEventListener('pagehide', () => resetConversation(false));
 
 applyLanguage(language, { persist: false });
 

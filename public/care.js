@@ -31,6 +31,18 @@ export const CARE_COPY = {
     summaryUncertain: 'Today’s summary delivery is uncertain; it will not be automatically resent.',
     summarySending: 'Today’s summary is being sent.', summaryRetrying: 'Today’s summary has a limited retry pending.',
     freshness: time => `Last reminder sync: ${time}.`, noSync: 'Reminder data has not synced today.',
+    sendTest: 'Send test summary now',
+    testNote: 'Sends a clearly labelled test with the current aggregate indicators to the configured family Telegram chat. At most once per minute; the 8 PM summary is unchanged.',
+    testNone: 'No test summary sent today.', testSending: 'Sending the test summary…',
+    testSent: 'Telegram accepted the TEST SUMMARY. This does not mean it was read.',
+    testFailed: 'The test summary was not delivered. Check the bot and family chat setup.',
+    testUncertain: 'Test delivery is uncertain. Check Telegram; it will not be resent automatically.',
+    testUnknown: 'Could not confirm delivery. Check Telegram first. A further press reuses the same test request, not a new message.',
+    testCooldown: 'Please wait one minute between test summaries.',
+    testSyncFailed: 'Test not sent: current updates could not be saved. Keep Thumbi open to sync and try again.',
+    medicineSummary: value => value?.known ? `Medicine reminders: ${value.confirmed} confirmed; ${value.unconfirmed} overdue without confirmation. This does not verify medicine-taking.` : 'Medicine reminders: Unknown; no sync today.',
+    speechSummary: today => today?.speechKnown ? `Speaking time: approximately ${(today.speechSeconds / 60).toFixed(1)} minutes.` : 'Speaking time: Unknown; browser timing unavailable.',
+    memorySummary: value => value ? `Weekly memory indicator: ${value.color} · ${value.score}/100. Changes to discuss with a doctor, not a diagnosis.` : 'Weekly memory indicator: Not assessed.',
   },
   ml: {
     heading: 'ഇന്ന് മനസ്സ് എങ്ങനെയുണ്ട്?', good: 'സന്തോഷം', okay: 'കുഴപ്പമില്ല', low: 'സങ്കടം',
@@ -63,6 +75,18 @@ export const CARE_COPY = {
     summaryUncertain: 'ഇന്നത്തെ വിവരം എത്തിയോ എന്ന് ഉറപ്പില്ല. താനേ വീണ്ടും അയയ്ക്കില്ല.',
     summarySending: 'ഇന്നത്തെ വിവരം അയയ്ക്കുന്നു.', summaryRetrying: 'ഇന്നത്തെ വിവരം അയയ്ക്കാൻ പരിമിതമായി വീണ്ടും ശ്രമിക്കും.',
     freshness: time => `ഓർമ്മിപ്പിക്കൽ വിവരം അവസാനം പുതുക്കിയത്: ${time}.`, noSync: 'ഇന്നത്തെ ഓർമ്മിപ്പിക്കൽ വിവരം ഇതുവരെ പുതുക്കിയിട്ടില്ല.',
+    sendTest: 'പരീക്ഷണ സംഗ്രഹം ഇപ്പോൾ അയയ്ക്കൂ',
+    testNote: 'ഇപ്പോഴത്തെ സംഗ്രഹ സൂചകങ്ങൾ പരീക്ഷണമെന്ന് വ്യക്തമാക്കിയ സന്ദേശമായി വീട്ടുകാരുടെ ടെലഗ്രാമിലേക്ക് അയയ്ക്കും. മിനിറ്റിൽ ഒരിക്കൽ മാത്രം. രാത്രി എട്ടിന്റെ സന്ദേശം മാറില്ല.',
+    testNone: 'ഇന്ന് പരീക്ഷണ സംഗ്രഹം അയച്ചിട്ടില്ല.', testSending: 'പരീക്ഷണ സംഗ്രഹം അയയ്ക്കുന്നു…',
+    testSent: 'പരീക്ഷണ സംഗ്രഹം ടെലഗ്രാം സ്വീകരിച്ചു. വായിച്ചെന്ന് ഉറപ്പില്ല.',
+    testFailed: 'പരീക്ഷണ സംഗ്രഹം എത്തിയില്ല. ടെലഗ്രാം ബന്ധം പരിശോധിക്കൂ.',
+    testUncertain: 'പരീക്ഷണ സംഗ്രഹം എത്തിയോ എന്ന് ഉറപ്പില്ല. ടെലഗ്രാം നോക്കൂ. താനേ വീണ്ടും അയയ്ക്കില്ല.',
+    testUnknown: 'അയച്ചോ എന്ന് ഉറപ്പായില്ല. ആദ്യം ടെലഗ്രാം നോക്കൂ. വീണ്ടും തൊട്ടാൽ ഇതേ പരീക്ഷണ അഭ്യർത്ഥനയാണ് ഉപയോഗിക്കുക; പുതിയ സന്ദേശമല്ല.',
+    testCooldown: 'പരീക്ഷണങ്ങൾക്കിടയിൽ ഒരു മിനിറ്റ് കാത്തിരിക്കൂ.',
+    testSyncFailed: 'പരീക്ഷണ സന്ദേശം അയച്ചില്ല; ഇപ്പോഴത്തെ വിവരങ്ങൾ സൂക്ഷിക്കാനായില്ല. പേജ് തുറന്നുവെച്ച് വിവരം പുതുക്കിയശേഷം വീണ്ടും ശ്രമിക്കൂ.',
+    medicineSummary: value => value?.known ? `മരുന്ന് ഓർമ്മിപ്പിക്കലുകൾ: ${value.confirmed} സ്ഥിരീകരിച്ചു; സമയം കഴിഞ്ഞ ${value.unconfirmed} എണ്ണം സ്ഥിരീകരിച്ചിട്ടില്ല. കഴിച്ചതിന്റെ തെളിവല്ല.` : 'മരുന്ന് ഓർമ്മിപ്പിക്കലുകൾ: അറിയില്ല; ഇന്ന് വിവരം പുതുക്കിയിട്ടില്ല.',
+    speechSummary: today => today?.speechKnown ? `സംസാര സമയം: ഏകദേശം ${(today.speechSeconds / 60).toFixed(1)} മിനിറ്റ്.` : 'സംസാര സമയം: അറിയില്ല; സമയം ലഭ്യമല്ല.',
+    memorySummary: value => value ? `ആഴ്ചയിലെ ഓർമ്മ സൂചകം: ${({ green: 'പച്ച', yellow: 'മഞ്ഞ', red: 'ചുവപ്പ്' })[value.color]} · ${value.score}/100. ഡോക്ടറുമായി ചർച്ച ചെയ്യേണ്ട മാറ്റങ്ങൾ, രോഗനിർണയമല്ല.` : 'ആഴ്ചയിലെ ഓർമ്മ സൂചകം: വിലയിരുത്തിയിട്ടില്ല.',
   },
 };
 
@@ -104,14 +128,18 @@ export function createCareClient({ fetchImpl = (...args) => fetch(...args) } = {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(10000),
       });
-      if (!response.ok) throw new Error('care-update-failed');
+      if (!response.ok) {
+        const error = new Error('care-update-failed');
+        error.status = response.status;
+        throw error;
+      }
       return response.json();
     },
   };
 }
 
 export function initCare({ language = 'ml', getReminders = () => ({}), beforeFall = () => {}, playPrompt = () => {},
-  client = createCareClient(), document: doc = document, clock = () => Date.now(), onFallEnd = () => {} } = {}) {
+  client = createCareClient(), document: doc = document, clock = () => Date.now(), onFallEnd = () => {}, onStatus = () => {} } = {}) {
   const $ = key => doc.getElementById(key);
   let lang = language;
   let state = null;
@@ -125,6 +153,11 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   let lastSync = 0;
   let dead = false;
   let processing = false;
+  let flushRun = null;
+  let testBusy = false;
+  let testMessage = '';
+  let testRequestId = '';
+  try { testRequestId = globalThis.sessionStorage?.getItem('thumbi-test-summary-request') || ''; } catch {}
   let pending = [];
   const copy = () => CARE_COPY[lang];
   const ongoing = fall => fall && ['waiting', 'sending', 'retrying'].includes(fall.status);
@@ -135,20 +168,27 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
       const text = copy()[el.dataset.careCopy];
       if (typeof text === 'string' && el.textContent !== text) el.textContent = text;
     }
-    if (!$('care-status')) return;
     setText('care-status', copy()[warning || message] || copy().unavailable);
     const mood = state?.today?.mood;
     setText('mood-status', mood ? copy().moodSaved(copy()[mood]) : copy().noMood);
     for (const moodValue of ['good', 'okay', 'low']) $('mood-' + moodValue)?.setAttribute('aria-pressed', String(mood === moodValue));
-    $('simulate-fall').disabled = fallBusy || !state?.configured || !state?.storageReady || Boolean(ongoing(state?.fall));
+    if ($('simulate-fall')) $('simulate-fall').disabled = fallBusy || !state?.configured || !state?.storageReady || Boolean(ongoing(state?.fall));
     const summaries = { sent: 'summarySent', failed: 'summaryFailed', uncertain: 'summaryUncertain', sending: 'summarySending', retrying: 'summaryRetrying' };
     setText('summary-status', copy()[summaries[state?.summary?.status] || 'summaryNone']);
-    $('reminder-sync-status').textContent = state?.today?.reminderSyncAt
+    setText('reminder-sync-status', state?.today?.reminderSyncAt
       ? copy().freshness(new Intl.DateTimeFormat(lang === 'ml' ? 'ml-IN' : 'en-IN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(state.today.reminderSyncAt)))
-      : copy().noSync;
+      : copy().noSync);
+    setText('family-medicine-status', copy().medicineSummary(state?.today?.medicines));
+    setText('family-speech-status', copy().speechSummary(state?.today));
+    setText('family-memory-status', copy().memorySummary(state?.weekly));
+    const test = state?.testSummary;
+    const testOutcomes = { sent: 'testSent', failed: 'testFailed', uncertain: 'testUncertain', sending: 'testSending' };
+    const cooldown = test?.at && clock() - Date.parse(test.at) < 60000;
+    setText('test-summary-status', copy()[testMessage || testOutcomes[test?.status] || 'testNone']);
+    if ($('send-test-summary')) $('send-test-summary').disabled = testBusy || !state?.configured || !state?.storageReady || Boolean(cooldown) || test?.status === 'sending';
     const fall = state?.fall;
     const dialog = $('fall-dialog');
-    if (!fall || (lastClosed === fall.id && !ongoing(fall))) return;
+    if (!dialog || !fall || (lastClosed === fall.id && !ongoing(fall))) return;
     const active = ongoing(fall);
     if (!dialog.open) {
       if (active) beforeFall();
@@ -174,21 +214,29 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
       state = await client.status();
       message = !state.storageReady ? 'stateError' : !state.configured ? 'notConfigured' : pending.length ? 'syncFailed' : 'ready';
     } catch { message = 'unavailable'; }
-    finally { refreshBusy = false; render(); }
+    finally {
+      refreshBusy = false;
+      render();
+      onStatus(state, { error: message === 'unavailable' || !state?.storageReady });
+    }
   }
 
-  async function flush() {
-    if (processing || dead || !pending.length) return;
-    processing = true;
-    message = 'syncing'; render();
-    try {
-      while (pending.length) {
-        await client.post('/api/care/events', pending[0]);
-        pending.shift();
-      }
-      message = 'synced';
-    } catch { message = 'syncFailed'; }
-    finally { processing = false; await refresh(); }
+  function flush() {
+    if (flushRun) return flushRun;
+    if (dead || !pending.length) return Promise.resolve();
+    flushRun = (async () => {
+      processing = true;
+      message = 'syncing'; render();
+      try {
+        while (pending.length) {
+          await client.post('/api/care/events', pending[0]);
+          pending.shift();
+        }
+        message = 'synced';
+      } catch { message = 'syncFailed'; }
+      finally { processing = false; await refresh(); }
+    })().finally(() => { flushRun = null; });
+    return flushRun;
   }
 
   function event(type, value) {
@@ -200,6 +248,26 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   function syncReminders() { event('reminders', { occurrences: reminderOccurrences(getReminders()) }); }
 
   for (const mood of ['good', 'okay', 'low']) $('mood-' + mood)?.addEventListener('click', () => event('mood', mood));
+  $('send-test-summary')?.addEventListener('click', async () => {
+    if (testBusy || !state?.configured || !state?.storageReady) return;
+    testBusy = true; testMessage = 'testSending';
+    let attempted = false;
+    render();
+    try {
+      syncReminders();
+      await flush();
+      if (pending.length) { testMessage = 'testSyncFailed'; return; }
+      testRequestId ||= id();
+      try { globalThis.sessionStorage?.setItem('thumbi-test-summary-request', testRequestId); } catch {}
+      attempted = true;
+      const result = await client.post('/api/care/summary/test', { requestId: testRequestId, language: lang });
+      state = { ...state, testSummary: result.testSummary };
+      testMessage = '';
+      testRequestId = '';
+      try { globalThis.sessionStorage?.removeItem('thumbi-test-summary-request'); } catch {}
+    } catch (error) { testMessage = error.status === 429 ? 'testCooldown' : attempted ? 'testUnknown' : 'testSyncFailed'; }
+    finally { testBusy = false; await refresh(); }
+  });
   $('simulate-fall')?.addEventListener('click', async () => {
     if (fallBusy || ongoing(state?.fall)) return;
     if ($('reminder-dialog')?.open) { message = 'reminderBusy'; render(); return; }

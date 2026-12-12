@@ -1,0 +1,109 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+class Element extends EventTarget {
+  constructor() {
+    super(); this.textContent = ''; this.value = ''; this.children = []; this.open = false; this.disabled = false;
+    this.dataset = {}; this.attributes = {}; this.options = []; this.classes = new Set();
+    this.classList = {
+      add: key => this.classes.add(key), remove: key => this.classes.delete(key), contains: key => this.classes.has(key),
+      toggle: (key, force) => { const on = force ?? !this.classes.has(key); if (on) this.classes.add(key); else this.classes.delete(key); return on; },
+    };
+  }
+  append(...children) { this.children.push(...children); }
+  appendChild(child) { this.children.push(child); }
+  replaceChildren() { this.children = []; }
+  set innerHTML(value) { if (!value) this.children = []; }
+  setAttribute(key, value) { this.attributes[key] = value; }
+  removeAttribute(key) { delete this.attributes[key]; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  reset() {}
+  click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
+  submit() { this.dispatchEvent(new Event('submit', { cancelable: true })); }
+}
+const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)); };
+
+test('actual Family controller shares summary/chart state, configures reminders and instantly localizes all cards', async () => {
+  const keys = ['document', 'window', 'localStorage', 'sessionStorage', 'fetch', 'SpeechSynthesisUtterance', 'setInterval', 'clearInterval'];
+  const originals = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  const html = await readFile(new URL('../public/family.html', import.meta.url), 'utf8');
+  const elements = {};
+  const nodes = [...html.matchAll(/<[a-z][\w-]*\b([^>]*?)>/g)].map(match => {
+    const node = new Element();
+    const attrs = [...match[1].matchAll(/([\w-]+)="([^"]*)"/g)];
+    for (const [, name, value] of attrs) {
+      if (name === 'id') elements[value] = node;
+      if (name === 'class') for (const key of value.split(/\s+/)) node.classes.add(key);
+      if (name.startsWith('data-')) node.dataset[name.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value;
+    }
+    return node;
+  });
+  const doc = new EventTarget();
+  doc.getElementById = id => elements[id]; doc.createElement = () => new Element();
+  doc.querySelectorAll = selector => {
+    const key = selector.slice(6, -1).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+    return nodes.filter(node => key in node.dataset);
+  };
+  doc.documentElement = { lang: 'en' }; doc.hidden = false;
+  const stored = new Map([['thumbi-lang', 'en']]);
+  const storage = map => ({ getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) });
+  const state = {
+    csrfToken: 'test-only-capability', configured: true, storageReady: true,
+    today: { mood: null, medicines: { confirmed: 1, unconfirmed: 1, known: true }, speechKnown: true, speechSeconds: 90 },
+    week: [], weekly: null, summary: null, testSummary: null, fall: null,
+  };
+  const requests = [];
+  globalThis.document = doc;
+  globalThis.localStorage = storage(stored); globalThis.sessionStorage = storage(new Map());
+  const win = new EventTarget();
+  win.setInterval = () => 0;
+  win.speechSynthesis = { getVoices: () => [], cancel() {} };
+  globalThis.window = win;
+  globalThis.setInterval = () => 0; globalThis.clearInterval = () => {};
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, body: options?.body });
+    if (url === '/api/care') return Response.json(state);
+    if (url === '/api/care/events') {
+      const body = JSON.parse(options.body);
+      if (body.type === 'mood') state.today.mood = body.value;
+      return Response.json({ ok: true });
+    }
+    if (url === '/api/photos') return Response.json({ photos: [{ id: 'sample', name: 'Meera', relationship: 'Granddaughter', story: 'Fictional only.', imageData: 'data:image/png;base64,AA==', isSample: true, ml: { name: 'മീര', relationship: 'ചെറുമകൾ', story: 'മാതൃക മാത്രം.' } }] });
+    throw new Error(`Unexpected request: ${url}`);
+  };
+  try {
+    await import('../public/family.js'); await settle();
+    assert.match(elements['family-medicine-status'].textContent, /1 confirmed; 1 overdue/);
+    assert.match(elements['family-speech-status'].textContent, /1.5 minutes/);
+    assert.match(elements['family-memory-status'].textContent, /Not assessed/);
+    assert.equal(elements['send-test-summary'].disabled, false);
+    assert.equal(elements['photo-list'].children.length, 1);
+    const privacy = nodes.find(node => node.dataset.i18n === 'recallPrivacy');
+    assert.match(privacy.textContent, /not saved or sent to the chat AI/);
+    assert.match(privacy.textContent, /counts and timing are saved locally/);
+    assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0, 'no send on load');
+
+    elements['reminder-kind'].value = 'medicine'; elements['reminder-time'].value = '23:59';
+    elements['reminder-form'].submit(); await settle();
+    assert.equal(JSON.parse(stored.get('thumbi-reminders')).length, 1);
+    assert.equal(elements['reminder-list'].children.length, 1);
+    assert.ok(requests.some(item => item.url.endsWith('/events') && JSON.parse(item.body).type === 'reminders'));
+    elements['mood-good'].click(); await settle();
+    assert.match(elements['mood-status'].textContent, /Good/);
+    elements['lang-ml'].click(); await settle();
+    assert.equal(stored.get('thumbi-lang'), 'ml');
+    assert.equal(doc.documentElement.lang, 'ml');
+    assert.ok(!/[A-Za-z]/.test(privacy.textContent));
+    assert.match(elements['family-speech-status'].textContent, /മിനിറ്റ്/);
+    assert.match(elements['send-test-summary'].textContent, /പരീക്ഷണ സംഗ്രഹം/);
+    assert.match(elements['photo-list'].children[0].children[0].children[1].children[0].textContent, /മീര/);
+    assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0);
+  } finally {
+    win.dispatchEvent(new Event('pagehide'));
+    for (const [key, value] of Object.entries(originals)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
+  }
+});

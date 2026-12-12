@@ -112,6 +112,8 @@ test('fall UI uses server deadline, does not acknowledge on Escape/language chan
     assert.equal(state.fall.status, 'acknowledged');
     doc.getElementById('fall-close').click();
     assert.equal(doc.getElementById('fall-dialog').open, false);
+    await controller.refresh();
+    assert.equal(doc.getElementById('fall-dialog').open, false);
     assert.ok(!/[A-Za-z]/.test(Object.values(CARE_COPY.ml).filter(value => typeof value === 'string').join('')));
   } finally {
     controller?.destroy(); globalThis.setInterval = originalInterval; globalThis.clearInterval = originalClear;
@@ -147,5 +149,90 @@ test('reloaded fall UI restores server timer and retains failed-ack warning thro
     assert.equal(doc.getElementById('fall-close').classes.has('hidden'), false);
   } finally {
     controller?.destroy(); globalThis.setInterval = originals.setInterval; globalThis.clearInterval = originals.clearInterval;
+  }
+});
+
+
+test('manual test summary is explicit, flushes updates, blocks double presses and shows localized acceptance', async () => {
+  const doc = documentStub();
+  const originals = { setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval };
+  globalThis.setInterval = () => 1; globalThis.clearInterval = () => {};
+  const now = Date.parse('2026-12-12T10:30:10Z');
+  const state = initialState();
+  const posts = [];
+  let release;
+  const client = {
+    status: async () => structuredClone(state),
+    post: async (path, body) => {
+      posts.push({ path, body });
+      if (path === '/api/care/summary/test') {
+        await new Promise(resolve => { release = resolve; });
+        state.testSummary = { requestId: body.requestId, status: 'sent', at: new Date(now).toISOString() };
+        return { testSummary: state.testSummary };
+      }
+      return { ok: true };
+    },
+  };
+  let controller;
+  try {
+    controller = initCare({ language: 'en', document: doc, client, clock: () => now });
+    await settle();
+    assert.equal(posts.filter(item => item.path.endsWith('/test')).length, 0);
+    doc.getElementById('mood-good').click();
+    doc.getElementById('send-test-summary').click();
+    doc.getElementById('send-test-summary').click();
+    await settle();
+    const tests = posts.filter(item => item.path.endsWith('/test'));
+    assert.equal(tests.length, 1);
+    assert.deepEqual(Object.keys(tests[0].body), ['requestId', 'language']);
+    assert.equal(tests[0].body.language, 'en');
+    assert.match(tests[0].body.requestId, /^[0-9a-f-]{36}$/);
+    assert.ok(posts.findIndex(item => item.body.type === 'mood') < posts.findIndex(item => item.path.endsWith('/test')));
+    assert.equal(doc.getElementById('send-test-summary').disabled, true);
+    release(); await settle();
+    assert.match(doc.getElementById('test-summary-status').textContent, /Telegram accepted the TEST SUMMARY/);
+    assert.equal(doc.getElementById('send-test-summary').disabled, true);
+    assert.equal(state.summary, null, 'manual test must not consume daily summary');
+    controller.setLanguage('ml'); await settle();
+    assert.match(doc.getElementById('test-summary-status').textContent, /ടെലഗ്രാം സ്വീകരിച്ചു/);
+    assert.ok(!/[A-Za-z]/.test(doc.getElementById('test-summary-status').textContent));
+  } finally {
+    controller?.destroy(); globalThis.setInterval = originals.setInterval; globalThis.clearInterval = originals.clearInterval;
+  }
+});
+
+test('uncertain manual request is never automatically resent and a deliberate retry reuses the same UUID', async () => {
+  const doc = documentStub();
+  const originals = { setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval, sessionStorage: globalThis.sessionStorage };
+  globalThis.setInterval = () => 1; globalThis.clearInterval = () => {};
+  const storage = new Map();
+  globalThis.sessionStorage = { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) };
+  const requests = [];
+  const client = {
+    status: async () => initialState(),
+    post: async (path, body) => {
+      if (path.endsWith('/test')) { requests.push(body); throw new Error('network-outcome-unknown'); }
+      return { ok: true };
+    },
+  };
+  let controller;
+  try {
+    controller = initCare({ language: 'en', document: doc, client }); await settle();
+    doc.getElementById('send-test-summary').click(); await settle();
+    assert.match(doc.getElementById('test-summary-status').textContent, /Could not confirm delivery/);
+    await controller.refresh(); await settle();
+    assert.equal(requests.length, 1);
+    const requestId = requests[0].requestId;
+    controller.destroy();
+    controller = initCare({ language: 'en', document: doc, client }); await settle();
+    assert.equal(requests.length, 1);
+    doc.getElementById('send-test-summary').click(); await settle();
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].requestId, requestId);
+  } finally {
+    controller?.destroy();
+    for (const [key, value] of Object.entries(originals)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
   }
 });

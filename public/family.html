@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/family.js"></script>
 </head>
-<body>
+<body class="family-page">
   <div class="leaf-layer" aria-hidden="true">
     <span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span>
     <span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span><span class="falling-leaf"></span>
@@ -48,6 +48,40 @@
     </header>
 
     <main id="family-main" class="page-section">
+      <section class="section-card care-card" aria-labelledby="telegram-heading">
+        <h2 id="telegram-heading" class="section-title" data-care-copy="telegramHeading"></h2>
+        <p data-care-copy="schedule"></p>
+        <p id="care-status" role="status" aria-live="polite"></p>
+        <p id="summary-status"></p>
+        <p id="reminder-sync-status"></p>
+        <div class="summary-indicators" aria-live="polite">
+          <p id="family-medicine-status"></p>
+          <p id="family-memory-status"></p>
+          <p id="family-speech-status"></p>
+        </div>
+        <button id="send-test-summary" class="action-button primary" type="button" disabled data-care-copy="sendTest"></button>
+        <p data-care-copy="testNote"></p>
+        <p id="test-summary-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="section-card care-card" aria-labelledby="fall-heading">
+        <h2 id="fall-heading" class="section-title" data-care-copy="fallHeading"></h2>
+        <p data-care-copy="fallNote"></p>
+        <button id="simulate-fall" class="action-button gold" type="button" disabled data-care-copy="simulate"></button>
+      </section>
+
+      <section class="section-card care-card" aria-labelledby="mood-heading">
+        <h2 id="mood-heading" class="section-title" data-care-copy="heading"></h2>
+        <p data-care-copy="moodNote"></p>
+        <div class="button-row">
+          <button id="mood-good" class="action-button" type="button" aria-pressed="false" data-care-copy="good"></button>
+          <button id="mood-okay" class="action-button" type="button" aria-pressed="false" data-care-copy="okay"></button>
+          <button id="mood-low" class="action-button" type="button" aria-pressed="false" data-care-copy="low"></button>
+        </div>
+        <p id="mood-status" role="status"></p>
+      </section>
+
+
       <section id="recall-dashboard" class="section-card" aria-labelledby="dashboard-heading">
         <h1 id="dashboard-heading" class="section-title"></h1>
         <p id="dashboard-sample" class="sample-pill"></p>
@@ -108,6 +142,62 @@
         </h2>
         <div id="photo-list" class="photo-list"></div>
       </section>
+      <section class="section-card reminders-card" aria-labelledby="reminders-heading">
+        <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
+        <p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>
+        <form id="reminder-form" class="reminder-form">
+          <div class="reminder-fields">
+            <div class="field-group">
+              <label for="reminder-kind" data-reminder-copy="kindLabel">എന്ത് ഓർമ്മിപ്പിക്കണം?</label>
+              <select id="reminder-kind" required>
+                <option value="medicine" data-reminder-copy="medicine">മരുന്ന്</option>
+                <option value="meal" data-reminder-copy="meal">ഭക്ഷണം</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="reminder-time" data-reminder-copy="timeLabel">സമയം</label>
+              <input id="reminder-time" type="time" required>
+            </div>
+          </div>
+          <button class="action-button primary" type="submit" data-reminder-copy="add">ഓർമ്മിപ്പിക്കൽ ചേർക്കൂ</button>
+        </form>
+        <div class="reminder-list-block">
+          <h3 data-reminder-copy="savedHeading">എന്റെ ഓർമ്മിപ്പിക്കലുകൾ</h3>
+          <div id="reminder-list" class="reminder-list" aria-live="polite"></div>
+        </div>
+        <div class="reminder-log-block">
+          <h3 data-reminder-copy="logHeading">ഇന്നത്തെ രേഖ</h3>
+          <div id="reminder-log" class="reminder-log" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="section-card privacy-card" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading" class="section-title" data-i18n="privacyHeading"></h2>
+        <p data-i18n="recallPrivacy"></p>
+        <p data-i18n="chatPrivacy"></p>
+        <p data-i18n="reminderPrivacy"></p>
+        <p data-care-copy="privacy"></p>
+        <p data-i18n="localPrivacy"></p>
+      </section>
+      <dialog id="reminder-dialog" class="reminder-dialog" aria-labelledby="reminder-alert-title">
+        <h2 id="reminder-alert-title" class="reminder-alert-title"></h2>
+        <p id="reminder-alert-text" class="reminder-alert-text"></p>
+        <p id="reminder-audio-note" class="hidden" role="status"></p>
+        <button id="reminder-taken" class="reminder-taken-button" type="button"></button>
+        <button id="reminder-not-yet" class="reminder-not-yet" type="button"></button>
+      </dialog>
+
+      <dialog id="fall-dialog" class="reminder-dialog" aria-labelledby="fall-title" aria-describedby="fall-description">
+        <h2 id="fall-title" class="reminder-alert-title" data-care-copy="fallHeading"></h2>
+        <p id="fall-description" data-care-copy="fallNote"></p>
+        <p id="fall-question" class="reminder-alert-text"></p>
+        <p id="fall-countdown" class="fall-countdown" role="timer" aria-live="off"></p>
+        <p id="fall-result" role="status" aria-live="polite"></p>
+        <p id="fall-audio-note" role="status"></p>
+        <button id="fall-fine" class="reminder-taken-button" type="button" data-care-copy="fine"></button>
+        <button id="fall-close" class="reminder-not-yet hidden" type="button" data-care-copy="close"></button>
+      </dialog>
+
     </main>
 
     <footer class="page-footer">

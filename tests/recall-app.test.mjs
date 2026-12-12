@@ -80,11 +80,27 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
   try {
     await import('../public/app.js');
     await settle();
+    assert.equal(elements['reminder-form'], undefined);
+    assert.equal(elements['recall-panel'], undefined);
+    for (const panel of ['voice-panel', 'type-form', 'help-panel']) elements[panel].classList.add('hidden');
+    elements['type-toggle'].click();
+    assert.equal(elements['type-form'].classes.has('hidden'), false);
+    elements['help-toggle'].click();
+    assert.equal(elements['type-form'].classes.has('hidden'), true);
+    assert.equal(elements['help-panel'].classes.has('hidden'), false);
     await type('A fictional greeting');
     assert.equal(chatRequests().length, 1);
     assert.equal(spoken[0].text, 'I am glad to hear from you.');
     assert.equal(spoken[1].text, 'What day is it today?');
     assert.equal(elements['reply-text'].textContent, 'What day is it today?');
+    assert.equal(elements['recall-inline'].classes.has('hidden'), false);
+    assert.match(elements['recall-privacy'].textContent, /Raw answers are not saved; summary indicators are stored/);
+    elements['history-toggle'].click();
+    assert.equal(elements['history-dialog'].open, true);
+    assert.equal(elements['history-list'].children.length, 2);
+    assert.match(JSON.stringify(elements['history-list'].children), /A fictional greeting/);
+    elements['history-close'].click();
+    assert.equal(elements['history-dialog'].open, false);
     await type('private-demo-answer-1');
     assert.match(elements['reply-text'].textContent, /person in this photo/);
     assert.equal(elements['message-input'].value, '');
@@ -103,6 +119,8 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(recallEvents.length, 1);
     assert.equal(JSON.parse(recallEvents[0].body).value.records.length, 3);
     assert.ok(!JSON.stringify([...stored, ...session]).includes('private-demo-answer'));
+    assert.ok(!JSON.stringify(elements['history-list'].children).includes('private-demo-answer'));
+    assert.equal(elements['recall-inline'].classes.has('hidden'), true);
 
     await type('Another fictional greeting');
     const payload = JSON.parse(chatRequests()[1].body);
@@ -114,7 +132,8 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(elements['message-input'].value, '');
     assert.equal(elements['user-text'].textContent, '');
     assert.equal(elements['recall-progress'].textContent, '');
-    assert.equal(elements['recall-heading'].textContent, 'ചില ലളിതമായ ഓർമ്മ ചോദ്യങ്ങൾ');
+    assert.match(elements['recall-privacy'].textContent, /ഉത്തരങ്ങൾ സൂക്ഷിക്കില്ല/);
+    assert.equal(elements['history-list'].children.length, 1);
     elements['recall-demo'].click();
     await settle();
     assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണ്?');
@@ -128,9 +147,11 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     await settle();
     elements['message-input'].value = 'private-demo-answer-interrupted';
     const now = new Date();
-    elements['reminder-kind'].value = 'meal';
-    elements['reminder-time'].value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    elements['reminder-form'].submit();
+    const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    stored.set('thumbi-reminders', JSON.stringify([{ id: 'from-family', kind: 'meal', time, enabled: true }]));
+    const storageEvent = new Event('storage');
+    storageEvent.key = 'thumbi-reminders';
+    win.dispatchEvent(storageEvent);
     await settle();
     assert.equal(elements['reminder-dialog'].open, true);
     assert.equal(elements['message-input'].value, '');

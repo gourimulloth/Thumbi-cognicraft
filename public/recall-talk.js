@@ -9,10 +9,9 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
 
   function render() {
     const text = copy();
-    $('recall-heading').textContent = text.heading;
-    $('recall-privacy').textContent = text.privacy;
+    $('recall-privacy').textContent = text.shortPrivacy;
+    $('recall-inline').classList.toggle('hidden', !flow.active);
     $('recall-progress').textContent = flow.active ? text.progress(flow.step) : completed ? text.discarded : '';
-    $('recall-note').textContent = flow.active ? [flow.question.note, text.inputHint].filter(Boolean).join(' ') : '';
     $('recall-demo').textContent = text.tryDemo;
     $('recall-demo').classList.toggle('hidden', flow.active);
     $('recall-skip').textContent = text.skip;
@@ -38,7 +37,7 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
     indicators = [];
     flow.start(getLanguage(), getPhoto());
     showQuestion();
-    $('reply-text')?.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+    $('reply-text')?.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
   }
 
   function finish() {

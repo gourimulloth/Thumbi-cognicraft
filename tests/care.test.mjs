@@ -266,3 +266,104 @@ test('Telegram summaries and fall alerts use only the selected language; idle ti
   assert.match(sent[1], /പരീക്ഷണം/);
   await service.close();
 });
+
+test('test summaries reuse localized aggregate content without changing daily summary state and replay across restart', async () => {
+  const time = makeClock();
+  const store = createMemoryCareStore();
+  const sent = [];
+  const options = serviceOptions(time, { store, transport: async (text, meta) => { sent.push({ text, meta }); return { kind: 'sent' }; } });
+  const service = createCareService(options);
+  await service.init();
+  await service.event(evt('mood', 'low'));
+  const requestId = randomUUID();
+  const first = await service.testSummary({ requestId, language: 'en' });
+  assert.deepEqual(Object.keys(first), ['status', 'at', 'requestId', 'retryAfterSeconds']);
+  assert.equal(first.status, 'sent');
+  assert.equal(first.retryAfterSeconds, 60);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].meta.kind, 'test-summary');
+  assert.deepEqual(Object.keys(sent[0].meta), ['kind', 'language']);
+  assert.match(sent[0].text, /^Thumbi — TEST SUMMARY \(2026-12-12\)/);
+  assert.match(sent[0].text, /Self-reported mood: low/);
+  assert.equal((await service.status()).summary, null);
+  assert.deepEqual(await service.testSummary({ requestId, language: 'ml' }), first);
+  assert.equal(sent.length, 1, 'replaying a request ID must not resend, even with a different language');
+  await assert.rejects(service.testSummary({ requestId: randomUUID(), language: 'en' }), { code: 'rate-limit', status: 429 });
+
+  time.advance(60_000);
+  const nextId = randomUUID();
+  const second = await service.testSummary({ requestId: nextId, language: 'ml' });
+  assert.equal(second.status, 'sent');
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].meta.language, 'ml');
+  assert.match(sent[1].text, /^തുമ്പി — പരീക്ഷണ സംഗ്രഹം \(2026-12-12\)/);
+  assert.equal((await service.status()).summary, null);
+  assert.equal((await service.status()).testSummary.requestId, nextId);
+  await service.close();
+
+  const restored = createCareService(options);
+  await restored.init();
+  const replayAfterRestart = await restored.testSummary({ requestId, language: 'en' });
+  assert.equal(replayAfterRestart.status, 'sent');
+  assert.equal(replayAfterRestart.requestId, requestId);
+  assert.equal(sent.length, 2);
+  await restored.close();
+});
+
+test('test-summary sends serialize concurrent requests and uncertain outcomes stay uncertain without resend', async () => {
+  const time = makeClock();
+  const store = createMemoryCareStore();
+  let sendStarted;
+  const started = new Promise(resolve => { sendStarted = resolve; });
+  let finishSend;
+  let calls = 0;
+  const options = serviceOptions(time, {
+    store,
+    transport: async () => {
+      calls += 1;
+      sendStarted();
+      return new Promise(resolve => { finishSend = resolve; });
+    },
+  });
+  const service = createCareService(options);
+  await service.init();
+  const requestId = randomUUID();
+  const pending = service.testSummary({ requestId, language: 'en' });
+  await started;
+  const duplicateInFlight = await service.testSummary({ requestId, language: 'ml' });
+  assert.equal(duplicateInFlight.status, 'sending');
+  assert.equal(calls, 1);
+  await assert.rejects(service.testSummary({ requestId: randomUUID(), language: 'en' }), { code: 'conflict', status: 409 });
+  finishSend({ kind: 'uncertain' });
+  assert.equal((await pending).status, 'uncertain');
+  await service.close();
+
+  time.advance(61_000);
+  const restartedOptions = serviceOptions(time, { store, transport: async () => { calls += 1; return { kind: 'sent' }; } });
+  const restarted = createCareService(restartedOptions);
+  await restarted.init();
+  assert.equal((await restarted.status()).testSummary.status, 'uncertain');
+  assert.equal((await restarted.testSummary({ requestId, language: 'en' })).status, 'uncertain');
+  assert.equal(calls, 1, 'uncertain result must not be resent after restart or cooldown');
+  await restarted.close();
+});
+
+test('malformed persisted test-summary state disables delivery instead of resetting deduplication', async () => {
+  let saves = 0;
+  const store = {
+    async load() {
+      return {
+        version: 1, language: 'en', days: {}, eventIds: {}, falls: [], fallRequests: {},
+        testSummaries: [{ requestId: 'not-a-uuid', language: 'en', status: 'sent', at: '2026-12-12T14:00:00.000Z', startedAt: '2026-12-12T14:00:00.000Z' }],
+      };
+    },
+    async save() { saves += 1; },
+  };
+  const time = makeClock();
+  const service = createCareService(serviceOptions(time, { store }));
+  await service.init();
+  assert.equal((await service.status()).storageReady, false);
+  assert.equal(saves, 0);
+  await assert.rejects(service.testSummary({ requestId: randomUUID(), language: 'en' }), { status: 503 });
+  await service.close();
+});
