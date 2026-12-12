@@ -1,7 +1,7 @@
 {
   "routes": [
     { "path": "/", "title": "Thumbi — Voice Companion" },
-    { "path": "/family", "title": "Thumbi — Family Photos" },
+    { "path": "/family", "title": "Thumbi — Family Dashboard and Photos" },
     { "path": "/about", "title": "About Thumbi" }
   ]
 }

@@ -4,6 +4,7 @@ import {
   localizePhoto,
   saveLanguage,
 } from './i18n.js';
+import { renderRecallDashboard } from './recall-family.js';
 
 const PAGE_COPY = {
   ml: {
@@ -180,6 +181,7 @@ function applyLanguage(next, { persist = true } = {}) {
   document.title = PAGE_COPY[language].title;
   showNotice('');
   renderPhotos(cachedPhotos);
+  renderRecallDashboard(language);
 }
 
 async function loadPhotos() {

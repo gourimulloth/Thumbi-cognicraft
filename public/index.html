@@ -136,6 +136,18 @@
         </div>
       </section>
 
+      <section id="recall-panel" class="section-card recall-card" aria-labelledby="recall-heading">
+        <h2 id="recall-heading" class="section-title">ഓർമ്മ ചോദ്യങ്ങളുടെ മാതൃക</h2>
+        <p id="recall-privacy"></p>
+        <p id="recall-progress" class="recall-progress" role="status" aria-live="polite"></p>
+        <p id="recall-note"></p>
+        <div class="button-row">
+          <button id="recall-demo" class="action-button gold" type="button">മൂന്ന് മാതൃകാ ചോദ്യങ്ങൾ പരീക്ഷിക്കാം</button>
+          <button id="recall-skip" class="action-button hidden" type="button">ഈ ചോദ്യങ്ങൾ ഒഴിവാക്കാം</button>
+        </div>
+        <a id="recall-dashboard" href="/family"></a>
+      </section>
+
       <div class="utility-row">
         <button id="voice-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="voice-panel" data-i18n="voiceSettings">ശബ്ദ ക്രമീകരണം</button>
         <button id="type-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="type-form" data-i18n="typeInstead">എഴുതി പറയാം</button>
@@ -162,7 +174,7 @@
 
       <form id="type-form" class="drawer-panel hidden">
         <div class="field-group">
-          <label for="message-input" class="lbl-ml" data-i18n="typePrompt">എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?</label>
+          <label id="message-input-label" for="message-input" class="lbl-ml" data-i18n="typePrompt">എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?</label>
           <textarea id="message-input" maxlength="1200" rows="3" data-i18n-placeholder="typePlaceholder" placeholder="ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…"></textarea>
         </div>
         <button id="send-button" class="action-button primary" type="submit" data-i18n="send">അയയ്ക്കൂ</button>

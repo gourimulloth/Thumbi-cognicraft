@@ -35,12 +35,17 @@ test('home, family, about, assets and route manifest return their actual content
     assert.match(html, /id="reminder-form"/);
     assert.match(html, /id="reminder-taken"/);
     assert.match(html, /id="reminder-not-yet"/);
+    assert.match(html, /id="recall-skip"/);
+    assert.match(html, /id="recall-demo"/);
 
     const family = await fetch(base + '/family');
     assert.equal(family.status, 200);
     const familyHtml = await family.text();
     assert.match(familyHtml, /id="photo-form"/);
     assert.match(familyHtml, /data-i18n="uploadHeading"/);
+    assert.match(familyHtml, /id="recall-chart"/);
+    assert.match(familyHtml, /id="dashboard-disclaimer"/);
+    assert.match(familyHtml, /id="sample-records"/);
 
     const about = await fetch(base + '/about');
     assert.equal(about.status, 200);
@@ -58,6 +63,9 @@ test('home, family, about, assets and route manifest return their actual content
       ['/i18n.js', 'text/javascript'],
       ['/speech.js', 'text/javascript'],
       ['/reminders.js', 'text/javascript'],
+      ['/recall.js', 'text/javascript'],
+      ['/recall-talk.js', 'text/javascript'],
+      ['/recall-family.js', 'text/javascript'],
       ['/icon.svg', 'image/svg+xml'],
       ['/thumbi-avatar.png', 'image/png'],
     ]) {
@@ -70,7 +78,7 @@ test('home, family, about, assets and route manifest return their actual content
     assert.equal(manifest.status, 200);
     assert.deepEqual((await manifest.json()).routes, [
       { path: '/', title: 'Thumbi — Voice Companion' },
-      { path: '/family', title: 'Thumbi — Family Photos' },
+      { path: '/family', title: 'Thumbi — Family Dashboard and Photos' },
       { path: '/about', title: 'About Thumbi' },
     ]);
     assert.equal((await fetch(base + '/.env')).status, 404);

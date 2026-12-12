@@ -44,10 +44,26 @@
     </header>
 
     <main id="family-main" class="page-section">
+      <section id="recall-dashboard" class="section-card" aria-labelledby="dashboard-heading">
+        <h1 id="dashboard-heading" class="section-title"></h1>
+        <p id="dashboard-sample" class="sample-pill"></p>
+        <p id="dashboard-disclaimer" class="recall-disclaimer"></p>
+        <div id="recall-weekly" class="recall-metrics"></div>
+        <h2 id="chart-heading" class="section-title"></h2>
+        <ol id="recall-chart" class="recall-chart" aria-labelledby="chart-heading"></ol>
+        <p id="chart-legend"></p>
+        <details class="recall-details">
+          <summary id="records-heading"></summary>
+          <p id="score-method"></p>
+          <p id="meal-limit"></p>
+          <div id="sample-records" class="sample-records"></div>
+        </details>
+      </section>
+
       <section class="section-card" aria-labelledby="upload-heading">
-        <h1 id="upload-heading" class="section-title">
+        <h2 id="upload-heading" class="section-title">
           <span class="lbl-ml" data-i18n="uploadHeading">കുടുംബ ചിത്രം ചേർക്കൂ</span>
-        </h1>
+        </h2>
         <p class="lbl-en" data-i18n="uploadIntro">ഒരു സെഷനിൽ ഒരു ചിത്രം തുമ്പി കാണിക്കും. നിങ്ങൾ നൽകുന്ന ഓർമ്മ അടിസ്ഥാനമാക്കി തുമ്പി സ്നേഹത്തോടെ സംസാരിക്കും.</p>
 
         <div id="family-notice" class="notice hidden" role="status" aria-live="polite"></div>

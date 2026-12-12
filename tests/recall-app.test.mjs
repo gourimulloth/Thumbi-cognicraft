@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+class Element extends EventTarget {
+  constructor() {
+    super(); this.textContent = ''; this.value = ''; this.children = []; this.open = false; this.disabled = false;
+    this.classes = new Set(); this.attributes = {}; this.options = []; this.dataset = {};
+    this.classList = {
+      add: name => this.classes.add(name), remove: name => this.classes.delete(name),
+      contains: name => this.classes.has(name),
+      toggle: (name, force) => { const on = force ?? !this.classes.has(name); if (on) this.classes.add(name); else this.classes.delete(name); return on; },
+    };
+  }
+  append(...children) { this.children.push(...children); }
+  appendChild(child) { this.children.push(child); }
+  replaceChildren() { this.children = []; }
+  setAttribute(key, value) { this.attributes[key] = value; }
+  showModal() { this.open = true; }
+  close() { this.open = false; }
+  click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
+  submit() { this.dispatchEvent(new Event('submit', { cancelable: true })); }
+  reset() {}
+  focus() {}
+  scrollIntoView() {}
+}
+const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setImmediate(resolve)); };
+
+test('actual app intercepts typed and spoken recall without requests, storage, or history and clears interrupted checks', async () => {
+  const keys = ['document', 'window', 'localStorage', 'sessionStorage', 'fetch', 'SpeechSynthesisUtterance', 'setInterval', 'clearInterval'];
+  const originals = Object.fromEntries(keys.map(key => [key, globalThis[key]]));
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  const elements = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(match => [match[1], new Element()]));
+  const doc = new EventTarget();
+  doc.getElementById = id => elements[id];
+  doc.createElement = () => new Element();
+  doc.querySelectorAll = () => [];
+  doc.documentElement = { lang: 'en' };
+  const stored = new Map([['thumbi-lang', 'en']]);
+  const session = new Map();
+  const storage = map => ({ getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) });
+  const requests = [];
+  let failChat = false;
+  let recording;
+  const spoken = [];
+  class Recognition {
+    constructor() { recording = this; }
+    start() {}
+    stop() { this.onend?.(); }
+    abort() {}
+  }
+  class Utterance { constructor(text) { this.text = text; } }
+  const win = new EventTarget();
+  win.setInterval = () => 0;
+  win.SpeechRecognition = Recognition;
+  win.SpeechSynthesisUtterance = Utterance;
+  win.speechSynthesis = {
+    getVoices: () => [{ name: 'Heera', voiceURI: 'en-voice', lang: 'en-IN' }, { name: 'Sobhana', voiceURI: 'ml-voice', lang: 'ml-IN' }],
+    cancel() {},
+    speak(utterance) { spoken.push(utterance); queueMicrotask(() => { utterance.onstart?.(); utterance.onend?.(); }); },
+  };
+  globalThis.document = doc;
+  globalThis.window = win;
+  globalThis.SpeechSynthesisUtterance = Utterance;
+  globalThis.localStorage = storage(stored);
+  globalThis.sessionStorage = storage(session);
+  globalThis.setInterval = () => 0;
+  globalThis.clearInterval = () => {};
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, body: options?.body });
+    if (url === '/api/photos') return Response.json({ photos: [{ id: 'sample', name: 'Meera', relationship: 'Granddaughter', story: 'Sample only.', imageData: 'data:image/png;base64,AA==', ml: { name: 'മീര' }, en: { name: 'Meera' } }] });
+    if (url === '/api/health') return Response.json({ geminiConfigured: true });
+    if (url === '/api/chat') return failChat ? Response.json({ error: 'quota' }, { status: 429 }) : Response.json({ reply: JSON.parse(options.body).language === 'en' ? 'I am glad to hear from you.' : 'പറഞ്ഞത് കേട്ടതിൽ സന്തോഷം.' });
+    throw new Error(`Unexpected request: ${url}`);
+  };
+  const type = async value => { elements['message-input'].value = value; elements['type-form'].submit(); await settle(); };
+  const chatRequests = () => requests.filter(request => request.url === '/api/chat');
+  try {
+    await import('../public/app.js');
+    await settle();
+    await type('A fictional greeting');
+    assert.equal(chatRequests().length, 1);
+    assert.equal(spoken[0].text, 'I am glad to hear from you.');
+    assert.equal(spoken[1].text, 'What day is it today?');
+    assert.equal(elements['reply-text'].textContent, 'What day is it today?');
+    await type('private-demo-answer-1');
+    assert.match(elements['reply-text'].textContent, /person in this photo/);
+    assert.equal(elements['message-input'].value, '');
+    elements['mic-button'].click();
+    assert.equal(recording.lang, 'en-IN');
+    const result = [{ transcript: 'private-demo-answer-2' }]; result.isFinal = true;
+    recording.onresult({ results: [result] });
+    recording.onend();
+    await settle();
+    assert.match(elements['reply-text'].textContent, /last meal/);
+    await type('private-demo-answer-3');
+    assert.equal(chatRequests().length, 1);
+    assert.equal(elements['user-text'].textContent, '');
+    assert.match(elements['reply-text'].textContent, /Thank you/);
+    assert.ok(!JSON.stringify([...stored, ...session]).includes('private-demo-answer'));
+
+    await type('Another fictional greeting');
+    const payload = JSON.parse(chatRequests()[1].body);
+    assert.equal(payload.history.length, 2);
+    assert.ok(!JSON.stringify(payload).includes('private-demo-answer'));
+    elements['message-input'].value = 'private-demo-answer-unsent';
+    elements['lang-ml'].click();
+    await settle();
+    assert.equal(elements['message-input'].value, '');
+    assert.equal(elements['user-text'].textContent, '');
+    assert.equal(elements['recall-progress'].textContent, '');
+    assert.equal(elements['recall-heading'].textContent, 'ഓർമ്മ ചോദ്യങ്ങളുടെ മാതൃക');
+    elements['recall-demo'].click();
+    await settle();
+    assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണ്?');
+    assert.equal(spoken.at(-1).lang, 'ml-IN');
+    elements['recall-skip'].click();
+    await settle();
+    assert.ok(elements['recall-skip'].classes.has('hidden'));
+
+    // A due reminder takes priority and clears the unfinished recall flow.
+    elements['recall-demo'].click();
+    await settle();
+    elements['message-input'].value = 'private-demo-answer-interrupted';
+    const now = new Date();
+    elements['reminder-kind'].value = 'meal';
+    elements['reminder-time'].value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    elements['reminder-form'].submit();
+    await settle();
+    assert.equal(elements['reminder-dialog'].open, true);
+    assert.equal(elements['message-input'].value, '');
+    assert.ok(elements['recall-skip'].classes.has('hidden'));
+    elements['reminder-not-yet'].click();
+    await settle();
+
+    elements['recall-demo'].click();
+    await settle();
+    elements['message-input'].value = 'private-demo-answer-exit';
+    win.dispatchEvent(new Event('pagehide'));
+    assert.equal(elements['message-input'].value, '');
+    assert.ok(elements['recall-skip'].classes.has('hidden'));
+    failChat = true;
+    await type('Fictional failed chat');
+    assert.ok(elements['recall-skip'].classes.has('hidden'));
+    assert.ok(!JSON.stringify(requests).includes('private-demo-answer'));
+    assert.ok(!JSON.stringify([...stored, ...session]).includes('private-demo-answer'));
+  } finally {
+    win.dispatchEvent(new Event('pagehide'));
+    for (const [key, value] of Object.entries(originals)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
+  }
+});

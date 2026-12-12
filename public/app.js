@@ -14,6 +14,7 @@ import {
   saveLanguage,
 } from './i18n.js';
 import { initReminders } from './reminders.js';
+import { initRecallDemo } from './recall-talk.js';
 
 const PAGE_COPY = {
   ml: {
@@ -146,10 +147,25 @@ let epoch = 0;
 
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
+const recallDemo = initRecallDemo({
+  getLanguage: () => language,
+  getPhoto: () => sessionPhoto,
+  getInputCopy: () => ({ prompt: PAGE_COPY[language].typePrompt, placeholder: PAGE_COPY[language].typePlaceholder }),
+  prepare: () => {
+    cancelActivity();
+    $('user-text').textContent = '';
+    $('you-block').classList.add('hidden');
+    $('message-input').value = '';
+    notice(null);
+    setPhase('ready');
+  },
+  setReply: text => { currentReply = text; $('reply-text').textContent = text; },
+  play: (text, onReady) => playText(text, { onReady }),
+});
 const reminderManager = initReminders({
   language,
   getVoiceSettings: () => ({ voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
-  beforeAlert: () => { cancelActivity(); setPhase('ready'); },
+  beforeAlert: cancelForInterruption,
 });
 
 const voiceKey = lang => `thumbi-voice-uri-${lang}`;
@@ -206,7 +222,8 @@ function setPhase(next) {
   mic.setAttribute('aria-label', info.mic);
   $('replay-button').disabled = next !== 'ready' || !currentReply;
   $('stop-speaking').classList.toggle('hidden', next !== 'speaking');
-  $('ask-photo-button').disabled = busy;
+  $('ask-photo-button').disabled = busy || recallDemo.active;
+  $('recall-demo').disabled = busy;
   $('send-button').disabled = busy;
   $('message-input').disabled = busy;
   $('thinking-dots').classList.toggle('hidden', next !== 'thinking');
@@ -225,6 +242,20 @@ function cancelActivity() {
   requestController?.abort();
   requestController = null;
   stopAudio();
+}
+
+function cancelForInterruption() {
+  const wasRecall = recallDemo.active;
+  cancelActivity();
+  recallDemo.clear();
+  if (wasRecall) {
+    currentReply = PAGE_COPY[language].greeting;
+    $('reply-text').textContent = currentReply;
+    $('user-text').textContent = '';
+    $('you-block').classList.add('hidden');
+    $('message-input').value = '';
+  }
+  setPhase('ready');
 }
 
 function renderSessionPhoto() {
@@ -266,6 +297,7 @@ function pickSessionPhoto(advance = false) {
 
 function resetConversation(advancePhoto = false) {
   cancelActivity();
+  recallDemo.clear();
   if (advancePhoto && allPhotos.length > 1) {
     pickSessionPhoto(true);
   }
@@ -314,7 +346,7 @@ function applyLanguage(next, { persist = true } = {}) {
   resetConversation(false);
 }
 
-function playText(text) {
+function playText(text, { onReady } = {}) {
   if (!text || phase === 'listening' || phase === 'thinking') return;
   stopAudio();
   notice(null);
@@ -333,17 +365,20 @@ function playText(text) {
       if (token !== epoch || controller.signal.aborted) return;
       speechController = null;
       setPhase('ready');
+      onReady?.();
     },
     onError: code => {
       if (token !== epoch || controller.signal.aborted) return;
       speechController = null;
       setPhase('ready');
       notice(code);
+      onReady?.();
     },
   }).catch(() => {
     if (token !== epoch || controller.signal.aborted) return;
     setPhase('ready');
     notice('speech-error');
+    onReady?.();
   });
 }
 
@@ -351,6 +386,8 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
   const message = raw.trim();
   if (!message || message.length > 1200) { notice('invalid-request'); return; }
   if (phase === 'thinking') return;
+  // Recall answers must never enter chat history, /api/chat, or persistent storage.
+  if (recallDemo.active) { recallDemo.answer(message); return; }
   recognition?.abort();
   recognition = null;
   stopAudio();
@@ -388,7 +425,7 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
     $('reply-text').textContent = data.reply;
     $('message-input').value = '';
     setPhase('ready');
-    playText(currentReply);
+    playText(currentReply, { onReady: () => recallDemo.afterChat() });
   } catch (error) {
     if (token !== epoch) return;
     currentReply = '';
@@ -415,6 +452,7 @@ function toggleDrawer(buttonId, panelId) {
 mic.addEventListener('click', () => {
   if (phase === 'thinking') return;
   if (phase === 'listening') { recognition?.stop(); return; }
+  if (phase === 'speaking' && recallDemo.active) recallDemo.markReady();
   stopAudio();
   if (!recognitionSupported()) {
     setPhase('ready');
@@ -454,8 +492,8 @@ mic.addEventListener('click', () => {
 
 $('lang-ml').addEventListener('click', () => applyLanguage('ml'));
 $('lang-en').addEventListener('click', () => applyLanguage('en'));
-$('replay-button').addEventListener('click', () => playText(currentReply));
-$('stop-speaking').addEventListener('click', () => { stopAudio(); setPhase('ready'); });
+$('replay-button').addEventListener('click', () => playText(currentReply, { onReady: () => recallDemo.markReady() }));
+$('stop-speaking').addEventListener('click', () => { stopAudio(); recallDemo.markReady(); setPhase('ready'); });
 $('reset-button').addEventListener('click', () => resetConversation(true));
 
 $('ask-photo-button').addEventListener('click', () => {
@@ -493,7 +531,7 @@ $('reset-voice-button').addEventListener('click', () => {
 
 $('type-toggle').addEventListener('click', () => {
   if (phase === 'listening') { epoch += 1; recognition?.abort(); recognition = null; setPhase('ready'); }
-  if (phase === 'speaking') { stopAudio(); setPhase('ready'); }
+  if (phase === 'speaking') { stopAudio(); recallDemo.markReady(); setPhase('ready'); }
   if (toggleDrawer('type-toggle', 'type-form') && phase !== 'thinking') $('message-input').focus();
 });
 
@@ -506,7 +544,7 @@ $('help-toggle').addEventListener('click', () => {
   toggleDrawer('help-toggle', 'help-panel');
 });
 
-window.addEventListener('pagehide', cancelActivity);
+window.addEventListener('pagehide', cancelForInterruption);
 
 applyLanguage(language, { persist: false });
 
