@@ -116,6 +116,18 @@ test('Malayalam waits eight seconds after the latest speech result before ending
     advance(1);
     assert.deepEqual(completed, ['ഞാൻ ചായ കുടിച്ചു']);
     assert.deepEqual(errors, []);
+
+    listen({ language: 'ml', clock: () => now, onPartial: () => {}, onComplete: value => completed.push(value), onError: value => errors.push(value) });
+    native.onresult({ results: [result('ഒരു മറുപടി', true)] });
+    native.onend(); advance(250);
+    native.onend(); advance(250);
+    native.onend(); advance(250);
+    native.onend();
+    advance(7249);
+    assert.equal(completed.length, 1);
+    advance(1);
+    assert.deepEqual(completed, ['ഞാൻ ചായ കുടിച്ചു', 'ഒരു മറുപടി']);
+    assert.deepEqual(errors, []);
   } finally {
     globalThis.window = previousWindow;
     globalThis.setTimeout = previousSetTimeout;

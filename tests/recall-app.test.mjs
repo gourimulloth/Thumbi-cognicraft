@@ -41,6 +41,7 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
   const storage = map => ({ getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) });
   const requests = [];
   let failChat = false;
+  let failSpeech = false;
   let recording;
   const spoken = [];
   class Recognition {
@@ -57,7 +58,13 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
   win.speechSynthesis = {
     getVoices: () => [{ name: 'Heera', voiceURI: 'en-voice', lang: 'en-IN' }, { name: 'Sobhana', voiceURI: 'ml-voice', lang: 'ml-IN' }],
     cancel() {},
-    speak(utterance) { spoken.push(utterance); queueMicrotask(() => { utterance.onstart?.(); utterance.onend?.(); }); },
+    speak(utterance) {
+      spoken.push(utterance);
+      queueMicrotask(() => {
+        if (failSpeech) utterance.onerror?.();
+        else { utterance.onstart?.(); utterance.onend?.(); }
+      });
+    },
   };
   globalThis.document = doc;
   globalThis.window = win;
@@ -163,6 +170,12 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?');
     assert.equal(spoken.slice(-3, -1).map(item => item.text).join(' '), 'ചെറിയ മൂന്ന് ചോദ്യങ്ങൾ ചോദിക്കട്ടെ? ഇഷ്ടമില്ലെങ്കിൽ വേണ്ടാട്ടോ.');
     assert.equal(spoken.at(-1).lang, 'ml-IN');
+    elements['avatar-frame'].click();
+    assert.equal(elements['status-text'].textContent, 'കേൾക്കുന്നു…');
+    elements['avatar-frame'].click();
+    assert.equal(elements['reply-text'].textContent, 'കേട്ടില്ലല്ലോ, ഒന്നുകൂടി പറയാമോ?');
+    assert.equal(elements['message-input-label'].textContent, 'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?');
+    assert.equal(elements['type-form'].classes.has('hidden'), false);
     const mlAnswers = ['വേറൊരു മറുപടി', 'വേറൊരു മറുപടി', 'രാവിലെ ഭക്ഷണം'];
     await type(mlAnswers[0]);
     assert.equal(spoken.at(-2).text, 'നന്നായി, നന്ദി!');
@@ -186,6 +199,33 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     await settle();
     assert.equal(elements['reply-text'].textContent, 'സാരമില്ല, നമുക്ക് അടുത്തതിലേക്ക് പോകാം.');
     assert.ok(elements['recall-skip'].classes.has('hidden'));
+
+    // A failed Malayalam engine must leave a usable visual prompt, not a stuck intro.
+    failSpeech = true;
+    elements['recall-demo'].click();
+    await settle();
+    assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?');
+    assert.equal(elements['notice'].textContent, 'മലയാള ശബ്ദം തുടങ്ങാനായില്ല. വീണ്ടും ശ്രമിക്കാമോ?');
+    assert.equal(elements['ml-speech-retry'].classes.has('hidden'), false);
+    assert.equal(elements['type-form'].classes.has('hidden'), false);
+    assert.equal(elements['message-input'].disabled, false);
+    await type('private-demo-answer-no-voice-1');
+    assert.equal(elements['reply-text'].textContent, 'ഈ ഫോട്ടോയിൽ ആരാണെന്ന് പറയാമോ?');
+    await type('private-demo-answer-no-voice-2');
+    assert.equal(elements['reply-text'].textContent, 'ഇന്ന് രാവിലെ എന്താണ് കഴിച്ചത്?');
+    await type('private-demo-answer-no-voice-3');
+    assert.equal(elements['reply-text'].textContent, 'എല്ലാം കഴിഞ്ഞു. നന്നായി പറഞ്ഞു, നന്ദി!');
+    const beforeRetry = requests.filter(request => request.url === '/api/care/events' && JSON.parse(request.body).type === 'recall').length;
+    failSpeech = false;
+    elements['ml-speech-retry'].click();
+    await settle();
+    assert.equal(elements['ml-speech-retry'].classes.has('hidden'), true);
+    assert.equal(requests.filter(request => request.url === '/api/care/events' && JSON.parse(request.body).type === 'recall').length, beforeRetry);
+    elements['lang-en'].click();
+    assert.equal(elements['reply-text'].textContent, 'Hello, I am Thumbi. How are you feeling today?');
+    assert.equal(elements['avatar-frame'].attributes['aria-label'], 'Thumbi. Tap to talk');
+    elements['lang-ml'].click();
+    assert.equal(elements['reply-text'].textContent, 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?');
 
     // A due reminder takes priority and clears the unfinished recall flow.
     elements['recall-demo'].click();

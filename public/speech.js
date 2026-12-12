@@ -142,7 +142,10 @@ function listenMalayalam({ onPartial, onComplete, onError, onActivity, clock }) 
     sessionText = '';
     if (stopping) { end(); return; }
     if (wasSpeaking) armSilence();
-    if (restartCount >= 3) { end(savedText ? null : 'recognition-error'); return; }
+    if (restartCount >= 3) {
+      if (!savedText) end('recognition-error');
+      return; // A heard answer still gets its full silence window.
+    }
     restartCount += 1;
     restartTimer = setTimeout(startSession, 250);
   };

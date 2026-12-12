@@ -78,6 +78,34 @@ test('Talk recall progresses locally, thanks without grading, supports skip, and
   assert.equal(played.at(-1), reply);
 });
 
+test('pending Malayalam intro and feedback cannot revive a cleared check after switching language', () => {
+  const doc = makeDoc();
+  let language = 'ml';
+  let reply = '';
+  const played = [];
+  const completed = [];
+  const flow = initRecallDemo({
+    document: doc, getLanguage: () => language, getPhoto: () => null,
+    prepare() {}, setReply: text => { reply = text; },
+    play: (text, ready) => played.push({ text, ready }),
+    onComplete: records => completed.push(records),
+  });
+  flow.afterChat();
+  assert.equal(reply, 'ചെറിയ മൂന്ന് ചോദ്യങ്ങൾ ചോദിക്കട്ടെ? ഇഷ്ടമില്ലെങ്കിൽ വേണ്ടാട്ടോ.');
+  const oldIntro = played.at(-1).ready;
+  assert.equal(flow.answer('private-fictional-typed-answer'), true);
+  assert.equal(reply, 'നന്നായി, നന്ദി!');
+  const oldThanks = played.at(-1).ready;
+  language = 'en';
+  flow.clear();
+  flow.afterChat();
+  assert.equal(reply, 'What day is it today?');
+  oldIntro(); oldThanks();
+  assert.equal(reply, 'What day is it today?');
+  assert.deepEqual(completed, []);
+  assert.ok(!JSON.stringify(played).includes('private-fictional-typed-answer'));
+});
+
 test('Family renders real aggregate data, leaves missing days unassessed, and changes language immediately', () => {
   const doc = makeDoc();
   const score = { score: 100, color: 'green', matches: 2, scored: 2, total: 3, repeated: 0, averageDelay: 5 };

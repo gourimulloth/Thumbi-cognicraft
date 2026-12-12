@@ -82,7 +82,10 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
     afterChat: start,
     answer(raw) {
       if (!flow.active && !pendingNext) return false;
-      if (pendingNext) return true; // Intro/feedback is not another answer.
+      if (pendingNext) {
+        pendingNext();
+        if (!flow.active) { prepare(); return true; }
+      }
       generation++;
       prepare();
       const result = flow.submit(raw);

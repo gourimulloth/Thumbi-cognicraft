@@ -418,6 +418,22 @@ function playText(text, { onReady, onSpeechError } = {}) {
   const controller = new AbortController();
   speechController = controller;
   setPhase('speaking');
+  const playbackFailed = code => {
+    if (token !== epoch || controller.signal.aborted) return;
+    speechController = null;
+    setPhase('ready');
+    if (language === 'ml') {
+      // A visible prompt is ready even when audio is unavailable. Advance first,
+      // then preserve the notice/retry for the current prompt, not stale audio.
+      onSpeechError?.();
+      onReady?.();
+      speechFailure(code, () => playText(currentReply || text, { onReady: () => recallDemo.markReady(), onSpeechError }));
+    } else {
+      notice(code);
+      onSpeechError?.();
+      onReady?.();
+    }
+  };
   speak({
     text,
     language,
@@ -431,21 +447,8 @@ function playText(text, { onReady, onSpeechError } = {}) {
       setPhase('ready');
       onReady?.();
     },
-    onError: code => {
-      if (token !== epoch || controller.signal.aborted) return;
-      speechController = null;
-      setPhase('ready');
-      speechFailure(code, () => playText(text, { onReady, onSpeechError }));
-      onSpeechError?.();
-      if (language !== 'ml') onReady?.();
-    },
-  }).catch(() => {
-    if (token !== epoch || controller.signal.aborted) return;
-    setPhase('ready');
-    speechFailure('speech-error', () => playText(text, { onReady, onSpeechError }));
-    onSpeechError?.();
-    if (language !== 'ml') onReady?.();
-  });
+    onError: playbackFailed,
+  }).catch(() => playbackFailed('speech-error'));
 }
 
 async function sendMessage(raw, { hideUserText = false } = {}) {
