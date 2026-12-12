@@ -1,6 +1,6 @@
 import { createRecallFlow, RECALL_COPY } from './recall.js';
 
-export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}), canStart = () => true, prepare, setReply, play, onComplete = () => {}, document: doc = document, clock }) {
+export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}), canStart = () => true, prepare, setReply, play, onComplete = () => {}, onEnd = () => {}, document: doc = document, clock }) {
   const flow = createRecallFlow({ clock });
   const $ = id => doc.getElementById(id);
   const copy = () => RECALL_COPY[getLanguage()];
@@ -72,7 +72,8 @@ export function initRecallDemo({ getLanguage, getPhoto, getInputCopy = () => ({}
     render();
     const text = skipped && getLanguage() === 'ml' ? copy().skipped : copy().done;
     setReply(text);
-    play(text);
+    const token = generation;
+    play(text, () => { if (!skipped && token === generation) onEnd(); });
   }
 
   $('recall-demo').addEventListener('click', () => start());

@@ -111,6 +111,17 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['routine-list'].children.length, 5);
     assert.equal(requests.length, requestsBeforeRoutine, 'routine must not send care or Telegram events');
 
+    assert.equal(elements['important-heading'].textContent, 'Important things');
+    assert.equal(elements['run-important-things'].textContent, 'Run important things now');
+    assert.match(elements['important-note'].textContent, /Fictional sample facts only/);
+    const requestsBeforeImportant = requests.length;
+    elements['important-fact'].value = 'Your son Arun calls at 8 pm.';
+    elements['important-form'].submit(); await settle();
+    const facts = JSON.parse(stored.get('thumbi-important-facts'));
+    assert.equal(facts.length, 1); assert.equal(facts[0].sample, true);
+    assert.equal(elements['important-list'].children[0].children[1].textContent, 'Sample');
+    assert.equal(requests.length, requestsBeforeImportant, 'fictional facts stay outside all API payloads');
+
     elements['reminder-kind'].value = 'medicine'; elements['reminder-time'].value = '23:59';
     elements['reminder-form'].submit(); await settle();
     assert.equal(JSON.parse(stored.get('thumbi-reminders')).length, 1);
@@ -126,6 +137,10 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
     assert.equal(elements['routine-status'].textContent, '');
     assert.equal(elements['routine-list'].children[0].children[0].children[0].textContent, 'പ്രഭാതഭക്ഷണം');
+    for (const id of ['important-heading', 'important-note', 'important-timing', 'important-privacy', 'run-important-things', 'important-demo-note']) {
+      assert.ok(!/[A-Za-z]/.test(elements[id].textContent), id);
+    }
+    assert.ok(!/[A-Za-z]/.test(elements['important-list'].children[0].children[0].textContent), 'missing translation never displays English');
     assert.match(elements['family-speech-status'].textContent, /മിനിറ്റ്/);
     assert.match(elements['send-test-summary'].textContent, /പരീക്ഷണ സംഗ്രഹം/);
     assert.match(elements['photo-list'].children[0].children[0].children[1].children[0].textContent, /മീര/);
@@ -141,6 +156,14 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(stored.get('thumbi-calm-start-time'), '17:30');
     assert.equal(requests.length, requestsBeforePreview, 'preview sends no request itself');
     assert.equal(elements['fall-dialog'].open, false);
+    const requestsBeforeDemo = requests.length;
+    elements['run-important-things'].click();
+    assert.equal(destination, '/#important-inline');
+    assert.ok(globalThis.sessionStorage.getItem('thumbi-important-demo'));
+    assert.equal(stored.has('thumbi-important-progress'), false, 'Family does not create prompt results');
+    assert.equal(requests.length, requestsBeforeDemo, 'demo handoff sends no request');
+    assert.equal(elements['fall-dialog'].open, false);
+    assert.ok(!JSON.stringify(requests).includes('Arun'));
   } finally {
     win.dispatchEvent(new Event('pagehide'));
     for (const [key, value] of Object.entries(originals)) {

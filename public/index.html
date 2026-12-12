@@ -99,6 +99,17 @@
           <p id="recall-privacy"></p>
           <button id="recall-skip" class="text-button hidden" type="button"></button>
         </div>
+        <div id="important-inline" class="important-inline hidden" aria-labelledby="important-talk-heading">
+          <h2 id="important-talk-heading"></h2>
+          <p id="important-talk-progress"></p>
+          <p id="important-talk-privacy"></p>
+          <div class="button-row">
+            <button id="important-unsure" class="action-button" type="button"></button>
+            <button id="important-skip" class="action-button" type="button"></button>
+            <button id="important-stop" class="text-button" type="button"></button>
+          </div>
+        </div>
+        <p id="important-talk-status" class="hidden" role="status" aria-live="polite"></p>
         <div class="conversation-actions">
           <button id="replay-button" class="text-button" type="button" data-i18n="readAloud">വായിച്ചു കേൾക്കാം</button>
           <button id="stop-speaking" class="text-button hidden" type="button" data-i18n="stop">നിർത്തൂ</button>
@@ -180,6 +191,7 @@
       <aside id="help-panel" class="drawer-panel hidden" aria-label="Help">
         <p class="lbl-ml" data-i18n="helpText">മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.</p>
         <button id="recall-demo" class="action-button" type="button"></button>
+        <button id="important-start" class="action-button hidden" type="button"></button>
         <a id="recall-dashboard" href="/family#privacy-heading"></a>
       </aside>
       <section id="memory-card" class="memory-card hidden" aria-labelledby="memory-title">

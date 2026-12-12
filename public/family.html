@@ -67,6 +67,9 @@
           <button id="send-test-summary" class="action-button primary" type="button" disabled data-care-copy="sendTest"></button>
           <button id="simulate-fall" class="action-button gold" type="button" disabled data-care-copy="simulate"></button>
         </div>
+        <button id="run-important-things" class="action-button" type="button"></button>
+        <p id="important-demo-note"></p>
+        <p id="important-demo-status" role="status" aria-live="polite"></p>
         <p data-care-copy="testNote"></p>
         <p id="test-summary-status" role="status" aria-live="polite"></p>
         <p data-care-copy="fallNote"></p>
@@ -173,6 +176,24 @@
         </form>
         <p id="routine-status" role="status" aria-live="polite"></p>
         <div id="routine-list" class="routine-list"></div>
+      </section>
+      <section class="section-card important-manager" aria-labelledby="important-heading">
+        <h2 id="important-heading" class="section-title"></h2>
+        <p id="important-note"></p>
+        <p id="important-timing"></p>
+        <form id="important-form" class="important-form">
+          <div class="field-group">
+            <label id="important-fact-label" for="important-fact"></label>
+            <input id="important-fact" type="text" maxlength="160" required autocomplete="off" aria-describedby="important-note">
+          </div>
+          <div class="button-row">
+            <button id="important-submit" class="action-button primary" type="submit"></button>
+            <button id="important-cancel" class="action-button hidden" type="button"></button>
+          </div>
+        </form>
+        <p id="important-status" role="status" aria-live="polite"></p>
+        <div id="important-list" class="important-list"></div>
+        <p id="important-privacy"></p>
       </section>
       <section class="section-card reminders-card" aria-labelledby="reminders-heading">
         <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>

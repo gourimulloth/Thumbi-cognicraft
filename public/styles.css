@@ -1674,3 +1674,18 @@ textarea:focus-visible {
 .mood-face-button svg circle:first-child { fill: #f7e6b4; }
 .mood-face-button span { overflow-wrap: anywhere; }
 .mood-check-in #mood-check-status:empty { display: none; }
+
+/* Important things: fictional facts, isolated from existing screen styles. */
+.important-form, .important-list { display: flex; flex-direction: column; gap: 16px; }
+.important-manager label { font-size: 24px; font-weight: 700; }
+.important-item { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px; border: 2px solid var(--gold-line); border-radius: 16px; background: var(--cream); }
+.important-item strong { font-size: 28px; line-height: 1.5; overflow-wrap: anywhere; }
+.important-inline { border-top: 2px solid var(--gold-line); padding: 16px 0; }
+.important-inline h2 { font-size: 28px; margin: 0 0 10px; }
+.important-inline p, #important-talk-status { font-size: 24px; margin: 0 0 10px; overflow-wrap: anywhere; }
+.important-inline .action-button { min-height: 80px; font-size: 26px; }
+#important-status:empty, #important-demo-status:empty { display: none; }
+@media (max-width: 640px) {
+  .important-item .button-row, .important-inline .button-row { width: 100%; flex-direction: column; }
+  .important-item .action-button, .important-inline .action-button { width: 100%; }
+}
