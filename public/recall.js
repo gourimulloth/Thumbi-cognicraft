@@ -45,17 +45,21 @@ export const RECALL_COPY = {
     privacy: 'ഇഷ്ടമുണ്ടെങ്കിൽ മാത്രം മറുപടി പറയൂ. ഉത്തരങ്ങൾ സൂക്ഷിക്കുകയോ സംഭാഷണ സേവനത്തിലേക്ക് അയയ്ക്കുകയോ ചെയ്യില്ല. പൂർത്തിയായ ചോദ്യങ്ങളുടെ കണക്കും സമയവും മാത്രം ഈ കമ്പ്യൂട്ടറിൽ സൂക്ഷിച്ച് വീട്ടുകാർക്ക് അറിയിക്കും. ഇത് വൈദ്യപരമായി ഉറപ്പാക്കിയ പരിശോധനയോ രോഗനിർണയമോ അല്ല.',
     shortPrivacy: 'ഇഷ്ടമുണ്ടെങ്കിൽ മാത്രം. ഉത്തരങ്ങൾ സൂക്ഷിക്കില്ല; സംഗ്രഹ സൂചകങ്ങൾ സൂക്ഷിക്കും. വിശദാംശങ്ങൾ കുടുംബ പേജിൽ.',
     progress: (step) => `ചോദ്യം ${step} / 3 · പതുക്കെ പറഞ്ഞാൽ മതി`,
-    day: 'ഇന്ന് ഏത് ദിവസമാണ്?',
-    family: 'ഈ ചിത്രത്തിലുള്ള ആളുടെ പേരെന്താണ്?',
-    noPhoto: 'നിങ്ങളുടെ കുടുംബത്തിലുള്ള ഒരാളുടെ പേര് പറയാമോ?',
-    meal: 'അവസാനം എന്താണ് കഴിച്ചത്?',
+    intro: 'ചെറിയ മൂന്ന് ചോദ്യങ്ങൾ ചോദിക്കട്ടെ? ഇഷ്ടമില്ലെങ്കിൽ വേണ്ടാട്ടോ.',
+    day: 'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?',
+    family: 'ഈ ഫോട്ടോയിൽ ആരാണെന്ന് പറയാമോ?',
+    noPhoto: 'ഈ ഫോട്ടോയിൽ ആരാണെന്ന് പറയാമോ?',
+    meal: 'ഇന്ന് രാവിലെ എന്താണ് കഴിച്ചത്?',
+    thanks: 'നന്നായി, നന്ദി!',
+    skipped: 'സാരമില്ല, നമുക്ക് അടുത്തതിലേക്ക് പോകാം.',
+    noSpeech: 'കേട്ടില്ലല്ലോ, ഒന്നുകൂടി പറയാമോ?',
     mealNote: 'താരതമ്യം ചെയ്യാൻ ഭക്ഷണവിവരം ഇല്ല. അതിനാൽ ഈ ഉത്തരം ശരിയോ തെറ്റോ എന്ന് നോക്കില്ല.',
     photoNote: 'താരതമ്യം ചെയ്യാൻ സ്വന്തം ചിത്രത്തിലെ പേര് ഇല്ലെങ്കിൽ ഉത്തരം വിലയിരുത്തില്ല. സാങ്കൽപ്പിക മാതൃകാ ചിത്രങ്ങൾ കണക്കിൽ ഉൾപ്പെടുത്തില്ല.',
     inputHint: 'വലിയ മൈക്കിൽ തൊട്ട് പറയാം. അല്ലെങ്കിൽ താഴെ എഴുതാം.',
     answerPlaceholder: 'ഉത്തരം ഇവിടെ എഴുതൂ…',
     skip: 'ഈ ചോദ്യങ്ങൾ ഒഴിവാക്കാം',
     tryDemo: 'മൂന്ന് ലളിതമായ ചോദ്യങ്ങൾ നോക്കാം',
-    done: 'പറഞ്ഞതിന് നന്ദി. ഇഷ്ടമുള്ളപ്പോൾ നമുക്ക് വീണ്ടും സംസാരിക്കാം.',
+    done: 'എല്ലാം കഴിഞ്ഞു. നന്നായി പറഞ്ഞു, നന്ദി!',
     discarded: 'ചോദ്യങ്ങൾ കഴിഞ്ഞു. ഉത്തരങ്ങൾ മായ്ച്ചു.',
     dashboard: 'കുടുംബത്തിനുള്ള കണക്കുകൾ കാണാം',
     dashboardHeading: 'കുടുംബത്തിനായി · കഴിഞ്ഞ ഏഴ് ദിവസം',
@@ -99,6 +103,11 @@ export function createRecallQuestions(language = 'ml', photo = null, now = new D
   const day = copy.days[dayIndex];
   const mlFullDays = ['ഞായറാഴ്ച', 'തിങ്കളാഴ്ച', 'ചൊവ്വാഴ്ച', 'ബുധനാഴ്ച', 'വ്യാഴാഴ്ച', 'വെള്ളിയാഴ്ച', 'ശനിയാഴ്ച'];
   const name = photo?.[language]?.name || photo?.name || '';
+  if (language === 'ml') return [
+    { id: 'day', text: copy.day, note: '', accepted: [] },
+    { id: 'family', text: copy.family, note: copy.photoNote, accepted: [] },
+    { id: 'meal', text: copy.meal, note: copy.mealNote, accepted: [] },
+  ];
   const scorableName = photo?.isSample ? '' : name;
   const aliases = value => [value, `${value}യാണ്`, `${value}ആണ്`];
   return [
@@ -112,6 +121,7 @@ export function createRecallQuestions(language = 'ml', photo = null, now = new D
 export function createRecallFlow({ clock = () => performance.now() } = {}) {
   let questions = [];
   let index = 0;
+  let participationOnly = false;
   let previous = [];
   let readyAt = 0;
   const clear = () => { questions = []; previous = []; index = 0; readyAt = 0; };
@@ -121,17 +131,18 @@ export function createRecallFlow({ clock = () => performance.now() } = {}) {
     get step() { return index + 1; },
     start(language, photo, date = new Date()) {
       clear();
+      participationOnly = language === 'ml';
       questions = createRecallQuestions(language, photo, date);
       readyAt = clock();
       return questions[0];
     },
     markReady() { if (index < questions.length) readyAt = clock(); },
     submit(raw) {
-      if (index >= questions.length || !normalizeAnswer(raw) || String(raw).length > 1200) return null;
+      if (index >= questions.length || !(participationOnly ? String(raw ?? '').trim() : normalizeAnswer(raw)) || String(raw).length > 1200) return null;
       const answer = normalizeAnswer(raw);
       const indicator = {
         question: questions[index].id,
-        correct: answerMatches(raw, questions[index].accepted),
+        correct: participationOnly ? null : answerMatches(raw, questions[index].accepted),
         delaySeconds: Math.max(0, Math.round((clock() - readyAt) / 100) / 10),
         repeated: previous.includes(answer),
       };

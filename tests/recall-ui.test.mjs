@@ -64,7 +64,17 @@ test('Talk recall progresses locally, thanks without grading, supports skip, and
   assert.match(doc.getElementById('recall-privacy').textContent, /ഉത്തരങ്ങൾ സൂക്ഷിക്കില്ല/);
   assert.equal(doc.getElementById('recall-inline').classes.has('hidden'), true);
   doc.getElementById('recall-demo').click();
-  assert.equal(reply, 'ഇന്ന് ഏത് ദിവസമാണ്?');
+  assert.equal(played.at(-1), 'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?');
+  assert.equal(reply, 'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?');
+  assert.ok(played.includes('ചെറിയ മൂന്ന് ചോദ്യങ്ങൾ ചോദിക്കട്ടെ? ഇഷ്ടമില്ലെങ്കിൽ വേണ്ടാട്ടോ.'));
+  flow.answer('എന്തും പറയാം');
+  assert.equal(reply, 'ഈ ഫോട്ടോയിൽ ആരാണെന്ന് പറയാമോ?');
+  assert.equal(played.at(-2), 'നന്നായി, നന്ദി!');
+  flow.answer('ഉത്തരം രണ്ട്');
+  assert.equal(reply, 'ഇന്ന് രാവിലെ എന്താണ് കഴിച്ചത്?');
+  flow.answer('ഉത്തരം മൂന്ന്');
+  assert.equal(reply, 'എല്ലാം കഴിഞ്ഞു. നന്നായി പറഞ്ഞു, നന്ദി!');
+  assert.ok(completed.at(-1).every(record => record.correct === null));
   assert.equal(played.at(-1), reply);
 });
 

@@ -24,7 +24,7 @@ test('speech activity excludes recognition wait, supports segments, and reports 
     assert.equal(recognition.lang, 'en-IN');
     const unknown = [];
     session = listen({ language: 'ml', onActivity: value => unknown.push(value), onPartial() {}, onComplete() {}, onError() {} });
-    recognition.onend();
+    session.abort();
     assert.deepEqual(unknown, [null]);
     assert.equal(recognition.lang, 'ml-IN');
   } finally { session?.abort(); if (original === undefined) delete globalThis.window; else globalThis.window = original; }

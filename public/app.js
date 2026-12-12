@@ -48,7 +48,7 @@ const PAGE_COPY = {
     photoAskPrompt: 'ഈ കുടുംബ ചിത്രത്തെക്കുറിച്ച് എന്നോട് സ്നേഹത്തോടെ ഒരു ചോദ്യം ചോദിക്കൂ.',
     states: {
       ready: { status: 'സംസാരിക്കാൻ തയ്യാറാണ്', mic: 'സംസാരിക്കാൻ തൊടൂ' },
-      listening: { status: 'കേൾക്കുന്നുണ്ട്… പതുക്കെ പറയൂ', mic: 'നിർത്താൻ വീണ്ടും തൊടൂ' },
+      listening: { status: 'കേൾക്കുന്നു…', mic: 'നിർത്താൻ വീണ്ടും തൊടൂ' },
       thinking: { status: 'തുമ്പി ആലോചിക്കുകയാണ്…', mic: 'ഒരു നിമിഷം…' },
       speaking: { status: 'തുമ്പി സംസാരിക്കുകയാണ്…', mic: 'വീണ്ടും സംസാരിക്കാൻ തൊടൂ' },
     },
@@ -57,7 +57,7 @@ const PAGE_COPY = {
       'not-allowed': 'മൈക്കിന് അനുമതി നൽകൂ, പിന്നെ വീണ്ടും തൊടൂ.',
       'service-not-allowed': 'ശബ്ദ സേവനം ലഭ്യമല്ല. എഴുതി പറയാം.',
       'audio-capture': 'മൈക്ക് കണ്ടെത്താനായില്ല. എഴുതി പറയാം.',
-      'no-speech': 'നന്നായി കേൾക്കാനായില്ല. സാരമില്ല, വീണ്ടും തൊട്ട് പറയൂ.',
+      'no-speech': 'കേട്ടില്ലല്ലോ, ഒന്നുകൂടി പറയാമോ?',
       network: 'ഇന്റർനെറ്റ് ബന്ധത്തിൽ ബുദ്ധിമുട്ടുണ്ട്. വീണ്ടും ശ്രമിക്കൂ.',
       'language-not-supported': 'ഈ ബ്രൗസറിന് മലയാളം കേൾക്കാനായില്ല. എഴുതി പറയാം.',
       'recognition-error': 'ഇപ്പോൾ കേൾക്കാനായില്ല. വീണ്ടും തൊടൂ.',
@@ -74,7 +74,7 @@ const PAGE_COPY = {
       'too-long': 'സന്ദേശം അല്പം നീളമുള്ളതാണ്. ചെറുതായി പറയൂ.',
       'missing-voice': 'ഈ ഉപകരണത്തിൽ മലയാള ശബ്ദമില്ല. മറുപടി ഇവിടെ വായിക്കാം, അല്ലെങ്കിൽ ശബ്ദ ക്രമീകരണത്തിൽ മറ്റൊരു ശബ്ദം തിരഞ്ഞെടുക്കാം.',
       'speech-unsupported': 'ഈ ബ്രൗസറിൽ വായിച്ചു കേൾപ്പിക്കാനാവില്ല. മറുപടി ഇവിടെ വായിക്കാം.',
-      'speech-error': 'ശബ്ദം കേൾപ്പിക്കാനായില്ല. “വായിച്ചു കേൾക്കാം” വീണ്ടും തൊടൂ.',
+      'speech-error': 'മലയാള ശബ്ദം തുടങ്ങാനായില്ല. വീണ്ടും ശ്രമിക്കാമോ?',
       'server-error': 'ഒരു ചെറിയ ബുദ്ധിമുട്ടുണ്ടായി. വീണ്ടും ശ്രമിക്കൂ.',
     },
   },
@@ -154,6 +154,7 @@ let recognition = null;
 let requestController = null;
 let speechController = null;
 let epoch = 0;
+let speechRetry = null;
 
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
@@ -231,6 +232,17 @@ function notice(code) {
   const dict = PAGE_COPY[language].errors;
   el.textContent = code ? (dict[code] || dict['server-error']) : '';
   el.classList.toggle('hidden', !code);
+  if (!code) speechRetry = null;
+  $('ml-speech-retry').classList.toggle('hidden', language !== 'ml' || !speechRetry);
+}
+
+function speechFailure(code, retry) {
+  if (language !== 'ml') { notice(code); return; }
+  speechRetry = retry;
+  if (code === 'no-speech') recallDemo.noSpeech();
+  if ($('type-form').classList.contains('hidden')) toggleDrawer('type-toggle', 'type-form');
+  notice(code);
+  $('message-input').focus();
 }
 
 function setPhase(next) {
@@ -362,7 +374,9 @@ function resetConversation(advancePhoto = false) {
 
 async function populateVoiceSelect() {
   const select = $('voice-select');
+  const requestedLanguage = language;
   const voices = await listVoices();
+  if (requestedLanguage !== language) return;
   const matching = voices.filter(v => (v.lang || '').toLowerCase().startsWith(language));
   const pool = matching;
   select.innerHTML = '';
@@ -421,16 +435,16 @@ function playText(text, { onReady, onSpeechError } = {}) {
       if (token !== epoch || controller.signal.aborted) return;
       speechController = null;
       setPhase('ready');
-      notice(code);
+      speechFailure(code, () => playText(text, { onReady, onSpeechError }));
       onSpeechError?.();
-      onReady?.();
+      if (language !== 'ml') onReady?.();
     },
   }).catch(() => {
     if (token !== epoch || controller.signal.aborted) return;
     setPhase('ready');
-    notice('speech-error');
+    speechFailure('speech-error', () => playText(text, { onReady, onSpeechError }));
     onSpeechError?.();
-    onReady?.();
+    if (language !== 'ml') onReady?.();
   });
 }
 
@@ -514,8 +528,11 @@ mic.addEventListener('click', () => {
   stopAudio();
   if (!recognitionSupported()) {
     setPhase('ready');
-    notice('unsupported');
-    if ($('type-form').classList.contains('hidden')) toggleDrawer('type-toggle', 'type-form');
+    if (language === 'ml') speechFailure('unsupported', () => mic.click());
+    else {
+      notice('unsupported');
+      if ($('type-form').classList.contains('hidden')) toggleDrawer('type-toggle', 'type-form');
+    }
     return;
   }
   notice(null);
@@ -527,29 +544,33 @@ mic.addEventListener('click', () => {
       onActivity: seconds => careManager?.recordSpeech(seconds),
       onPartial: text => {
         if (token !== epoch) return;
+        if (language === 'ml' && recallDemo.active) return;
         $('you-block').classList.toggle('hidden', !text);
         $('user-text').textContent = text;
       },
       onComplete: text => {
         if (token !== epoch) return;
         recognition = null;
-        if (!text) { setPhase('ready'); notice('no-speech'); return; }
+        if (!text) { setPhase('ready'); speechFailure('no-speech', () => mic.click()); return; }
         sendMessage(text);
       },
       onError: code => {
         if (token !== epoch) return;
         recognition = null;
         setPhase('ready');
-        notice(code);
+        speechFailure(code, () => mic.click());
       },
     });
   } catch {
     setPhase('ready');
-    notice('recognition-error');
+    speechFailure('recognition-error', () => mic.click());
   }
 });
 
 avatar.addEventListener('click', () => mic.click());
+$('ml-speech-retry').addEventListener('click', () => {
+  if (language === 'ml' && speechRetry) { const retry = speechRetry; notice(null); retry(); }
+});
 
 $('lang-ml').addEventListener('click', () => applyLanguage('ml'));
 $('lang-en').addEventListener('click', () => applyLanguage('en'));

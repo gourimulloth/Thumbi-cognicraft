@@ -147,12 +147,44 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(recording.lang, 'ml-IN');
     elements['avatar-frame'].click();
     assert.equal(elements['avatar-frame'].attributes['aria-pressed'], 'false');
+    assert.equal(elements['type-form'].classes.has('hidden'), false);
+    assert.equal(elements['notice'].textContent, 'കേട്ടില്ലല്ലോ, ഒന്നുകൂടി പറയാമോ?');
+    assert.equal(elements['ml-speech-retry'].classes.has('hidden'), false);
+    elements['ml-speech-retry'].click();
+    assert.equal(recording.lang, 'ml-IN');
+    recording.onerror({ error: 'network' });
+    assert.equal(elements['type-form'].classes.has('hidden'), false);
+    assert.equal(elements['notice'].textContent, 'ഇന്റർനെറ്റ് ബന്ധത്തിൽ ബുദ്ധിമുട്ടുണ്ട്. വീണ്ടും ശ്രമിക്കൂ.');
+    assert.equal(elements['ml-speech-retry'].classes.has('hidden'), false);
+
+    elements['recall-demo'].click();
+    await new Promise(resolve => setTimeout(resolve, 320));
+    await settle();
+    assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?');
+    assert.equal(spoken.slice(-3, -1).map(item => item.text).join(' '), 'ചെറിയ മൂന്ന് ചോദ്യങ്ങൾ ചോദിക്കട്ടെ? ഇഷ്ടമില്ലെങ്കിൽ വേണ്ടാട്ടോ.');
+    assert.equal(spoken.at(-1).lang, 'ml-IN');
+    const mlAnswers = ['വേറൊരു മറുപടി', 'വേറൊരു മറുപടി', 'രാവിലെ ഭക്ഷണം'];
+    await type(mlAnswers[0]);
+    assert.equal(spoken.at(-2).text, 'നന്നായി, നന്ദി!');
+    assert.equal(elements['reply-text'].textContent, 'ഈ ഫോട്ടോയിൽ ആരാണെന്ന് പറയാമോ?');
+    await type(mlAnswers[1]);
+    assert.equal(elements['reply-text'].textContent, 'ഇന്ന് രാവിലെ എന്താണ് കഴിച്ചത്?');
+    await type(mlAnswers[2]);
+    assert.equal(elements['reply-text'].textContent, 'എല്ലാം കഴിഞ്ഞു. നന്നായി പറഞ്ഞു, നന്ദി!');
+    const allRecallEvents = requests.filter(request => request.url === '/api/care/events' && JSON.parse(request.body).type === 'recall');
+    assert.equal(allRecallEvents.length, 2);
+    const mlRecords = JSON.parse(allRecallEvents[1].body).value.records;
+    assert.ok(mlRecords.every(record => record.correct === null));
+    assert.equal(mlRecords[1].repeated, true);
+    assert.ok(!JSON.stringify(requests).includes(mlAnswers[0]));
+    assert.ok(!JSON.stringify([...stored, ...session]).includes(mlAnswers[0]));
+    assert.ok(!JSON.stringify(elements['history-list'].children).includes(mlAnswers[0]));
+
     elements['recall-demo'].click();
     await settle();
-    assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണ്?');
-    assert.equal(spoken.at(-1).lang, 'ml-IN');
     elements['recall-skip'].click();
     await settle();
+    assert.equal(elements['reply-text'].textContent, 'സാരമില്ല, നമുക്ക് അടുത്തതിലേക്ക് പോകാം.');
     assert.ok(elements['recall-skip'].classes.has('hidden'));
 
     // A due reminder takes priority and clears the unfinished recall flow.

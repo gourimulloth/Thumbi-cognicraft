@@ -53,7 +53,107 @@ export function transcriptFromResults(results, finalOnly = false) {
     .join(' ').trim();
 }
 
+// Browser engines may end a session early; Malayalam keeps the same listening
+// turn alive until eight seconds of silence, an explicit stop, or the hard cap.
+function listenMalayalam({ onPartial, onComplete, onError, onActivity, clock }) {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) throw new Error('unsupported');
+  const recognition = new Recognition();
+  recognition.lang = 'ml-IN';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  let finished = false;
+  let stopping = false;
+  let running = false;
+  let savedText = '';
+  let sessionText = '';
+  let silenceTimer;
+  let restartTimer;
+  let stopTimer;
+  let restartCount = 0;
+  let speechStarted = null;
+  let speechMilliseconds = 0;
+  let timingKnown = false;
+  const finishSegment = () => {
+    if (speechStarted === null) return;
+    speechMilliseconds += Math.max(0, clock() - speechStarted);
+    speechStarted = null;
+  };
+  const text = () => [savedText, sessionText].filter(Boolean).join(' ').trim();
+  const cleanup = () => {
+    for (const timer of [silenceTimer, restartTimer, stopTimer, hardTimer]) clearTimeout(timer);
+    recognition.onresult = recognition.onend = recognition.onerror = null;
+    recognition.onspeechstart = recognition.onspeechend = null;
+  };
+  const end = (error, cancelled = false) => {
+    if (finished) return;
+    finished = true;
+    const answer = text();
+    finishSegment();
+    cleanup();
+    try { recognition.abort(); } catch { /* Already stopped. */ }
+    onActivity(timingKnown ? Math.min(35, Math.round(speechMilliseconds / 100) / 10) : null);
+    savedText = sessionText = '';
+    if (cancelled) return;
+    if (error || !answer) onError(error || 'no-speech');
+    else onComplete(answer);
+  };
+  const armSilence = () => {
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => stop(), 8000);
+  };
+  const startSession = () => {
+    if (finished || stopping) return;
+    try { running = true; recognition.start(); }
+    catch (error) { end(error.name === 'NotAllowedError' ? 'not-allowed' : 'recognition-error'); }
+  };
+  const stop = () => {
+    if (finished || stopping) return;
+    stopping = true;
+    clearTimeout(silenceTimer);
+    clearTimeout(restartTimer);
+    if (!running) { end(); return; }
+    stopTimer = setTimeout(() => end(), 1500);
+    try { recognition.stop(); } catch { end('recognition-error'); }
+  };
+  recognition.onspeechstart = () => {
+    timingKnown = true;
+    clearTimeout(silenceTimer);
+    if (speechStarted === null) speechStarted = clock();
+  };
+  recognition.onspeechend = () => { finishSegment(); if (!stopping) armSilence(); };
+  recognition.onresult = event => {
+    sessionText = transcriptFromResults(event.results);
+    onPartial(text());
+    if (!stopping) armSilence();
+  };
+  recognition.onerror = event => {
+    // Some engines report no-speech before their native onend; keep the app's
+    // silence timer rather than shortening the elderly person's turn.
+    if (event.error !== 'no-speech') end(event.error || 'recognition-error');
+  };
+  recognition.onend = () => {
+    if (finished) return;
+    running = false;
+    const wasSpeaking = speechStarted !== null;
+    finishSegment();
+    savedText = text();
+    sessionText = '';
+    if (stopping) { end(); return; }
+    if (wasSpeaking) armSilence();
+    if (restartCount >= 3) { end(savedText ? null : 'recognition-error'); return; }
+    restartCount += 1;
+    restartTimer = setTimeout(startSession, 250);
+  };
+  const hardTimer = setTimeout(() => end(), 35000);
+  armSilence();
+  startSession();
+  return { stop, abort: () => end(null, true) };
+}
+
 export function listen({ language, onPartial, onComplete, onError, onActivity = () => {}, clock = () => performance.now() }) {
+  if (language === 'ml') return listenMalayalam({ onPartial, onComplete, onError, onActivity, clock });
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) throw new Error('unsupported');
   const recognition = new Recognition();

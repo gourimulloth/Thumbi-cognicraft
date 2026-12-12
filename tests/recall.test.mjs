@@ -10,8 +10,8 @@ test('three localized questions use the current weekday and selected photo witho
     const questions = createRecallQuestions(language, photo, saturday);
     assert.deepEqual(questions.map(question => question.id), ['day', 'family', 'meal']);
     assert.equal(questions[0].text, RECALL_COPY[language].day);
-    assert.equal(answerMatches(language === 'en' ? 'Today is Saturday.' : 'ഇന്ന് ശനിയാഴ്ചയാണ്.', questions[0].accepted), true);
-    assert.equal(answerMatches(language === 'en' ? 'Her name is MEERA.' : 'മീരയാണ്', questions[1].accepted), true);
+    assert.equal(answerMatches(language === 'en' ? 'Today is Saturday.' : 'ഇന്ന് ശനിയാഴ്ചയാണ്.', questions[0].accepted), language === 'ml' ? null : true);
+    assert.equal(answerMatches(language === 'en' ? 'Her name is MEERA.' : 'മീരയാണ്', questions[1].accepted), language === 'ml' ? null : true);
     assert.equal(answerMatches('unknown meal', questions[2].accepted), null);
     assert.ok(questions[2].note);
   }
@@ -50,6 +50,36 @@ test('transient flow measures delay after readiness, detects repeated answers, a
   flow.clear();
   assert.equal(flow.active, false);
   assert.equal(flow.question, null);
+});
+
+test('Malayalam uses the exact spoken copy and completes any non-empty answer without matching or retaining it', () => {
+  assert.equal(RECALL_COPY.ml.intro, 'ചെറിയ മൂന്ന് ചോദ്യങ്ങൾ ചോദിക്കട്ടെ? ഇഷ്ടമില്ലെങ്കിൽ വേണ്ടാട്ടോ.');
+  assert.deepEqual(createRecallQuestions('ml', photo, saturday).map(question => question.text), [
+    'ഇന്ന് ഏത് ദിവസമാണെന്ന് ഓർമ്മയുണ്ടോ?',
+    'ഈ ഫോട്ടോയിൽ ആരാണെന്ന് പറയാമോ?',
+    'ഇന്ന് രാവിലെ എന്താണ് കഴിച്ചത്?',
+  ]);
+  assert.equal(RECALL_COPY.ml.thanks, 'നന്നായി, നന്ദി!');
+  assert.equal(RECALL_COPY.ml.skipped, 'സാരമില്ല, നമുക്ക് അടുത്തതിലേക്ക് പോകാം.');
+  assert.equal(RECALL_COPY.ml.noSpeech, 'കേട്ടില്ലല്ലോ, ഒന്നുകൂടി പറയാമോ?');
+  assert.equal(RECALL_COPY.ml.done, 'എല്ലാം കഴിഞ്ഞു. നന്നായി പറഞ്ഞു, നന്ദി!');
+
+  let time = 1000;
+  const flow = createRecallFlow({ clock: () => time });
+  flow.start('ml', photo, saturday);
+  assert.equal(flow.submit('   '), null);
+  const records = [];
+  for (const [index, answer] of ['ബുധനാഴ്ച', 'തെറ്റായ പേര്', 'ഭക്ഷണം'].entries()) {
+    time += 2500;
+    const result = flow.submit(answer);
+    records.push(result.indicator);
+    assert.equal(result.indicator.question, ['day', 'family', 'meal'][index]);
+    assert.equal(result.indicator.correct, null);
+    assert.equal(result.indicator.repeated, false);
+    assert.equal(JSON.stringify(result).includes(answer), false);
+  }
+  assert.equal(flow.active, false);
+  assert.equal(scoreRecallRecords(records), null);
 });
 
 test('fictional weekly scores expose all three colors and aggregate the 21 independent sample records', () => {
