@@ -32,7 +32,7 @@ export function getSavedLanguage() {
     const value = localStorage.getItem(STORAGE_KEY);
     if (value === 'ml' || value === 'en') return value;
   } catch {}
-  return null;
+  return 'ml';
 }
 
 export function saveLanguage(language) {
@@ -41,6 +41,17 @@ export function saveLanguage(language) {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {}
   return next;
+}
+
+export function localizePhoto(photo, language) {
+  if (!photo) return null;
+  const localized = photo[language];
+  return {
+    ...photo,
+    name: localized?.name || photo.name,
+    relationship: localized?.relationship || photo.relationship,
+    story: localized?.story || photo.story,
+  };
 }
 
 export function applyLanguageCopy(language, extraCopy = {}) {
@@ -59,25 +70,4 @@ export function applyLanguageCopy(language, extraCopy = {}) {
   if (mlBtn) mlBtn.setAttribute('aria-pressed', String(language === 'ml'));
   if (enBtn) enBtn.setAttribute('aria-pressed', String(language === 'en'));
   renderTodayDate(language);
-}
-
-export function initWelcomeScreen(onChoose) {
-  const overlay = document.getElementById('welcome-overlay');
-  const saved = getSavedLanguage();
-  if (!overlay) return saved || 'ml';
-
-  if (saved) {
-    overlay.classList.add('hidden');
-    return saved;
-  }
-
-  overlay.classList.remove('hidden');
-  const choose = lang => {
-    const picked = saveLanguage(lang);
-    overlay.classList.add('hidden');
-    onChoose(picked);
-  };
-  document.getElementById('welcome-ml')?.addEventListener('click', () => choose('ml'));
-  document.getElementById('welcome-en')?.addEventListener('click', () => choose('en'));
-  return 'ml';
 }

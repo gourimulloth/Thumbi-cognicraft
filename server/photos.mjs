@@ -5,54 +5,62 @@ import { CompanionError } from './companion.mjs';
 const svgDataUrl = svg => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.trim())}`;
 
 const SAMPLE_POOKKALAM_SVG = svgDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
   <defs>
     <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#f7ecd2"/>
       <stop offset="100%" stop-color="#ebd5a7"/>
     </linearGradient>
   </defs>
-  <rect width="640" height="440" fill="url(#bg1)"/>
-  <rect x="20" y="20" width="600" height="400" rx="24" fill="none" stroke="#b68425" stroke-width="5"/>
-  <circle cx="320" cy="245" r="122" fill="#234d35"/>
-  <circle cx="320" cy="245" r="98" fill="#d9822b"/>
-  <circle cx="320" cy="245" r="72" fill="#f2c14e"/>
-  <circle cx="320" cy="245" r="46" fill="#fff8e8"/>
-  <circle cx="320" cy="245" r="22" fill="#b84a27"/>
+  <rect width="640" height="420" fill="url(#bg1)"/>
+  <rect x="20" y="20" width="600" height="380" rx="24" fill="none" stroke="#b68425" stroke-width="5"/>
+  <circle cx="320" cy="210" r="134" fill="#234d35"/>
+  <circle cx="320" cy="210" r="106" fill="#d9822b"/>
+  <circle cx="320" cy="210" r="78" fill="#f2c14e"/>
+  <circle cx="320" cy="210" r="48" fill="#fff8e8"/>
+  <circle cx="320" cy="210" r="22" fill="#b84a27"/>
   <g fill="#2d5e41">
-    <ellipse cx="145" cy="120" rx="48" ry="18" transform="rotate(-24 145 120)"/>
-    <ellipse cx="495" cy="120" rx="48" ry="18" transform="rotate(24 495 120)"/>
+    <ellipse cx="122" cy="96" rx="52" ry="18" transform="rotate(-24 122 96)"/>
+    <ellipse cx="518" cy="96" rx="52" ry="18" transform="rotate(24 518 96)"/>
+    <ellipse cx="122" cy="324" rx="52" ry="18" transform="rotate(24 122 324)"/>
+    <ellipse cx="518" cy="324" rx="52" ry="18" transform="rotate(-24 518 324)"/>
   </g>
-  <text x="320" y="82" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#163827">Onam Morning · Thrissur</text>
-  <text x="320" y="400" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="22" fill="#2c4e3c">Sample Family Memory — Meera</text>
 </svg>`);
 
 const SAMPLE_TEA_SVG = svgDataUrl(`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420">
   <defs>
     <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#efe6cf"/>
       <stop offset="100%" stop-color="#dde4d1"/>
     </linearGradient>
   </defs>
-  <rect width="640" height="440" fill="url(#bg2)"/>
-  <rect x="20" y="20" width="600" height="400" rx="24" fill="none" stroke="#b68425" stroke-width="5"/>
-  <circle cx="490" cy="120" r="44" fill="#e5b856" opacity="0.75"/>
-  <path d="M90 330 Q210 265 340 310 T560 300 L560 390 L90 390 Z" fill="#2f5d42" opacity="0.25"/>
-  <rect x="235" y="210" width="110" height="86" rx="18" fill="#fffdf7" stroke="#8a6016" stroke-width="4"/>
-  <path d="M345 228 h22 a18 18 0 0 1 0 36 h-22" fill="none" stroke="#8a6016" stroke-width="5"/>
-  <path d="M210 302 h170" stroke="#8a6016" stroke-width="6" stroke-linecap="round"/>
-  <path d="M270 192 q10 -18 0 -32 M300 188 q10 -18 0 -32" fill="none" stroke="#b68425" stroke-width="4" stroke-linecap="round"/>
-  <text x="320" y="84" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#163827">Evening Tea · Kottayam</text>
-  <text x="320" y="400" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="22" fill="#2c4e3c">Sample Family Memory — Arun &amp; Lakshmi</text>
+  <rect width="640" height="420" fill="url(#bg2)"/>
+  <rect x="20" y="20" width="600" height="380" rx="24" fill="none" stroke="#b68425" stroke-width="5"/>
+  <circle cx="500" cy="108" r="46" fill="#e5b856" opacity="0.8"/>
+  <path d="M70 315 Q200 245 340 295 T570 285 L570 380 L70 380 Z" fill="#2f5d42" opacity="0.24"/>
+  <rect x="242" y="192" width="118" height="92" rx="18" fill="#fffdf7" stroke="#8a6016" stroke-width="4"/>
+  <path d="M360 212 h24 a19 19 0 0 1 0 38 h-24" fill="none" stroke="#8a6016" stroke-width="5"/>
+  <path d="M214 292 h180" stroke="#8a6016" stroke-width="6" stroke-linecap="round"/>
+  <path d="M278 174 q10 -18 0 -32 M310 170 q10 -18 0 -32" fill="none" stroke="#b68425" stroke-width="4" stroke-linecap="round"/>
 </svg>`);
 
 export const SAMPLE_PHOTOS = [
   {
     id: 'sample-meera-onam',
     name: 'Meera',
-    relationship: 'Granddaughter / ചെറുമകൾ',
+    relationship: 'Granddaughter',
     story: 'Taken on Onam morning on the Thrissur veranda right after making a bright marigold and jasmine pookkalam together.',
+    ml: {
+      name: 'മീര',
+      relationship: 'ചെറുമകൾ',
+      story: 'ഓണക്കാലത്ത് തൃശ്ശൂരിലെ വീടിന്റെ മുറ്റത്ത് ചെണ്ടുമല്ലിയും മുല്ലപ്പൂവും കൊണ്ട് പൂക്കളം ഇട്ടതിന് ശേഷം എടുത്ത ചിത്രം.',
+    },
+    en: {
+      name: 'Meera',
+      relationship: 'Granddaughter',
+      story: 'Taken on Onam morning on the Thrissur veranda right after making a bright marigold and jasmine pookkalam together.',
+    },
     imageData: SAMPLE_POOKKALAM_SVG,
     isSample: true,
     createdAt: '2026-01-01T08:00:00.000Z',
@@ -60,8 +68,18 @@ export const SAMPLE_PHOTOS = [
   {
     id: 'sample-arun-tea',
     name: 'Arun and Lakshmi',
-    relationship: 'Son and Daughter-in-law / മകനും മരുമകളും',
-    story: 'Taken during a quiet rainy evening by the coconut garden in Kottayam while sharing warm pazham pori and evening tea.',
+    relationship: 'Son and Daughter-in-law',
+    story: 'Taken during a quiet rainy evening by the coconut garden in Kottayam while sharing warm banana fritters and evening tea.',
+    ml: {
+      name: 'അരുണും ലക്ഷ്മിയും',
+      relationship: 'മകനും മരുമകളും',
+      story: 'കോട്ടയത്തെ തെങ്ങിൻതോപ്പിനരികിൽ മഴയുള്ള ഒരു വൈകുന്നേരം ചൂടുള്ള പഴംപൊരിയും ചായയും കഴിക്കുമ്പോൾ എടുത്ത ചിത്രം.',
+    },
+    en: {
+      name: 'Arun and Lakshmi',
+      relationship: 'Son and Daughter-in-law',
+      story: 'Taken during a quiet rainy evening by the coconut garden in Kottayam while sharing warm banana fritters and evening tea.',
+    },
     imageData: SAMPLE_TEA_SVG,
     isSample: true,
     createdAt: '2026-01-01T07:00:00.000Z',

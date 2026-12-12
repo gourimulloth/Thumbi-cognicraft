@@ -24,9 +24,8 @@ test('home, family, about, assets and route manifest return their actual content
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /id="mic-button"/);
-    assert.match(html, /id="welcome-overlay"/);
-    assert.match(html, /id="welcome-ml"/);
-    assert.match(html, /id="welcome-en"/);
+    assert.match(html, /id="lang-ml"/);
+    assert.match(html, /id="lang-en"/);
     assert.match(html, /thuna-avatar\.png/);
     assert.match(html, /തുണ/);
     assert.match(html, />Thuna</);
@@ -78,6 +77,8 @@ test('family photos API lists sample memories, accepts valid uploads, rejects ba
     const initial = await (await fetch(base + '/api/photos')).json();
     assert.ok(initial.photos.length >= 2);
     assert.equal(initial.photos[0].isSample, true);
+    assert.ok(initial.photos[0].ml?.name && initial.photos[0].en?.name);
+    assert.ok(!initial.photos[0].relationship.includes('/'));
 
     const bad = await fetch(base + '/api/photos', post({ name: 'Meera', relationship: 'Granddaughter', story: 'Test', imageData: 'javascript:alert(1)' }));
     assert.equal(bad.status, 400);

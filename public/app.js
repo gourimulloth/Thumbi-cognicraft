@@ -9,7 +9,8 @@ import {
 } from './speech.js';
 import {
   applyLanguageCopy,
-  initWelcomeScreen,
+  getSavedLanguage,
+  localizePhoto,
   saveLanguage,
 } from './i18n.js';
 
@@ -27,7 +28,7 @@ const PAGE_COPY = {
     typeInstead: 'എഴുതി പറയാം',
     help: 'സഹായം',
     chooseVoice: 'ശബ്ദം തിരഞ്ഞെടുക്കൂ',
-    autoVoice: 'സ്വയം തിരഞ്ഞെടുത്ത സ്ത്രീ ശബ്ദം',
+    autoVoice: 'സ്വയം തിരഞ്ഞെടുത്ത മലയാള ശബ്ദം',
     voicePitch: 'ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.4)',
     testVoice: 'ശബ്ദം കേൾക്കാം',
     resetVoice: 'പഴയതുപോലെ (1.4)',
@@ -53,13 +54,13 @@ const PAGE_COPY = {
       network: 'ഇന്റർനെറ്റ് ബന്ധത്തിൽ ബുദ്ധിമുട്ടുണ്ട്. വീണ്ടും ശ്രമിക്കൂ.',
       'language-not-supported': 'ഈ ബ്രൗസറിന് മലയാളം കേൾക്കാനായില്ല. എഴുതി പറയാം.',
       'recognition-error': 'ഇപ്പോൾ കേൾക്കാനായില്ല. വീണ്ടും തൊടൂ.',
-      'not-configured': 'AI കീ ഇതുവരെ ചേർത്തിട്ടില്ല.',
-      'provider-configuration': 'AI കീ പരിശോധിക്കൂ.',
-      'model-unavailable': 'ഈ AI മോഡൽ ഇപ്പോൾ ലഭ്യമല്ല.',
+      'not-configured': 'സേവന കീ ഇതുവരെ ചേർത്തിട്ടില്ല.',
+      'provider-configuration': 'സേവന കീ പരിശോധിക്കൂ.',
+      'model-unavailable': 'ഈ മോഡൽ ഇപ്പോൾ ലഭ്യമല്ല.',
       quota: 'സൗജന്യ പരിധി ഇപ്പോൾ കഴിഞ്ഞു. അല്പം കഴിഞ്ഞ് ശ്രമിക്കൂ.',
       'rate-limit': 'ഒരു ചെറിയ ഇടവേള എടുക്കാം. ഒരു മിനിറ്റ് കഴിഞ്ഞ് ശ്രമിക്കൂ.',
       timeout: 'മറുപടിക്ക് അല്പം സമയമെടുക്കുന്നു. വീണ്ടും ശ്രമിക്കൂ.',
-      'provider-unavailable': 'AI ഇപ്പോൾ ലഭ്യമല്ല. അല്പം കഴിഞ്ഞ് ശ്രമിക്കൂ.',
+      'provider-unavailable': 'സേവനം ഇപ്പോൾ ലഭ്യമല്ല. അല്പം കഴിഞ്ഞ് ശ്രമിക്കൂ.',
       'empty-reply': 'ഇപ്പോൾ മറുപടി കിട്ടിയില്ല. വീണ്ടും ശ്രമിക്കൂ.',
       'blocked-reply': 'നമുക്ക് മറ്റൊരു കാര്യം സംസാരിക്കാം.',
       'invalid-request': 'ദയവായി ഒരു ചെറിയ സന്ദേശം പറയൂ.',
@@ -83,7 +84,7 @@ const PAGE_COPY = {
     typeInstead: 'Type instead',
     help: 'Help',
     chooseVoice: 'Choose voice',
-    autoVoice: 'Auto (Recommended female voice)',
+    autoVoice: 'Auto (Recommended English female voice)',
     voicePitch: 'Voice pitch (default 1.4)',
     testVoice: 'Test voice',
     resetVoice: 'Reset (1.4)',
@@ -109,13 +110,13 @@ const PAGE_COPY = {
       network: 'Connection trouble. Please check your internet and try again.',
       'language-not-supported': 'This browser cannot listen in this language. Please type instead.',
       'recognition-error': 'Could not hear just now. Please tap again.',
-      'not-configured': 'Gemini API key is not configured yet.',
-      'provider-configuration': 'Please check the Gemini API key configuration.',
-      'model-unavailable': 'This Gemini model is currently unavailable.',
+      'not-configured': 'API key is not configured yet.',
+      'provider-configuration': 'Please check the API key configuration.',
+      'model-unavailable': 'This model is currently unavailable.',
       quota: 'Free limit reached for now. Please try again later.',
       'rate-limit': 'Let us pause for a minute and try again.',
       timeout: 'The reply took too long. Please try again.',
-      'provider-unavailable': 'Gemini is unavailable right now. Please try again soon.',
+      'provider-unavailable': 'Service is unavailable right now. Please try again soon.',
       'empty-reply': 'Could not get a reply just now. Please try again.',
       'blocked-reply': 'Let us talk about something else.',
       'invalid-request': 'Please send a short message.',
@@ -131,7 +132,7 @@ const PAGE_COPY = {
 const $ = id => document.getElementById(id);
 const mic = $('mic-button');
 
-let language = 'ml';
+let language = getSavedLanguage();
 let phase = 'ready';
 let history = [];
 let allPhotos = [];
@@ -145,9 +146,11 @@ let epoch = 0;
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
 
+const voiceKey = lang => `thuna-voice-uri-${lang}`;
+
 function loadVoicePrefs() {
   try {
-    voiceURI = localStorage.getItem('thuna-voice-uri') || '';
+    voiceURI = localStorage.getItem(voiceKey(language)) || '';
     const savedPitch = localStorage.getItem('thuna-voice-pitch');
     voicePitch = savedPitch ? clampPitch(savedPitch) : DEFAULT_PITCH;
   } catch {
@@ -160,17 +163,18 @@ function loadVoicePrefs() {
 
 function saveVoicePrefs() {
   try {
-    localStorage.setItem('thuna-voice-uri', voiceURI);
+    localStorage.setItem(voiceKey(language), voiceURI);
     localStorage.setItem('thuna-voice-pitch', String(voicePitch));
   } catch {}
 }
 
 function photoContextPayload() {
   if (!sessionPhoto) return null;
+  const localized = localizePhoto(sessionPhoto, language);
   return {
-    name: sessionPhoto.name,
-    relationship: sessionPhoto.relationship,
-    story: sessionPhoto.story,
+    name: localized.name,
+    relationship: localized.relationship,
+    story: localized.story,
   };
 }
 
@@ -223,8 +227,9 @@ function renderSessionPhoto() {
     card.classList.add('hidden');
     return;
   }
-  $('memory-image').src = sessionPhoto.imageData;
-  $('memory-image').alt = sessionPhoto.name;
+  const localized = localizePhoto(sessionPhoto, language);
+  $('memory-image').src = localized.imageData;
+  $('memory-image').alt = localized.name;
   card.classList.remove('hidden');
 }
 
@@ -271,12 +276,14 @@ function resetConversation(advancePhoto = false) {
 async function populateVoiceSelect() {
   const select = $('voice-select');
   const voices = await listVoices();
+  const matching = voices.filter(v => (v.lang || '').toLowerCase().startsWith(language));
+  const pool = matching.length ? matching : voices;
   select.innerHTML = '';
   const autoOpt = document.createElement('option');
   autoOpt.value = '';
   autoOpt.textContent = PAGE_COPY[language].autoVoice;
   select.appendChild(autoOpt);
-  for (const voice of voices) {
+  for (const voice of pool) {
     const opt = document.createElement('option');
     opt.value = voice.voiceURI || voice.name;
     opt.textContent = `${voice.name} (${voice.lang})`;
@@ -289,14 +296,15 @@ async function populateVoiceSelect() {
   }
 }
 
-function applyLanguage(next, { persist = true, reset = true } = {}) {
+function applyLanguage(next, { persist = true } = {}) {
   language = next === 'en' ? 'en' : 'ml';
   if (persist) saveLanguage(language);
+  loadVoicePrefs();
   applyLanguageCopy(language, PAGE_COPY);
   document.title = PAGE_COPY[language].title;
+  renderSessionPhoto();
   populateVoiceSelect();
-  if (reset) resetConversation(false);
-  else setPhase(phase);
+  resetConversation(false);
 }
 
 function playText(text) {
@@ -493,9 +501,7 @@ $('help-toggle').addEventListener('click', () => {
 
 window.addEventListener('pagehide', cancelActivity);
 
-loadVoicePrefs();
-const initialLang = initWelcomeScreen(picked => applyLanguage(picked, { persist: false, reset: true }));
-applyLanguage(initialLang, { persist: false, reset: true });
+applyLanguage(language, { persist: false });
 
 fetch('/api/photos')
   .then(res => res.json())

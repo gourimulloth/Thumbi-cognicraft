@@ -109,7 +109,12 @@ textarea:focus-visible {
 
 /* Top date & day banner */
 .date-banner {
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left;
   background: var(--card);
   border: 2px solid var(--gold-line);
   border-radius: 18px;
@@ -329,11 +334,19 @@ textarea:focus-visible {
 
 .language-toggle {
   display: inline-flex;
+  align-items: center;
   background: var(--cream-soft);
   border: 2px solid var(--gold);
   border-radius: 18px;
   padding: 5px;
   gap: 6px;
+}
+
+.toggle-sep {
+  color: var(--gold-deep);
+  font-weight: 700;
+  font-size: 24px;
+  user-select: none;
 }
 
 .language-toggle button {
@@ -962,6 +975,10 @@ textarea:focus-visible {
 @media (max-width: 640px) {
   .page-shell {
     padding: 14px 14px 32px;
+  }
+  .date-banner {
+    justify-content: center;
+    text-align: center;
   }
   .brand-ml {
     font-size: 34px;

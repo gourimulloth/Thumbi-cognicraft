@@ -11,35 +11,17 @@
   <script type="module" src="/about.js"></script>
 </head>
 <body>
-  <div id="welcome-overlay" class="welcome-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-heading">
-    <div class="kasavu-band" aria-hidden="true"></div>
-    <div class="welcome-card">
-      <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 39V22M24 29C11 29 7 20 9 10c11-1 17 7 15 19ZM24 24c-2-11 4-17 15-18 3 10-2 19-15 18Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span class="brand-text">
-          <span class="brand-ml" lang="ml">തുണ</span>
-          <span class="brand-slash" aria-hidden="true">/</span>
-          <span class="brand-en" lang="en">Thuna</span>
-        </span>
-      </div>
-      <div class="avatar-frame" data-phase="ready">
-        <img src="/thuna-avatar.png" alt="തുണ / Thuna">
-      </div>
-      <h1 id="welcome-heading" class="welcome-title">ഭാഷ തിരഞ്ഞെടുക്കൂ · Choose your language</h1>
-      <div class="welcome-buttons">
-        <button id="welcome-ml" class="welcome-choice" type="button" lang="ml">മലയാളം</button>
-        <button id="welcome-en" class="welcome-choice secondary" type="button" lang="en">English</button>
-      </div>
-    </div>
-    <div class="kasavu-band" aria-hidden="true"></div>
-  </div>
-
   <div class="kasavu-band" aria-hidden="true"></div>
   <a class="skip-link" href="#about-main" data-i18n="skipAbout">തുണയെക്കുറിച്ച് വായിക്കാം</a>
 
   <div class="page-shell">
-    <div class="date-banner" aria-label="Today's date">
+    <div class="date-banner">
       <span id="date-text" class="date-ml"></span>
+      <div class="language-toggle" role="group" aria-label="Language">
+        <button id="lang-ml" type="button" aria-pressed="true" lang="ml">മലയാളം</button>
+        <span class="toggle-sep" aria-hidden="true">|</span>
+        <button id="lang-en" type="button" aria-pressed="false" lang="en">English</button>
+      </div>
     </div>
 
     <header class="topbar">
@@ -59,11 +41,6 @@
           <a class="nav-link" href="/family" data-i18n="navFamily">കുടുംബം</a>
           <a class="nav-link" href="/about" aria-current="page" data-i18n="navAbout">തുണയെക്കുറിച്ച്</a>
         </nav>
-
-        <div class="language-toggle" role="group" aria-label="Language">
-          <button id="lang-ml" type="button" aria-pressed="true" lang="ml">മലയാളം</button>
-          <button id="lang-en" type="button" aria-pressed="false" lang="en">English</button>
-        </div>
       </div>
     </header>
 

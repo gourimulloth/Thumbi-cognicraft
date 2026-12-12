@@ -1,6 +1,7 @@
 import {
   applyLanguageCopy,
-  initWelcomeScreen,
+  getSavedLanguage,
+  localizePhoto,
   saveLanguage,
 } from './i18n.js';
 
@@ -54,7 +55,7 @@ const PAGE_COPY = {
 };
 
 const $ = id => document.getElementById(id);
-let language = 'ml';
+let language = getSavedLanguage();
 let preparedImageData = '';
 let cachedPhotos = [];
 
@@ -103,7 +104,8 @@ function renderPhotos(photos) {
     return;
   }
 
-  for (const photo of photos) {
+  for (const rawPhoto of photos) {
+    const photo = localizePhoto(rawPhoto, language);
     const item = document.createElement('article');
     item.className = 'saved-photo-item';
 
@@ -176,6 +178,7 @@ function applyLanguage(next, { persist = true } = {}) {
   if (persist) saveLanguage(language);
   applyLanguageCopy(language, PAGE_COPY);
   document.title = PAGE_COPY[language].title;
+  showNotice('');
   renderPhotos(cachedPhotos);
 }
 
@@ -248,6 +251,5 @@ $('photo-form').addEventListener('submit', async event => {
   }
 });
 
-const initialLang = initWelcomeScreen(picked => applyLanguage(picked, { persist: false }));
-applyLanguage(initialLang, { persist: false });
+applyLanguage(language, { persist: false });
 loadPhotos();

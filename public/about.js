@@ -1,6 +1,6 @@
 import {
   applyLanguageCopy,
-  initWelcomeScreen,
+  getSavedLanguage,
   saveLanguage,
 } from './i18n.js';
 
@@ -29,5 +29,4 @@ function applyLanguage(next, { persist = true } = {}) {
 document.getElementById('lang-ml')?.addEventListener('click', () => applyLanguage('ml'));
 document.getElementById('lang-en')?.addEventListener('click', () => applyLanguage('en'));
 
-const initialLang = initWelcomeScreen(picked => applyLanguage(picked, { persist: false }));
-applyLanguage(initialLang, { persist: false });
+applyLanguage(getSavedLanguage(), { persist: false });
