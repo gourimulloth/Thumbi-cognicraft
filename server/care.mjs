@@ -2,6 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MOOD_LABELS } from '../public/mood.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 330 * 60 * 1000;
@@ -296,7 +297,7 @@ function buildSummaryText({ day, language, dayData, score, now, test = false }) 
   const speechKnown = Boolean(dayData?.speechKnown);
   const speechSeconds = Number(dayData?.speechSeconds || 0);
   const weekly = score ? `${displayColor(score.color, language)} (${score.score}/100; ${ml ? 'ഉറപ്പാക്കാത്ത കണക്ക്' : 'unvalidated'})` : (ml ? 'വിലയിരുത്തിയിട്ടില്ല' : 'Not assessed');
-  const moodLabel = mood ? (ml ? ({ good: 'നല്ലത്', okay: 'ശരി', low: 'മനം താഴ്ന്നത്' })[mood] : mood) : (ml ? 'അറിയില്ല / രേഖയില്ല' : 'Unknown / not recorded');
+  const moodLabel = MOOD_LABELS[language][mood] || (ml ? 'അറിയില്ല / രേഖയില്ല' : 'Unknown / not recorded');
   const speechLabel = speechKnown ? `${(speechSeconds / 60).toFixed(1)} ${ml ? 'മിനിറ്റ് (ഏകദേശം)' : 'minutes (approx.)'}` : (ml ? 'അറിയില്ല (സമയം ലഭ്യമല്ല)' : 'Unknown (timing unavailable)');
   let reminderLabel;
   if (!syncedAt) reminderLabel = ml ? 'അറിയില്ല; ഇന്ന് വിവരം പുതുക്കിയിട്ടില്ല' : 'Unknown; no sync today, data is stale';

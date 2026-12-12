@@ -52,7 +52,7 @@ test('actual Family controller shares summary/chart state, configures reminders 
   const storage = map => ({ getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) });
   const state = {
     csrfToken: 'test-only-capability', configured: true, storageReady: true,
-    today: { mood: null, medicines: { confirmed: 1, unconfirmed: 1, known: true }, speechKnown: true, speechSeconds: 90 },
+    today: { mood: 'low', medicines: { confirmed: 1, unconfirmed: 1, known: true }, speechKnown: true, speechSeconds: 90 },
     week: [], weekly: null, summary: null, testSummary: null, fall: null,
   };
   const requests = [];
@@ -81,6 +81,7 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.match(elements['family-medicine-status'].textContent, /1 confirmed; 1 overdue/);
     assert.match(elements['family-speech-status'].textContent, /1.5 minutes/);
     assert.match(elements['family-memory-status'].textContent, /Not assessed/);
+    assert.equal(elements['mood-status'].textContent, 'Today’s mood: Sad.');
     assert.equal(elements['send-test-summary'].disabled, false);
     assert.equal(elements['photo-list'].children.length, 1);
     const privacy = nodes.find(node => node.dataset.i18n === 'recallPrivacy');
@@ -116,11 +117,12 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['reminder-list'].children.length, 1);
     assert.ok(requests.some(item => item.url.endsWith('/events') && JSON.parse(item.body).type === 'reminders'));
     elements['mood-good'].click(); await settle();
-    assert.match(elements['mood-status'].textContent, /Good/);
+    assert.match(elements['mood-status'].textContent, /Happy/);
     elements['lang-ml'].click(); await settle();
     assert.equal(stored.get('thumbi-lang'), 'ml');
     assert.equal(doc.documentElement.lang, 'ml');
     assert.ok(!/[A-Za-z]/.test(privacy.textContent));
+    assert.equal(elements['mood-status'].textContent, 'ഇന്നത്തെ മനോഭാവം: സന്തോഷം.');
     assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
     assert.equal(elements['routine-status'].textContent, '');
     assert.equal(elements['routine-list'].children[0].children[0].children[0].textContent, 'പ്രഭാതഭക്ഷണം');

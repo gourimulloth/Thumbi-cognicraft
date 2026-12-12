@@ -87,7 +87,7 @@ test('fall UI uses server deadline, does not acknowledge on Escape/language chan
     assert.equal(doc.getElementById('simulate-fall').disabled, false);
     doc.getElementById('mood-good').click();
     await settle();
-    assert.match(doc.getElementById('mood-status').textContent, /Good/);
+    assert.match(doc.getElementById('mood-status').textContent, /Happy/);
     doc.getElementById('simulate-fall').click();
     await settle();
     assert.equal(controller.active, true);
@@ -279,4 +279,41 @@ test('uncertain manual request is never automatically resent and a deliberate re
       if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
     }
   }
+});
+
+
+test('Talk recordMood accepts only enums, retries unchanged payloads, and never retries yesterday’s mood as today’s', async () => {
+  const doc = documentStub();
+  const originals = { setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval };
+  let timer;
+  globalThis.setInterval = callback => { timer = callback; return 1; }; globalThis.clearInterval = () => {};
+  let now = Date.parse('2026-12-12T10:30:00Z'), offline = false;
+  const state = initialState(), posts = [];
+  const controller = initCare({ document: doc, language: 'en', clock: () => now, client: {
+    status: async () => structuredClone(state),
+    post: async (path, body) => {
+      posts.push({ path, body: structuredClone(body) });
+      if (offline) throw new Error('test-offline');
+      if (body.type === 'mood') state.today.mood = body.value;
+      return { ok: true };
+    },
+  } });
+  try {
+    await settle();
+    for (const invalid of ['happy', 'sad', 'text', { mood: 'good', text: 'private' }, null]) controller.recordMood(invalid);
+    await settle(); assert.equal(posts.filter(item => item.body.type === 'mood').length, 0);
+    offline = true; controller.recordMood('okay'); await settle();
+    let moods = posts.filter(item => item.body.type === 'mood');
+    assert.equal(moods.length, 1); assert.deepEqual(Object.keys(moods[0].body), ['id', 'type', 'language', 'value']);
+    offline = false; timer(); await settle();
+    moods = posts.filter(item => item.body.type === 'mood');
+    assert.equal(moods.length, 2); assert.deepEqual(moods[1].body, moods[0].body);
+    assert.match(doc.getElementById('mood-status').textContent, /Okay/);
+    offline = true; controller.recordMood('low'); await settle();
+    const before = posts.filter(item => item.body.type === 'mood').length;
+    now = Date.parse('2026-12-12T18:30:00Z'); state.day = '2026-12-13'; state.today.mood = null;
+    offline = false; timer(); await settle();
+    assert.equal(posts.filter(item => item.body.type === 'mood').length, before, 'old queued mood is dropped at India midnight');
+    assert.equal(state.today.mood, null);
+  } finally { controller.destroy(); globalThis.setInterval = originals.setInterval; globalThis.clearInterval = originals.clearInterval; }
 });

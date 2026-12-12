@@ -106,7 +106,7 @@ test('daily summary sends once after 20:00 IST, includes only aggregate indicato
   assert.equal(sent.length, 1);
   assert.equal(sent[0].meta.kind, 'summary');
   assert.match(sent[0].text, /daily summary \(2026-12-12\)/);
-  assert.match(sent[0].text, /Self-reported mood: low/);
+  assert.match(sent[0].text, /Self-reported mood: Sad/);
   assert.match(sent[0].text, /Speech activity: 1\.0 minutes/);
   assert.match(sent[0].text, /not a diagnosis/);
   assert.ok(!sent[0].text.includes(TEST_TOKEN));
@@ -289,7 +289,7 @@ test('test summaries reuse localized aggregate content without changing daily su
   assert.equal(sent[0].meta.kind, 'test-summary');
   assert.deepEqual(Object.keys(sent[0].meta), ['kind', 'language']);
   assert.match(sent[0].text, /^Thumbi — TEST SUMMARY \(2026-12-12\)/);
-  assert.match(sent[0].text, /Self-reported mood: low/);
+  assert.match(sent[0].text, /Self-reported mood: Sad/);
   assert.equal((await service.status()).summary, null);
   assert.deepEqual(await service.testSummary({ requestId, language: 'ml' }), first);
   assert.equal(sent.length, 1, 'replaying a request ID must not resend, even with a different language');

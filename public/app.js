@@ -18,6 +18,7 @@ import { initRecallDemo } from './recall-talk.js';
 import { initCare } from './care.js';
 import { initTalkRoutine } from './routine.js';
 import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, consumeCalmPreview, getCalmTime, isCalmTime } from './calm-mode.js';
+import { initMoodCheckIn } from './mood.js';
 
 const PAGE_COPY = {
   ml: {
@@ -165,6 +166,7 @@ let calmTimer = null;
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
 let careManager = null;
+let moodManager = null;
 const routineManager = initTalkRoutine({
   getLanguage: () => language,
   speak: text => {
@@ -196,12 +198,24 @@ const reminderManager = initReminders({
   onChange: () => careManager?.syncReminders(),
   canAlert: () => !careManager?.active && !$('fall-dialog').open,
 });
+moodManager = initMoodCheckIn({
+  getLanguage: () => language,
+  canChoose: () => phase === 'ready' && !recallDemo.active && !careManager?.active
+    && !$('reminder-dialog').open && !$('fall-dialog').open && !document.hidden,
+  reportMood: value => careManager?.recordMood(value),
+  respond: text => {
+    currentReply = text;
+    $('reply-text').textContent = text;
+    playText(text);
+  },
+});
 careManager = initCare({
   language,
   getReminders: () => reminderManager.snapshot(),
   beforeFall: cancelForInterruption,
   onFallEnd: () => { cancelForInterruption(); reminderManager.check(); },
   playPrompt: (text, onError) => playText(text, { onSpeechError: onError }),
+  onStatus: (state, options) => moodManager.onStatus(state, options),
 });
 
 const voiceKey = lang => `thumbi-voice-uri-${lang}`;
@@ -283,6 +297,7 @@ function setPhase(next) {
   $('send-button').disabled = busy;
   $('message-input').disabled = busy;
   $('thinking-dots').classList.toggle('hidden', next !== 'thinking');
+  moodManager?.render();
 }
 
 function stopAudio() {
@@ -417,6 +432,7 @@ function resetConversation(advancePhoto = false) {
   $('message-input').value = '';
   notice(null);
   setPhase('ready');
+  moodManager?.greeting();
 }
 
 async function populateVoiceSelect() {
@@ -702,7 +718,7 @@ window.addEventListener('storage', event => {
   if (event.key === CALM_TIME_KEY || event.key === null) refreshCalmMode();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshCalmMode(); });
-window.addEventListener('pageshow', () => { refreshCalmMode(); startCalmTimer(); });
+window.addEventListener('pageshow', () => { refreshCalmMode(); startCalmTimer(); moodManager.resume(); });
 window.addEventListener('pagehide', () => {
   clearInterval(calmTimer);
   calmTimer = null;
@@ -710,6 +726,7 @@ window.addEventListener('pagehide', () => {
   calmActive = isCalmTime(getCalmTime());
   resetConversation(false);
   renderCalmCard();
+  moodManager.pause();
 });
 
 applyLanguage(language, { persist: false });

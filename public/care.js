@@ -1,7 +1,9 @@
 // Only enums, counts, timestamps and sanitized recall indicators cross this boundary.
+import { MOOD_LABELS, MOOD_VALUES, moodDay } from './mood.js';
+
 export const CARE_COPY = {
   en: {
-    heading: 'How are you feeling today?', good: 'Good', okay: 'Okay', low: 'Low',
+    heading: 'How are you feeling today?', ...MOOD_LABELS.en,
     moodNote: 'Optional. Your choice is included in the family summary.',
     privacy: 'With permission, Thumbi saves local counts for up to 30 days and sends a family summary to Telegram. No recall answers, photos, stories or audio are sent in that summary.',
     telegramHeading: 'Family summary', schedule: 'Every day at 8:00 PM, India time. Keep this computer, Thumbi’s server and internet on. This is not emergency care.',
@@ -45,7 +47,7 @@ export const CARE_COPY = {
     memorySummary: value => value ? `Weekly memory indicator: ${value.color} · ${value.score}/100. Changes to discuss with a doctor, not a diagnosis.` : 'Weekly memory indicator: Not assessed.',
   },
   ml: {
-    heading: 'ഇന്ന് മനസ്സ് എങ്ങനെയുണ്ട്?', good: 'സന്തോഷം', okay: 'കുഴപ്പമില്ല', low: 'സങ്കടം',
+    heading: 'ഇന്ന് മനസ്സ് എങ്ങനെയുണ്ട്?', ...MOOD_LABELS.ml,
     moodNote: 'ഇഷ്ടമുണ്ടെങ്കിൽ മാത്രം പറയൂ. വീട്ടുകാർക്കുള്ള വിവരത്തിൽ ഇത് ഉൾപ്പെടും.',
     privacy: 'സമ്മതത്തോടെ, തുമ്പി മുപ്പത് ദിവസം വരെ ഈ കമ്പ്യൂട്ടറിൽ കണക്കുകൾ സൂക്ഷിച്ച് വീട്ടുകാർക്ക് ടെലഗ്രാമിൽ അയയ്ക്കും. ഓർമ്മ ചോദ്യങ്ങളുടെ ഉത്തരങ്ങളോ ചിത്രങ്ങളോ കഥകളോ ശബ്ദമോ അതിൽ അയയ്ക്കില്ല.',
     telegramHeading: 'വീട്ടുകാർക്കുള്ള വിവരം', schedule: 'ദിവസവും ഇന്ത്യൻ സമയം രാത്രി എട്ടിന്. ഈ കമ്പ്യൂട്ടറും തുമ്പിയുടെ സേവനവും ഇന്റർനെറ്റും പ്രവർത്തിക്കണം. ഇത് അടിയന്തര സഹായ സേവനമല്ല.',
@@ -161,6 +163,7 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   let testRequestId = '';
   try { testRequestId = globalThis.sessionStorage?.getItem('thumbi-test-summary-request') || ''; } catch {}
   let pending = [];
+  const moodDays = new Map();
   const copy = () => CARE_COPY[lang];
   const ongoing = fall => fall && ['waiting', 'sending', 'retrying'].includes(fall.status);
   const setText = (key, value) => { if ($(key) && $(key).textContent !== value) $(key).textContent = value; };
@@ -241,7 +244,7 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
     finally {
       refreshBusy = false;
       render();
-      onStatus(state, { error: message === 'unavailable' || !state?.storageReady });
+      onStatus(state, { error: message === 'unavailable' || !state?.storageReady, moodPending: pending.some(item => item.type === 'mood') });
     }
   }
 
@@ -253,7 +256,11 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
       message = 'syncing'; render();
       try {
         while (pending.length) {
-          await client.post('/api/care/events', pending[0]);
+          const next = pending[0];
+          if (next.type !== 'mood' || moodDays.get(next.id) === moodDay(new Date(clock()))) {
+            await client.post('/api/care/events', next);
+          }
+          moodDays.delete(next.id);
           pending.shift();
         }
         message = 'synced';
@@ -266,7 +273,9 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   function event(type, value) {
     // Never accept raw recall answers, chat history, or caller-controlled Telegram content.
     if (pending.length >= 100) { message = 'syncFailed'; render(); return; }
-    pending.push({ id: id(), type, language: lang, value });
+    const entry = { id: id(), type, language: lang, value };
+    if (type === 'mood') moodDays.set(entry.id, moodDay(new Date(clock())));
+    pending.push(entry);
     void flush();
   }
   function syncReminders() { event('reminders', { occurrences: reminderOccurrences(getReminders()) }); }
@@ -339,6 +348,7 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
     get active() { return Boolean(ongoing(state?.fall)); },
     setLanguage(next) { lang = next; render(); event('language', null); },
     syncReminders,
+    recordMood(value) { if (MOOD_VALUES.includes(value)) event('mood', value); },
     recordSpeech(seconds) { event('speech', { seconds: Number.isFinite(seconds) ? Math.max(0, Math.min(35, seconds)) : null }); },
     recordRecall(records) {
       event('recall', { records: records.map(({ question, correct, delaySeconds, repeated }) => ({
@@ -349,6 +359,7 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
     destroy() {
       dead = true; clearInterval(timer); doc.removeEventListener('visibilitychange', visible);
       globalThis.removeEventListener?.('pagehide', handlePageHide); pending = [];
+      moodDays.clear();
     },
   };
 }

@@ -100,6 +100,8 @@ test('POST care events require CSRF, strictly validate payloads, and deduplicate
     };
     assert.equal((await fetch(`${base}/api/care/events`, post(extraRecord, get.csrfToken))).status, 400);
     assert.equal((await fetch(`${base}/api/care/events`, post({ ...event, value: 'excellent' }, get.csrfToken))).status, 400);
+    assert.equal((await fetch(`${base}/api/care/events`, post({ ...event, id: randomUUID(), value: { mood: 'good', text: 'must never store' } }, get.csrfToken))).status, 400);
+    assert.equal((await fetch(`${base}/api/care/events`, post({ ...event, id: randomUUID(), text: 'warm reply' }, get.csrfToken))).status, 400);
   });
   await care.close();
 });

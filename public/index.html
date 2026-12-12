@@ -74,6 +74,26 @@
           <div id="thinking-dots" class="thinking-dots hidden" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
 
+        <div id="mood-check-in" class="mood-check-in hidden">
+          <p id="mood-check-heading" class="mood-check-heading"></p>
+          <p id="mood-check-note"></p>
+          <div id="mood-check-choices" class="mood-check-choices" role="group" aria-labelledby="mood-check-heading">
+            <button id="mood-check-good" class="mood-face-button" type="button">
+              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle cx="22" cy="26" r="2"/><circle cx="42" cy="26" r="2"/><path d="M19 37Q32 53 45 37"/></svg>
+              <span id="mood-label-good"></span>
+            </button>
+            <button id="mood-check-okay" class="mood-face-button" type="button">
+              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle cx="22" cy="26" r="2"/><circle cx="42" cy="26" r="2"/><path d="M22 41H42"/></svg>
+              <span id="mood-label-okay"></span>
+            </button>
+            <button id="mood-check-low" class="mood-face-button" type="button">
+              <svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle cx="22" cy="26" r="2"/><circle cx="42" cy="26" r="2"/><path d="M20 45Q32 32 44 45"/></svg>
+              <span id="mood-label-low"></span>
+            </button>
+          </div>
+          <p id="mood-check-status" role="status" aria-live="polite"></p>
+        </div>
+
         <div id="recall-inline" class="recall-inline hidden">
           <p id="recall-progress" class="recall-progress" role="status"></p>
           <p id="recall-privacy"></p>
