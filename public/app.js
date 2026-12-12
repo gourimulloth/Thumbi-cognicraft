@@ -13,6 +13,7 @@ import {
   localizePhoto,
   saveLanguage,
 } from './i18n.js';
+import { initReminders } from './reminders.js';
 
 const PAGE_COPY = {
   ml: {
@@ -145,6 +146,10 @@ let epoch = 0;
 
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
+const reminderManager = initReminders({
+  language,
+  getVoiceSettings: () => ({ voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
+});
 
 const voiceKey = lang => `thumbi-voice-uri-${lang}`;
 
@@ -301,6 +306,7 @@ function applyLanguage(next, { persist = true } = {}) {
   if (persist) saveLanguage(language);
   loadVoicePrefs();
   applyLanguageCopy(language, PAGE_COPY);
+  reminderManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   renderSessionPhoto();
   populateVoiceSelect();

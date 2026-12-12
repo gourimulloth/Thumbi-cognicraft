@@ -63,6 +63,42 @@
 
       <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
 
+      <section class="reminders-card" aria-labelledby="reminders-heading">
+        <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
+        <p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>
+        <form id="reminder-form" class="reminder-form">
+          <div class="reminder-fields">
+            <div class="field-group">
+              <label for="reminder-kind" data-reminder-copy="kindLabel">എന്ത് ഓർമ്മിപ്പിക്കണം?</label>
+              <select id="reminder-kind" required>
+                <option value="medicine" data-reminder-copy="medicine">മരുന്ന്</option>
+                <option value="meal" data-reminder-copy="meal">ഭക്ഷണം</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="reminder-time" data-reminder-copy="timeLabel">സമയം</label>
+              <input id="reminder-time" type="time" required>
+            </div>
+          </div>
+          <button class="action-button primary" type="submit" data-reminder-copy="add">ഓർമ്മിപ്പിക്കൽ ചേർക്കൂ</button>
+        </form>
+        <div class="reminder-list-block">
+          <h3 data-reminder-copy="savedHeading">എന്റെ ഓർമ്മിപ്പിക്കലുകൾ</h3>
+          <div id="reminder-list" class="reminder-list" aria-live="polite"></div>
+        </div>
+        <div class="reminder-log-block">
+          <h3 data-reminder-copy="logHeading">ഇന്നത്തെ രേഖ</h3>
+          <div id="reminder-log" class="reminder-log" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <dialog id="reminder-dialog" class="reminder-dialog" aria-labelledby="reminder-alert-title">
+        <h2 id="reminder-alert-title" class="reminder-alert-title"></h2>
+        <p id="reminder-alert-text" class="reminder-alert-text"></p>
+        <button id="reminder-taken" class="reminder-taken-button" type="button"></button>
+        <button id="reminder-not-yet" class="reminder-not-yet" type="button"></button>
+      </dialog>
+
       <section id="memory-card" class="memory-card hidden" aria-labelledby="memory-title">
         <div class="memory-header">
           <span id="memory-title" class="lbl-ml" data-i18n="todayPhoto">ഇന്നത്തെ കുടുംബ ചിത്രം</span>

@@ -32,6 +32,9 @@ test('home, family, about, assets and route manifest return their actual content
     assert.ok(!/Thuna|തുണ/.test(html));
     assert.match(html, /id="voice-select"/);
     assert.match(html, /id="pitch-range"/);
+    assert.match(html, /id="reminder-form"/);
+    assert.match(html, /id="reminder-taken"/);
+    assert.match(html, /id="reminder-not-yet"/);
 
     const family = await fetch(base + '/family');
     assert.equal(family.status, 200);
@@ -54,6 +57,7 @@ test('home, family, about, assets and route manifest return their actual content
       ['/date.js', 'text/javascript'],
       ['/i18n.js', 'text/javascript'],
       ['/speech.js', 'text/javascript'],
+      ['/reminders.js', 'text/javascript'],
       ['/icon.svg', 'image/svg+xml'],
       ['/thumbi-avatar.png', 'image/png'],
     ]) {

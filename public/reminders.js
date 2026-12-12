@@ -1,0 +1,305 @@
+import { chooseVoice, listVoices } from './speech.js';
+
+const REMINDERS_KEY = 'thumbi-reminders';
+const FIRED_KEY = 'thumbi-reminders-fired';
+const LOG_KEY = 'thumbi-reminders-taken';
+
+const COPY = {
+  ml: {
+    heading: 'മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ',
+    note: 'ഓർമ്മിപ്പിക്കലിനായി ഈ പേജ് തുറന്നും ശബ്ദം ഓണായും വേണം.',
+    kindLabel: 'എന്ത് ഓർമ്മിപ്പിക്കണം?',
+    medicine: 'മരുന്ന്',
+    meal: 'ഭക്ഷണം',
+    timeLabel: 'സമയം',
+    add: 'ഓർമ്മിപ്പിക്കൽ ചേർക്കൂ',
+    savedHeading: 'എന്റെ ഓർമ്മിപ്പിക്കലുകൾ',
+    logHeading: 'ഇന്നത്തെ രേഖ',
+    empty: 'ഇതുവരെ ഓർമ്മിപ്പിക്കലുകൾ ചേർത്തിട്ടില്ല.',
+    remove: 'നീക്കം ചെയ്യൂ',
+    noLog: 'ഇന്ന് ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.',
+    takenMedicine: 'ഞാൻ മരുന്ന് കഴിച്ചു',
+    takenMeal: 'ഞാൻ ഭക്ഷണം കഴിച്ചു',
+    notYet: 'ഇപ്പോൾ വേണ്ട',
+    alertTitle: 'ഓർമ്മിപ്പിക്കൽ',
+    alertMedicine: 'മരുന്ന് കഴിക്കേണ്ട സമയമായി. കഴിച്ചോ?',
+    alertMeal: 'ഭക്ഷണ സമയമായി. ഭക്ഷണം കഴിച്ചോ?',
+    spokenMedicine: 'മരുന്ന് കഴിക്കേണ്ട സമയമായി. കഴിച്ചോ?',
+    spokenMeal: 'ഭക്ഷണ സമയമായി. ഭക്ഷണം കഴിച്ചോ?',
+    logMedicine: 'മരുന്ന് കഴിച്ചു',
+    logMeal: 'ഭക്ഷണം കഴിച്ചു',
+  },
+  en: {
+    heading: 'Medicine and meal reminders',
+    note: 'Keep Thumbi open with sound on for reminders.',
+    kindLabel: 'What should Thumbi remind you about?',
+    medicine: 'Medicine',
+    meal: 'Meal',
+    timeLabel: 'Time',
+    add: 'Add reminder',
+    savedHeading: 'My reminders',
+    logHeading: "Today's record",
+    empty: 'No reminders added yet.',
+    remove: 'Remove',
+    noLog: 'Nothing recorded today.',
+    takenMedicine: 'I took it',
+    takenMeal: 'I ate',
+    notYet: 'Not yet',
+    alertTitle: 'Reminder',
+    alertMedicine: "It's time for your medicine. Have you taken it?",
+    alertMeal: "It's time for your meal. Have you eaten?",
+    spokenMedicine: "It's time for your medicine. Have you taken it?",
+    spokenMeal: "It's time for your meal. Have you eaten?",
+    logMedicine: 'Medicine taken',
+    logMeal: 'Meal eaten',
+  },
+};
+
+function localDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getOccurrenceKey(reminderId, date = new Date()) {
+  return `${localDateKey(date)}:${reminderId}`;
+}
+
+export function createTakenRecord(reminder, date = new Date()) {
+  if (!reminder || !['medicine', 'meal'].includes(reminder.kind) || !/^\d{2}:\d{2}$/.test(reminder.time || '')) return null;
+  return {
+    reminderId: reminder.id,
+    kind: reminder.kind,
+    time: reminder.time,
+    day: localDateKey(date),
+    takenAt: `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`,
+  };
+}
+
+export function isReminderDue(reminder, date = new Date(), fired = []) {
+  if (!reminder?.enabled || !/^([01]\d|2[0-3]):[0-5]\d$/.test(reminder.time || '')) return false;
+  const now = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return reminder.time === now && !fired.includes(getOccurrenceKey(reminder.id, date));
+}
+
+export function normalizeReminders(value) {
+  if (!Array.isArray(value)) return [];
+  return value.filter(item => item && typeof item.id === 'string'
+    && ['medicine', 'meal'].includes(item.kind)
+    && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)
+    && item.enabled !== false)
+    .map(item => ({ id: item.id, kind: item.kind, time: item.time, enabled: true }))
+    .sort((a, b) => a.time.localeCompare(b.time));
+}
+
+function readArray(key) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
+function saveArray(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+
+function makeId() {
+  return globalThis.crypto?.randomUUID?.() || `rem-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function formatTime(value, language) {
+  const [hours, minutes] = value.split(':').map(Number);
+  return new Intl.DateTimeFormat(language === 'ml' ? 'ml-IN' : 'en-IN', {
+    hour: 'numeric', minute: '2-digit', hour12: true,
+  }).format(new Date(2000, 0, 1, hours, minutes));
+}
+
+function text(tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = value;
+  return element;
+}
+
+export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voiceURI: '', pitch: 1.1, rate: 0.9 }) } = {}) {
+  const $ = id => document.getElementById(id);
+  const form = $('reminder-form');
+  if (!form) return { setLanguage() {}, check() {}, destroy() {} };
+
+  let currentLanguage = language === 'en' ? 'en' : 'ml';
+  let reminders = normalizeReminders(readArray(REMINDERS_KEY));
+  let log = readArray(LOG_KEY).filter(entry => entry && /^\d{4}-\d{2}-\d{2}$/.test(entry.day)
+    && ['medicine', 'meal'].includes(entry.kind) && /^\d{2}:\d{2}$/.test(entry.time || '')
+    && /^\d{2}:\d{2}$/.test(entry.takenAt || ''));
+  let activeReminder = null;
+  let audioToken = 0;
+  const dialog = $('reminder-dialog');
+  const timer = setInterval(check, 15000);
+
+  function copy() { return COPY[currentLanguage]; }
+
+  function updateCopy() {
+    document.querySelectorAll('[data-reminder-copy]').forEach(el => {
+      const key = el.dataset.reminderCopy;
+      if (key in copy()) el.textContent = copy()[key];
+    });
+    const options = $('reminder-kind')?.options || [];
+    for (const option of options) {
+      if (option.value in copy()) option.textContent = copy()[option.value];
+    }
+    render();
+  }
+
+  function render() {
+    const list = $('reminder-list');
+    const logBox = $('reminder-log');
+    if (!list || !logBox) return;
+    list.replaceChildren();
+    if (!reminders.length) list.append(text('p', 'reminder-empty', copy().empty));
+    for (const reminder of reminders) {
+      const row = document.createElement('article');
+      row.className = 'reminder-item';
+      const info = document.createElement('div');
+      info.className = 'reminder-item-info';
+      info.append(
+        text('strong', 'reminder-item-kind', copy()[reminder.kind]),
+        text('span', 'reminder-item-time', formatTime(reminder.time, currentLanguage)),
+      );
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'action-button danger reminder-remove';
+      remove.textContent = copy().remove;
+      remove.setAttribute('aria-label', `${copy().remove}: ${copy()[reminder.kind]}, ${formatTime(reminder.time, currentLanguage)}`);
+      remove.addEventListener('click', () => {
+        reminders = reminders.filter(entry => entry.id !== reminder.id);
+        saveArray(REMINDERS_KEY, reminders);
+        render();
+      });
+      row.append(info, remove);
+      list.append(row);
+    }
+
+    logBox.replaceChildren();
+    const today = localDateKey(new Date());
+    const todaysEntries = log.filter(entry => entry.day === today).sort((a, b) => a.takenAt.localeCompare(b.takenAt));
+    if (!todaysEntries.length) logBox.append(text('p', 'reminder-empty', copy().noLog));
+    for (const entry of todaysEntries) {
+      const line = text('p', 'reminder-log-entry', `${formatTime(entry.time, currentLanguage)} · ${copy()[entry.kind === 'medicine' ? 'logMedicine' : 'logMeal']}`);
+      logBox.append(line);
+    }
+  }
+
+  function reminderText(kind, prefix) {
+    return copy()[`${prefix}${kind === 'medicine' ? 'Medicine' : 'Meal'}`];
+  }
+
+  function showAlert(reminder) {
+    activeReminder = reminder;
+    $('reminder-alert-title').textContent = copy().alertTitle;
+    $('reminder-alert-text').textContent = reminderText(reminder.kind, 'alert');
+    $('reminder-taken').textContent = reminderText(reminder.kind, 'taken');
+    $('reminder-not-yet').textContent = copy().notYet;
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+    speakAlert(reminder.kind);
+  }
+
+  async function speakAlert(kind) {
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
+    const token = ++audioToken;
+    const lang = currentLanguage;
+    const settings = getVoiceSettings() || {};
+    const utterance = new SpeechSynthesisUtterance(reminderText(kind, 'spoken'));
+    utterance.lang = lang === 'ml' ? 'ml-IN' : 'en-IN';
+    utterance.rate = Number(settings.rate) || 0.9;
+    utterance.pitch = Number(settings.pitch) || 1.1;
+    try {
+      const voices = await listVoices();
+      if (token !== audioToken) return;
+      const voice = chooseVoice(voices, lang, settings.voiceURI || '');
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang || utterance.lang;
+      }
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+    } catch { /* The visual reminder remains available if speech is unavailable. */ }
+  }
+
+  function check(date = new Date()) {
+    if (activeReminder) return;
+    const fired = readArray(FIRED_KEY).filter(key => typeof key === 'string' && key.startsWith(`${localDateKey(date)}:`));
+    const due = reminders.find(reminder => isReminderDue(reminder, date, fired));
+    if (!due) return;
+    fired.push(getOccurrenceKey(due.id, date));
+    saveArray(FIRED_KEY, fired);
+    showAlert(due);
+  }
+
+  $('reminder-taken')?.addEventListener('click', () => {
+    if (!activeReminder) return;
+    log.push(createTakenRecord(activeReminder));
+    saveArray(LOG_KEY, log.slice(-300));
+    activeReminder = null;
+    audioToken += 1;
+    window.speechSynthesis?.cancel();
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+    render();
+    check();
+  });
+
+  function dismissWithoutRecord() {
+    if (!activeReminder) return;
+    activeReminder = null;
+    audioToken += 1;
+    window.speechSynthesis?.cancel();
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  $('reminder-not-yet')?.addEventListener('click', dismissWithoutRecord);
+  dialog?.addEventListener('cancel', () => {
+    activeReminder = null;
+    audioToken += 1;
+    window.speechSynthesis?.cancel();
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const kind = $('reminder-kind').value;
+    const time = $('reminder-time').value;
+    if (!['medicine', 'meal'].includes(kind) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return;
+    reminders = normalizeReminders([...reminders, { id: makeId(), kind, time, enabled: true }]);
+    saveArray(REMINDERS_KEY, reminders);
+    form.reset();
+    render();
+  });
+
+  function setLanguage(next) {
+    const changed = currentLanguage !== (next === 'en' ? 'en' : 'ml');
+    currentLanguage = next === 'en' ? 'en' : 'ml';
+    updateCopy();
+    if (activeReminder) {
+      $('reminder-alert-title').textContent = copy().alertTitle;
+      $('reminder-alert-text').textContent = reminderText(activeReminder.kind, 'alert');
+      $('reminder-taken').textContent = reminderText(activeReminder.kind, 'taken');
+      $('reminder-not-yet').textContent = copy().notYet;
+      if (changed) {
+        audioToken += 1;
+        window.speechSynthesis?.cancel();
+        speakAlert(activeReminder.kind);
+      }
+    }
+  }
+
+  function destroy() { clearInterval(timer); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  updateCopy();
+  check();
+  return { setLanguage, check, destroy };
+}
