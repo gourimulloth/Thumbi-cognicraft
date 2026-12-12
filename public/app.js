@@ -12,6 +12,7 @@ import {
   getSavedLanguage,
   localizePhoto,
   saveLanguage,
+  watchSavedLanguage,
 } from './i18n.js';
 import { initReminders } from './reminders.js';
 import { initRecallDemo } from './recall-talk.js';
@@ -164,6 +165,7 @@ let speechController = null;
 let epoch = 0;
 let speechRetry = null;
 
+let voiceSelectRequest = 0;
 let calmPreview = consumeCalmPreview();
 let calmActive = calmPreview || isCalmTime(getCalmTime());
 let calmCardStatus = '';
@@ -500,8 +502,9 @@ function resetConversation(advancePhoto = false) {
 async function populateVoiceSelect() {
   const select = $('voice-select');
   const requestedLanguage = language;
+  const request = ++voiceSelectRequest;
   const voices = await listVoices();
-  if (requestedLanguage !== language) return;
+  if (request !== voiceSelectRequest || requestedLanguage !== language) return;
   const matching = voices.filter(v => (v.lang || '').toLowerCase().startsWith(language));
   const pool = matching;
   select.innerHTML = '';
@@ -523,7 +526,11 @@ async function populateVoiceSelect() {
 }
 
 function applyLanguage(next, { persist = true } = {}) {
-  language = next === 'en' ? 'en' : 'ml';
+  const selected = next === 'en' ? 'en' : 'ml';
+  if (persist && selected === language) return;
+  // Invalidate old callbacks before any manager renders or starts new audio.
+  cancelActivity();
+  language = selected;
   if (persist) saveLanguage(language);
   loadVoicePrefs();
   applyLanguageCopy(language, PAGE_COPY);
@@ -807,6 +814,7 @@ watchThumbiPause(next => {
 window.addEventListener('storage', event => {
   if (event.key === VOLUME_KEY || event.key?.startsWith('thumbi-voice-') || event.key === null) { loadVoicePrefs(); populateVoiceSelect(); }
 });
+watchSavedLanguage(() => language, next => applyLanguage(next, { persist: false }));
 applyLanguage(language, { persist: false });
 importantManager.resume();
 startCalmTimer();

@@ -216,6 +216,22 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(requests.length, requestsBeforeDemo, 'demo handoff sends no request');
     assert.equal(elements['fall-dialog'].open, false);
     assert.ok(!JSON.stringify(requests).includes('Arun'));
+    stored.set('thumbi-lang', 'en');
+    const languageEvent = new Event('storage'); languageEvent.key = 'thumbi-lang';
+    win.dispatchEvent(languageEvent); await settle();
+    assert.equal(doc.documentElement.lang, 'en');
+    assert.equal(elements['routine-heading'].textContent, 'Daily routine');
+    assert.equal(elements['family-main'].classes.has('hidden'), false, 'language sync does not unlock or lock the active caregiver');
+    win.dispatchEvent(new Event('pagehide'));
+    stored.set('thumbi-lang', 'ml');
+    const restored = new Event('pageshow'); restored.persisted = true;
+    win.dispatchEvent(restored); await settle();
+    assert.equal(doc.documentElement.lang, 'ml');
+    assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
+    assert.equal(elements['family-main'].classes.has('hidden'), true, 'restored caregiver still needs a PIN');
+    assert.equal(elements['caregiver-dialog'].open, true);
+    assert.equal(elements['fall-dialog'].open, false);
+    assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0);
   } finally {
     win.dispatchEvent(new Event('pagehide'));
     for (const [key, value] of Object.entries(originals)) {

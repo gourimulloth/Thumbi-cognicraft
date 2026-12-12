@@ -3,6 +3,7 @@ import {
   getSavedLanguage,
   localizePhoto,
   saveLanguage,
+  watchSavedLanguage,
 } from './i18n.js';
 import { renderRecallDashboard } from './recall-family.js';
 import { createCareClient, initCare } from './care.js';
@@ -83,7 +84,9 @@ let familyReady = false, familyLanguage = null, familyStop = () => {};
 let settingsManager = null;
 let caregiverGate = null;
 function chooseLanguage(next, persist = true) {
-  language = next === 'en' ? 'en' : 'ml'; if (persist) saveLanguage(language);
+  const selected = next === 'en' ? 'en' : 'ml';
+  if (persist && selected === language) return;
+  language = selected; if (persist) saveLanguage(language);
   if (familyLanguage) familyLanguage(language, { persist });
   else { applyLanguageCopy(language, PAGE_COPY); document.title = PAGE_COPY[language].title; }
   caregiverGate?.render(); settingsManager?.setLanguage();
@@ -94,6 +97,7 @@ caregiverGate = initCaregiverGate({ mode: 'family', getLanguage: () => language,
   onUnlock: () => queueMicrotask(() => { if (!familyReady) { familyReady = true; startFamily(); } }),
   onLock: () => { familyStop(); settingsManager?.clear(); },
 });
+watchSavedLanguage(() => language, next => chooseLanguage(next, false));
 chooseLanguage(language, false);
 function startFamily() {
 let preparedImageData = '';
@@ -271,7 +275,7 @@ function applyLanguage(next, { persist = true } = {}) {
   importantManager.setLanguage(language);
   musicManager.setLanguage(language);
   whosWhoManager.setLanguage(language);
-  if (persist) careManager.setLanguage(language);
+  careManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   showNotice('');
   renderPhotos(cachedPhotos);

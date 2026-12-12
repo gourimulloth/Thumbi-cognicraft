@@ -2,6 +2,7 @@ import {
   applyLanguageCopy,
   getSavedLanguage,
   saveLanguage,
+  watchSavedLanguage,
 } from './i18n.js';
 
 const PAGE_COPY = {
@@ -17,8 +18,9 @@ const PAGE_COPY = {
   },
 };
 
+let language = getSavedLanguage();
 function applyLanguage(next, { persist = true } = {}) {
-  const language = next === 'en' ? 'en' : 'ml';
+  language = next === 'en' ? 'en' : 'ml';
   if (persist) saveLanguage(language);
   applyLanguageCopy(language, PAGE_COPY);
   document.title = PAGE_COPY[language].title;
@@ -29,4 +31,5 @@ function applyLanguage(next, { persist = true } = {}) {
 document.getElementById('lang-ml')?.addEventListener('click', () => applyLanguage('ml'));
 document.getElementById('lang-en')?.addEventListener('click', () => applyLanguage('en'));
 
-applyLanguage(getSavedLanguage(), { persist: false });
+watchSavedLanguage(() => language, next => applyLanguage(next, { persist: false }));
+applyLanguage(language, { persist: false });

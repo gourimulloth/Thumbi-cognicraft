@@ -75,3 +75,21 @@ export function applyLanguageCopy(language, extraCopy = {}) {
   renderTodayDate(language);
   startDateClock();
 }
+
+// A page can outlive a language choice made in another tab or screen (bfcache).
+// Reconcile only actual changes; focus/restore must not restart the same chat.
+export function watchSavedLanguage(getLanguage, onChange) {
+  const sync = () => {
+    if (document.hidden) return;
+    const saved = getSavedLanguage();
+    if (saved !== getLanguage()) onChange(saved);
+  };
+  const storageChanged = event => {
+    if (event.key === STORAGE_KEY || event.key === LEGACY_STORAGE_KEY || event.key === null) sync();
+  };
+  // Run before existing resume handlers so they also see the selected language.
+  window.addEventListener('storage', storageChanged, true);
+  window.addEventListener('pageshow', sync, true);
+  window.addEventListener('focus', sync, true);
+  document.addEventListener('visibilitychange', sync, true);
+}
