@@ -10,7 +10,7 @@ Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adu
 - Add 8–10 subtle CSS leaves at the screen edges, drifting down and swaying over 15–25 seconds. Keep them behind the interface and turn off their animation when `prefers-reduced-motion` is enabled. Do not add video or heavy dependencies.
 - Show today's local date and weekday in large text at the top; update if the page remains open after midnight.
 - Stack തുമ്പി above Thumbi in the logo, with the small elephant mark. Use `public/thumbi-avatar.png` as a static mascot. Only simple CSS listening glow, thinking breath, and speaking bounce; respect reduced motion.
-- Taglines: Malayalam “ഞാൻ ഓർക്കും, എന്നും കൂടെ”; English “Elephants never forget. Always by your side.”
+- Taglines: Malayalam “തുമ്പി ഒന്നും മറക്കില്ല. എന്നും കൂടെ.”; English “Thumbi never forgets. Always by your side.”
 - Prominent `[മലയാളം | English]` toggle on every page. Show only the selected language except the logo and the language choices themselves. Switch immediately and persist after refresh, preserving the earlier saved language when upgrading.
 
 ## Voice and conversation

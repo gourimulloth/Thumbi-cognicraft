@@ -19,7 +19,7 @@ import { initCare } from './care.js';
 
 const PAGE_COPY = {
   ml: {
-    title: 'തുമ്പി / Thumbi — ഞാൻ ഓർക്കും, എന്നും കൂടെ',
+    title: 'തുമ്പി / Thumbi — തുമ്പി ഒന്നും മറക്കില്ല. എന്നും കൂടെ.',
     todayPhoto: 'ഇന്നത്തെ കുടുംബ ചിത്രം',
     talkAboutPhoto: 'ഈ ചിത്രത്തെക്കുറിച്ച് സംസാരിക്കാം',
     you: 'നിങ്ങൾ',
@@ -44,7 +44,7 @@ const PAGE_COPY = {
     send: 'അയയ്ക്കൂ',
     helpText: 'മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.',
     greeting: 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?',
-    sampleVoice: 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഞാൻ ഓർക്കും, എന്നും കൂടെയുണ്ട്.',
+    sampleVoice: 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. തുമ്പി ഒന്നും മറക്കില്ല. എന്നും കൂടെ.',
     photoAskPrompt: 'ഈ കുടുംബ ചിത്രത്തെക്കുറിച്ച് എന്നോട് സ്നേഹത്തോടെ ഒരു ചോദ്യം ചോദിക്കൂ.',
     states: {
       ready: { status: 'സംസാരിക്കാൻ തയ്യാറാണ്', mic: 'സംസാരിക്കാൻ തൊടൂ' },
@@ -79,7 +79,7 @@ const PAGE_COPY = {
     },
   },
   en: {
-    title: 'തുമ്പി / Thumbi — Elephants never forget. Always by your side.',
+    title: 'തുമ്പി / Thumbi — Thumbi never forgets. Always by your side.',
     todayPhoto: 'Today’s family photo',
     talkAboutPhoto: 'Talk about this photo',
     you: 'You',
@@ -104,7 +104,7 @@ const PAGE_COPY = {
     send: 'Send',
     helpText: 'Tap the large microphone button and speak naturally. Tap again when done. Family members can add photos on the Family page above.',
     greeting: 'Hello, I am Thumbi. How are you feeling today?',
-    sampleVoice: 'Hello, I am Thumbi. Elephants never forget, and I am always by your side.',
+    sampleVoice: 'Hello, I am Thumbi. Thumbi never forgets. Always by your side.',
     photoAskPrompt: 'Please ask me gently about this family photo.',
     states: {
       ready: { status: 'Ready to talk', mic: 'Tap to talk' },
