@@ -1,5 +1,6 @@
 import {
   applyLanguageCopy,
+  finishLanguageBoot,
   getSavedLanguage,
   saveLanguage,
   watchSavedLanguage,
@@ -33,3 +34,4 @@ document.getElementById('lang-en')?.addEventListener('click', () => applyLanguag
 
 watchSavedLanguage(() => language, next => applyLanguage(next, { persist: false }));
 applyLanguage(language, { persist: false });
+finishLanguageBoot();

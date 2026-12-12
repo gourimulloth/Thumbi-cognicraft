@@ -1,5 +1,6 @@
 import {
   applyLanguageCopy,
+  finishLanguageBoot,
   getSavedLanguage,
   localizePhoto,
   saveLanguage,
@@ -103,6 +104,7 @@ caregiverGate = initCaregiverGate({ mode: 'family', getLanguage: () => language,
 hubManager = initCaregiverHub({ getLanguage: () => language, getGate: () => caregiverGate });
 watchSavedLanguage(() => language, next => chooseLanguage(next, false));
 chooseLanguage(language, false);
+finishLanguageBoot();
 function startFamily() {
 let preparedImageData = '';
 let cachedPhotos = [];

@@ -31,15 +31,19 @@ export const SHARED_COPY = {
 };
 
 export function getSavedLanguage() {
+  const shared = typeof window === 'undefined' ? null : window.thumbiLanguage?.get?.();
+  if (shared === 'ml' || shared === 'en') return shared;
   try {
     const value = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (value === 'ml' || value === 'en') return value;
   } catch {}
-  return 'ml';
+  const preferred = typeof navigator !== 'undefined' ? navigator.language : '';
+  return /^ml(?:-|$)/i.test(preferred || '') ? 'ml' : 'en';
 }
 
 export function saveLanguage(language) {
   const next = language === 'en' ? 'en' : 'ml';
+  if (typeof window !== 'undefined' && window.thumbiLanguage?.set) return window.thumbiLanguage.set(next);
   try {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {}
@@ -58,7 +62,9 @@ export function localizePhoto(photo, language) {
 }
 
 export function applyLanguageCopy(language, extraCopy = {}) {
+  if (typeof window !== 'undefined') window.thumbiLanguage?.apply?.(language);
   document.documentElement.lang = language;
+  if (document.documentElement.dataset) document.documentElement.dataset.language = language;
   const merged = { ...SHARED_COPY[language], ...(extraCopy[language] || {}) };
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.dataset.i18n;
@@ -74,6 +80,11 @@ export function applyLanguageCopy(language, extraCopy = {}) {
   if (enBtn) enBtn.setAttribute('aria-pressed', String(language === 'en'));
   renderTodayDate(language);
   startDateClock();
+}
+
+export function finishLanguageBoot() {
+  if (typeof window !== 'undefined' && window.thumbiLanguage?.reveal) window.thumbiLanguage.reveal();
+  else document.documentElement.classList?.remove('language-pending');
 }
 
 // A page can outlive a language choice made in another tab or screen (bfcache).

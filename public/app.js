@@ -9,6 +9,7 @@ import {
 } from './speech.js';
 import {
   applyLanguageCopy,
+  finishLanguageBoot,
   getSavedLanguage,
   localizePhoto,
   saveLanguage,
@@ -816,6 +817,7 @@ window.addEventListener('storage', event => {
 });
 watchSavedLanguage(() => language, next => applyLanguage(next, { persist: false }));
 applyLanguage(language, { persist: false });
+finishLanguageBoot();
 importantManager.resume();
 startCalmTimer();
 
