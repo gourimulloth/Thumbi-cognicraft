@@ -63,7 +63,7 @@ export function isCalmTime(time, date = new Date()) {
 }
 
 export function calmVoiceSettings(active, settings) {
-  return active ? { ...settings, rate: CALM_RATE, volume: CALM_VOLUME } : settings;
+  return active ? { ...settings, rate: CALM_RATE, volume: Math.min(settings.volume ?? 1, CALM_VOLUME) } : settings;
 }
 
 export function requestCalmPreview(storage = globalThis.sessionStorage, now = Date.now()) {

@@ -41,17 +41,78 @@
       <div class="topbar-row">
         <nav class="nav-bar" aria-label="Primary">
           <a class="nav-link" href="/" data-i18n="navTalk">സംസാരിക്കാം</a>
-          <a class="nav-link" href="/family" aria-current="page" data-i18n="navFamily">കുടുംബം</a>
+          <a class="nav-link" href="/family" aria-current="page" data-i18n="navCaregiver">പരിപാലകർ</a>
           <a class="nav-link" href="/about" data-i18n="navAbout">തുമ്പിയെക്കുറിച്ച്</a>
         </nav>
       </div>
     </header>
 
-    <main id="family-main" class="page-section">
+
+      <dialog id="caregiver-dialog" class="caregiver-dialog" aria-labelledby="caregiver-pin-heading" aria-describedby="caregiver-demo-note caregiver-security-note">
+        <h2 id="caregiver-pin-heading"></h2>
+        <p id="caregiver-demo-note"></p>
+        <p id="caregiver-security-note"></p>
+        <form id="caregiver-pin-form" class="caregiver-form">
+          <div class="field-group"><label id="caregiver-pin-label" for="caregiver-pin"></label>
+            <input id="caregiver-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" minlength="4" autocomplete="off" required>
+          </div>
+          <p id="caregiver-pin-status" role="status" aria-live="polite"></p>
+          <p id="caregiver-storage-note" role="status"></p>
+          <div class="button-row"><button id="caregiver-unlock" class="action-button primary" type="submit"></button><button id="caregiver-cancel" class="action-button" type="button"></button></div>
+        </form>
+      </dialog>
+
+    <main id="family-main" class="page-section hidden">
+      <section class="section-card caregiver-hub" aria-labelledby="caregiver-hub-heading">
+        <h1 id="caregiver-hub-heading" class="section-title"></h1>
+        <p id="caregiver-inactivity"></p>
+        <button id="caregiver-lock-now" class="action-button" type="button"></button>
+        <p id="caregiver-sample-note" class="recall-disclaimer"></p>
+        <nav class="caregiver-sections" aria-labelledby="caregiver-hub-heading">
+          <a href="#care-profile-heading" data-caregiver-link="profile"></a><a href="#routine-heading" data-caregiver-link="routine"></a>
+          <a href="#important-heading" data-caregiver-link="important"></a><a href="#music-heading" data-caregiver-link="music"></a>
+          <a href="#whos-who-heading" data-caregiver-link="who"></a><a href="#my-day-heading" data-caregiver-link="notes"></a>
+          <a href="#calm-start-label" data-caregiver-link="calm"></a><a href="#caregiver-voice-heading" data-caregiver-link="voice"></a>
+          <a href="#telegram-heading" data-caregiver-link="telegram"></a><a href="#emergency-heading" data-caregiver-link="contacts"></a>
+          <a href="#demo-tools-heading" data-caregiver-link="demo"></a>
+        </nav>
+      </section>
+      <section class="section-card" aria-labelledby="care-profile-heading"><h2 id="care-profile-heading" class="section-title"></h2><span class="sample-pill" data-caregiver-sample></span><p id="care-profile-example"></p></section>
+      <section class="section-card" aria-labelledby="my-day-heading"><h2 id="my-day-heading" class="section-title"></h2><span class="sample-pill" data-caregiver-sample></span><p id="my-day-example"></p></section>
+      <section class="section-card" aria-labelledby="emergency-heading"><h2 id="emergency-heading" class="section-title"></h2><span class="sample-pill" data-caregiver-sample></span><p id="emergency-example"></p></section>
+      <section class="section-card" aria-labelledby="caregiver-settings-heading">
+        <h2 id="caregiver-settings-heading" class="section-title"></h2>
+        <label class="pause-switch" for="pause-thumbi"><input id="pause-thumbi" type="checkbox" role="switch" aria-describedby="pause-thumbi-note"><span id="pause-thumbi-label"></span></label>
+        <p id="pause-thumbi-note"></p><p id="pause-thumbi-status" role="status" aria-live="polite"></p>
+        <h3 id="caregiver-voice-heading"></h3><p id="caregiver-voice-note"></p>
+        <div class="field-group"><label id="caregiver-voice-label" for="caregiver-voice"></label><select id="caregiver-voice"></select></div>
+        <div class="field-group"><label id="caregiver-pitch-label" for="caregiver-pitch"></label><div class="pitch-row"><input id="caregiver-pitch" type="range" min="0.5" max="2" step="0.1" value="1"><output id="caregiver-pitch-value" for="caregiver-pitch"></output></div></div>
+        <div class="field-group"><label id="caregiver-volume-label" for="caregiver-volume"></label><div class="pitch-row"><input id="caregiver-volume" type="range" min="0" max="1" step="0.05" value="1"><output id="caregiver-volume-value" for="caregiver-volume"></output></div></div>
+        <p id="caregiver-voice-status" role="status"></p>
+        <h3 id="caregiver-pin-settings-heading"></h3>
+        <form id="caregiver-change-pin-form" class="caregiver-form">
+          <div class="field-group"><label id="current-pin-label" for="current-pin"></label><input id="current-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <div class="field-group"><label id="new-pin-label" for="new-pin"></label><input id="new-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <div class="field-group"><label id="repeat-pin-label" for="repeat-pin"></label><input id="repeat-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <button id="change-pin" class="action-button primary" type="submit"></button><p id="caregiver-pin-change-status" role="status"></p>
+        </form>
+        <button id="caregiver-reset" class="action-button danger" type="button"></button><p id="caregiver-reset-status" role="status" aria-live="polite"></p>
+      </section>
+      <dialog id="caregiver-reset-dialog" class="caregiver-dialog" aria-labelledby="caregiver-reset-heading" aria-describedby="caregiver-reset-scope">
+        <h2 id="caregiver-reset-heading"></h2><p id="caregiver-reset-scope"></p>
+        <form id="caregiver-reset-form" class="caregiver-form">
+          <div class="field-group"><label id="caregiver-reset-pin-label" for="caregiver-reset-pin"></label><input id="caregiver-reset-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></div>
+          <label class="pause-switch"><input id="caregiver-reset-confirm" type="checkbox"><span id="caregiver-reset-confirm-label"></span></label>
+          <div class="button-row"><button id="caregiver-reset-submit" class="action-button danger" type="submit"></button><button id="caregiver-reset-cancel" class="action-button" type="button"></button></div>
+        </form>
+        <p id="caregiver-reset-dialog-status" role="status" aria-live="polite"></p>
+      </dialog>
+
       <section class="section-card care-card" aria-labelledby="telegram-heading">
         <h2 id="telegram-heading" class="section-title" data-care-copy="telegramHeading"></h2>
         <p data-care-copy="schedule"></p>
         <p id="care-status" role="status" aria-live="polite"></p>
+        <p id="telegram-secret-note"></p>
         <p id="summary-status"></p>
         <p id="reminder-sync-status"></p>
         <div class="summary-indicators" aria-live="polite">

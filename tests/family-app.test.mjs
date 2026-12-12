@@ -81,6 +81,12 @@ test('actual Family controller shares summary/chart state, configures reminders 
   };
   try {
     await import('../public/family.js'); await settle();
+    assert.equal(elements['family-main'].classes.has('hidden'), true);
+    assert.equal(elements['caregiver-dialog'].open, true);
+    assert.equal(requests.length, 0, 'locked Family initializes no photo or care requests');
+    elements['caregiver-pin'].value = '1234'; elements['caregiver-pin-form'].submit(); await settle();
+    assert.equal(elements['family-main'].classes.has('hidden'), false);
+    assert.equal(elements['caregiver-dialog'].open, false);
     assert.match(elements['family-medicine-status'].textContent, /1 confirmed; 1 overdue/);
     assert.match(elements['family-speech-status'].textContent, /1.5 minutes/);
     assert.match(elements['family-memory-status'].textContent, /Not assessed/);

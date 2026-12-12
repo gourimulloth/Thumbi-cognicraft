@@ -1,8 +1,10 @@
 import { DEFAULT_PITCH, DEFAULT_RATE, speak } from './speech.js';
+import { isThumbiPaused, watchThumbiPause } from './quiet-mode.js';
 
 const REMINDERS_KEY = 'thumbi-reminders';
 const FIRED_KEY = 'thumbi-reminders-fired';
 const LOG_KEY = 'thumbi-reminders-taken';
+const PENDING_KEY = 'thumbi-reminders-pending';
 
 const COPY = {
   ml: {
@@ -137,7 +139,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     && ['medicine', 'meal'].includes(entry.kind) && /^\d{2}:\d{2}$/.test(entry.time || '')
     && /^\d{2}:\d{2}$/.test(entry.takenAt || ''));
   let activeReminder = null;
-  const pending = [];
+  const pending = normalizeReminders(readArray(PENDING_KEY).filter(item => item.day === localDateKey(new Date())));
   const seen = new Set(readArray(FIRED_KEY));
   let audioToken = 0;
   let audioController = null;
@@ -185,6 +187,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
           if (pending[index].id === reminder.id) pending.splice(index, 1);
         }
         saveArray(REMINDERS_KEY, reminders);
+        savePending();
         render();
         onChange();
       });
@@ -222,6 +225,7 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
   }
 
   async function speakAlert(kind) {
+    if (isThumbiPaused()) return;
     audioController?.abort();
     audioController = new AbortController();
     const token = ++audioToken;
@@ -244,7 +248,13 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
     } catch { showError('speech-error'); }
   }
 
+  function savePending(day = localDateKey(new Date())) { saveArray(PENDING_KEY, pending.map(item => ({ ...item, day }))); }
   function check(date = new Date()) {
+    if (isThumbiPaused() && activeReminder) {
+      pending.unshift(activeReminder); activeReminder = null;
+      audioToken++; audioController?.abort(); window.speechSynthesis?.cancel();
+      if (dialog.open) dialog.close();
+    }
     const day = localDateKey(date);
     if (displayedDay !== day) {
       displayedDay = day;
@@ -261,7 +271,8 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
       pending.push(reminder);
     }
     saveArray(FIRED_KEY, fired);
-    if (!activeReminder && pending.length && canAlert()) showAlert(pending.shift());
+    if (!isThumbiPaused() && !activeReminder && pending.length && canAlert()) showAlert(pending.shift());
+    savePending(day);
   }
 
   $('reminder-taken')?.addEventListener('click', () => {
@@ -341,7 +352,9 @@ export function initReminders({ language = 'ml', getVoiceSettings = () => ({ voi
   const storageChanged = event => {
     if ([REMINDERS_KEY, LOG_KEY, FIRED_KEY].includes(event.key)) reloadSchedules();
   };
+  const unwatchPause = watchThumbiPause(() => check());
   function destroy() {
+    unwatchPause();
     clearInterval(timer); audioToken += 1; audioController?.abort();
     document.removeEventListener('visibilitychange', visible);
     window.removeEventListener?.('storage', storageChanged);

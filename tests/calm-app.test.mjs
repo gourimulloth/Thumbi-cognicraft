@@ -180,6 +180,33 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     assert.equal(spoken.at(-1).rate, 0.7);
     assert.equal(spoken.at(-1).volume, 0.65);
     elements['reminder-not-yet'].click();
+
+    // Quiet hours suppress prompts, not an explicitly requested conversation.
+    holdChat = false;
+    now = new NativeDate(2026, 11, 14, 10, 0).getTime(); storageEvent();
+    stored.set('thumbi-paused', 'true');
+    const pauseEvent = new Event('storage'); pauseEvent.key = 'thumbi-paused'; win.dispatchEvent(pauseEvent);
+    assert.equal(elements['thumbi-resting'].textContent, 'Thumbi is resting');
+    assert.equal(elements['thumbi-resting'].classes.has('hidden'), false);
+    assert.equal(elements['whos-who-card'].classes.has('hidden'), true);
+    assert.equal(elements['mood-check-in'].classes.has('hidden'), true);
+    const quietSpeech = spoken.length;
+    elements['recall-demo'].click(); elements['important-start'].click(); elements['whos-who-show'].click(); await settle();
+    assert.equal(spoken.length, quietSpeech, 'no prompt speech while paused');
+    await type('Explicit sample conversation');
+    assert.equal(spoken.length, quietSpeech + 1, 'explicit conversation remains available');
+    assert.equal(elements['recall-inline'].classes.has('hidden'), true);
+    elements['lang-ml'].click(); await settle();
+    assert.equal(elements['thumbi-resting'].textContent, 'തുമ്പി വിശ്രമിക്കുകയാണ്');
+    elements['lang-en'].click(); await settle();
+    stored.set('thumbi-paused', 'false'); win.dispatchEvent(pauseEvent);
+    assert.equal(elements['thumbi-resting'].classes.has('hidden'), true);
+    assert.equal(elements['whos-who-card'].classes.has('hidden'), false);
+    await type('Start sample recall');
+    assert.equal(elements['recall-inline'].classes.has('hidden'), false);
+    stored.set('thumbi-paused', 'true'); win.dispatchEvent(pauseEvent);
+    assert.equal(elements['recall-inline'].classes.has('hidden'), true, 'pause discards an unfinished recall');
+    assert.equal(elements['important-inline'].classes.has('hidden'), true);
   } finally {
     win.dispatchEvent(new Event('pagehide'));
     for (const [key, value] of Object.entries(originals)) { if (value === undefined) delete globalThis[key]; else globalThis[key] = value; }

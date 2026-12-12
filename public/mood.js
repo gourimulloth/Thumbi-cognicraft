@@ -33,7 +33,7 @@ export function moodDay(date = new Date()) {
 }
 
 export function initMoodCheckIn({ getLanguage = () => 'ml', canChoose = () => true,
-  respond = () => {}, reportMood = () => {}, document: doc = document,
+  respond = () => {}, reportMood = () => {}, isQuiet = () => false, document: doc = document,
   storage = globalThis.localStorage, clock = () => new Date() } = {}) {
   const $ = key => doc.getElementById(key);
   let day = moodDay(clock());
@@ -68,7 +68,7 @@ export function initMoodCheckIn({ getLanguage = () => 'ml', canChoose = () => tr
     refreshDay();
     const lang = getLanguage() === 'en' ? 'en' : 'ml';
     const copy = MOOD_COPY[lang];
-    const visible = !paused && greetedDay === day && (!mood || !synced);
+    const visible = !paused && !isQuiet() && greetedDay === day && (!mood || !synced);
     $('mood-check-in').classList.toggle('hidden', !visible);
     $('mood-check-heading').textContent = copy.heading;
     $('mood-check-note').textContent = copy.note;
@@ -88,7 +88,7 @@ export function initMoodCheckIn({ getLanguage = () => 'ml', canChoose = () => tr
   }
   function choose(value) {
     refreshDay();
-    if (paused || greetedDay !== day || mood || !MOOD_VALUES.includes(value) || !canChoose()) return;
+    if (paused || isQuiet() || greetedDay !== day || mood || !MOOD_VALUES.includes(value) || !canChoose()) return;
     mood = value; save(); report(); render();
     respond(MOOD_COPY[getLanguage() === 'en' ? 'en' : 'ml'].replies[value]);
   }

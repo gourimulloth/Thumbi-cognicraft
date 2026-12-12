@@ -14,10 +14,13 @@ import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, getCalmTime, isCalmTime, r
 import { initFamilyImportantThings } from './important-things.js';
 import { initFamilyMusic } from './music.js';
 import { initFamilyWhosWho } from './whos-who.js';
+import { initCaregiverGate } from './caregiver.js';
+import { initCaregiverSettings } from './caregiver-settings.js';
+import { getVoiceVolume } from './quiet-mode.js';
 
 const PAGE_COPY = {
   ml: {
-    title: 'കുടുംബം — തുമ്പി / Thumbi',
+    title: 'പരിപാലകർ — തുമ്പി / Thumbi',
     uploadHeading: 'കുടുംബ ചിത്രം ചേർക്കൂ',
     uploadIntro: 'ഒരു സെഷനിൽ ഒരു ചിത്രം തുമ്പി കാണിക്കും. നിങ്ങൾ നൽകുന്ന ഓർമ്മ അടിസ്ഥാനമാക്കി തുമ്പി സ്നേഹത്തോടെ സംസാരിക്കും.',
     choosePhoto: 'ചിത്രം തിരഞ്ഞെടുക്കൂ',
@@ -45,7 +48,7 @@ const PAGE_COPY = {
     localPrivacy: 'ഇത് ഒരു വീട്ടിനുള്ള പ്രാദേശിക മാതൃക മാത്രം; കുടുംബ ഉപകരണങ്ങൾക്കിടയിൽ സ്വയമേവ വിവരങ്ങൾ പങ്കിടില്ല. പൂർത്തിയായ ചോദ്യങ്ങളുടെ ഒത്തുവരവ്, സമയം, ആവർത്തനം എന്നിവയുടെ കണക്കുകൾ മാത്രം മുപ്പത് ദിവസം വരെ സൂക്ഷിക്കും. പൂർത്തിയാകാത്ത ചോദ്യങ്ങളുടെ ഉത്തരങ്ങൾ മായും. സൂചകങ്ങൾ ഉറപ്പാക്കിയ പരിശോധനയല്ല; ഡോക്ടറുമായി ചർച്ച ചെയ്യേണ്ട മാറ്റങ്ങൾ, രോഗനിർണയമല്ല.',
   },
   en: {
-    title: 'Family — തുമ്പി / Thumbi',
+    title: 'Caregiver — തുമ്പി / Thumbi',
     uploadHeading: 'Add a family photo',
     uploadIntro: 'Thumbi shows one photo per session on the main screen and uses your short story gently as background.',
     choosePhoto: 'Choose photo',
@@ -76,6 +79,23 @@ const PAGE_COPY = {
 
 const $ = id => document.getElementById(id);
 let language = getSavedLanguage();
+let familyReady = false, familyLanguage = null, familyStop = () => {};
+let settingsManager = null;
+let caregiverGate = null;
+function chooseLanguage(next, persist = true) {
+  language = next === 'en' ? 'en' : 'ml'; if (persist) saveLanguage(language);
+  if (familyLanguage) familyLanguage(language, { persist });
+  else { applyLanguageCopy(language, PAGE_COPY); document.title = PAGE_COPY[language].title; }
+  caregiverGate?.render(); settingsManager?.setLanguage();
+}
+$('lang-ml').addEventListener('click', () => chooseLanguage('ml'));
+$('lang-en').addEventListener('click', () => chooseLanguage('en'));
+caregiverGate = initCaregiverGate({ mode: 'family', getLanguage: () => language,
+  onUnlock: () => queueMicrotask(() => { if (!familyReady) { familyReady = true; startFamily(); } }),
+  onLock: () => { familyStop(); settingsManager?.clear(); },
+});
+chooseLanguage(language, false);
+function startFamily() {
 let preparedImageData = '';
 let cachedPhotos = [];
 let cachedCare = null;
@@ -94,13 +114,13 @@ function voiceSettings() {
   try {
     const saved = localStorage.getItem('thumbi-voice-pitch');
     return calmVoiceSettings(isCalmTime(getCalmTime()), { voiceURI: localStorage.getItem(`thumbi-voice-uri-${language}`) || '',
-      pitch: saved && Number(saved) !== 1.1 ? clampPitch(saved) : DEFAULT_PITCH, rate: DEFAULT_RATE });
-  } catch { return calmVoiceSettings(isCalmTime(getCalmTime()), { pitch: DEFAULT_PITCH, rate: DEFAULT_RATE }); }
+      pitch: saved && Number(saved) !== 1.1 ? clampPitch(saved) : DEFAULT_PITCH, rate: DEFAULT_RATE, volume: getVoiceVolume() });
+  } catch { return calmVoiceSettings(isCalmTime(getCalmTime()), { pitch: DEFAULT_PITCH, rate: DEFAULT_RATE, volume: getVoiceVolume() }); }
 }
 const reminderManager = initReminders({
   language, getVoiceSettings: voiceSettings, beforeAlert: stopSpeech,
   onChange: () => careManager?.syncReminders(),
-  canAlert: () => !careManager?.active && !$('fall-dialog').open,
+  canAlert: () => caregiverGate.unlocked && !$('caregiver-dialog').open && !careManager?.active && !$('fall-dialog').open,
 });
 careManager = initCare({
   language, client: careClient, getReminders: () => reminderManager.snapshot(),
@@ -269,8 +289,8 @@ async function loadPhotos() {
   }
 }
 
-$('lang-ml').addEventListener('click', () => applyLanguage('ml'));
-$('lang-en').addEventListener('click', () => applyLanguage('en'));
+familyLanguage = applyLanguage;
+familyStop = stopSpeech;
 
 $('calm-start-time').addEventListener('change', () => {
   const time = $('calm-start-time').value;
@@ -345,6 +365,9 @@ $('photo-form').addEventListener('submit', async event => {
   }
 });
 
+settingsManager = initCaregiverSettings({ getLanguage: () => language, gate: caregiverGate, onReset: renderCalmSettings });
 applyLanguage(language, { persist: false });
 loadPhotos();
 window.addEventListener('pagehide', stopSpeech);
+
+}

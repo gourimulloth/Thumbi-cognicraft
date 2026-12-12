@@ -22,6 +22,8 @@ import { initMoodCheckIn } from './mood.js';
 import { initTalkImportantThings } from './important-talk.js';
 import { initTalkMusic } from './music-talk.js';
 import { initTalkWhosWho } from './whos-who.js';
+import { CAREGIVER_COPY, initCaregiverGate } from './caregiver.js';
+import { VOLUME_KEY, getVoiceVolume, isThumbiPaused, watchThumbiPause } from './quiet-mode.js';
 
 const PAGE_COPY = {
   ml: {
@@ -48,7 +50,7 @@ const PAGE_COPY = {
     typePrompt: 'എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?',
     typePlaceholder: 'ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…',
     send: 'അയയ്ക്കൂ',
-    helpText: 'മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.',
+    helpText: 'മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ പരിപാലക പേജ് നമ്പർ നൽകി തുറക്കാം.',
     greeting: 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?',
     sampleVoice: 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. തുമ്പി ഒന്നും മറക്കില്ല. എന്നും കൂടെ.',
     photoAskPrompt: 'ഈ കുടുംബ ചിത്രത്തെക്കുറിച്ച് എന്നോട് സ്നേഹത്തോടെ ഒരു ചോദ്യം ചോദിക്കൂ.',
@@ -108,7 +110,7 @@ const PAGE_COPY = {
     typePrompt: 'What would you like to say?',
     typePlaceholder: 'Tell me about your day…',
     send: 'Send',
-    helpText: 'Tap the large microphone button and speak naturally. Tap again when done. Family members can add photos on the Family page above.',
+    helpText: 'Tap the large microphone button and speak naturally. Tap again when done. A caregiver can unlock the Caregiver page above to add photos.',
     greeting: 'Hello, I am Thumbi. How are you feeling today?',
     sampleVoice: 'Hello, I am Thumbi. Thumbi never forgets. Always by your side.',
     photoAskPrompt: 'Please ask me gently about this family photo.',
@@ -183,7 +185,7 @@ const routineManager = initTalkRoutine({
 const recallDemo = initRecallDemo({
   getLanguage: () => language,
   getPhoto: () => sessionPhoto,
-  canStart: () => !calmActive && !isCalmTime(getCalmTime()) && !importantManager?.active && !musicManager?.active,
+  canStart: () => !isThumbiPaused() && !$('caregiver-dialog').open && !calmActive && !isCalmTime(getCalmTime()) && !importantManager?.active && !musicManager?.active,
   getInputCopy: () => ({ prompt: PAGE_COPY[language].typePrompt, placeholder: PAGE_COPY[language].typePlaceholder }),
   prepare: () => {
     cancelActivity();
@@ -200,14 +202,15 @@ const recallDemo = initRecallDemo({
 });
 const reminderManager = initReminders({
   language,
-  getVoiceSettings: () => calmVoiceSettings(calmPreview || isCalmTime(getCalmTime()), { voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
+  getVoiceSettings: () => calmVoiceSettings(calmPreview || isCalmTime(getCalmTime()), { voiceURI, pitch: voicePitch, rate: DEFAULT_RATE, volume: getVoiceVolume() }),
   beforeAlert: cancelForInterruption,
   onChange: () => careManager?.syncReminders(),
-  canAlert: () => !careManager?.active && !$('fall-dialog').open,
+  canAlert: () => !$('caregiver-dialog').open && !careManager?.active && !$('fall-dialog').open,
 });
 moodManager = initMoodCheckIn({
   getLanguage: () => language,
-  canChoose: () => phase === 'ready' && !recallDemo.active && !importantManager?.active && !careManager?.active
+  isQuiet: isThumbiPaused,
+  canChoose: () => !isThumbiPaused() && !$('caregiver-dialog').open && phase === 'ready' && !recallDemo.active && !importantManager?.active && !careManager?.active
     && !$('reminder-dialog').open && !$('fall-dialog').open && !musicManager?.active && !document.hidden,
   reportMood: value => careManager?.recordMood(value),
   respond: text => {
@@ -227,10 +230,10 @@ careManager = initCare({
 
 importantManager = initTalkImportantThings({
   getLanguage: () => language,
-  canStart: () => phase === 'ready' && !recallDemo.active && !careManager?.active
+  canStart: () => !isThumbiPaused() && !$('caregiver-dialog').open && phase === 'ready' && !recallDemo.active && !careManager?.active
     && !document.hidden && !$('reminder-dialog').open && !$('fall-dialog').open
     && !$('history-dialog').open && !musicManager?.active && !$('message-input').value.trim(),
-  isCalm: () => calmActive || isCalmTime(getCalmTime()),
+  isCalm: () => isThumbiPaused() || calmActive || isCalmTime(getCalmTime()),
   prepare: () => {
     cancelActivity();
     $('user-text').textContent = '';
@@ -253,7 +256,7 @@ musicManager = initTalkMusic({
 });
 whosWhoManager = initTalkWhosWho({
   language,
-  getCalmMode: () => calmActive || isCalmTime(getCalmTime()),
+  getCalmMode: () => isThumbiPaused() || calmActive || isCalmTime(getCalmTime()),
   canReveal: () => phase === 'ready' && !recallDemo.active && !importantManager?.active && !careManager?.active
     && !musicManager?.active && !$('reminder-dialog').open && !$('fall-dialog').open && !$('history-dialog').open,
   play: text => playText(text),
@@ -332,6 +335,8 @@ function setPhase(next) {
   avatar.setAttribute('aria-label', `${PAGE_COPY[language].companionName}. ${info.mic}`);
   $('state-badge').setAttribute('data-phase', next);
   $('status-text').textContent = info.status;
+  $('thumbi-resting').textContent = CAREGIVER_COPY[language].paused;
+  $('thumbi-resting').classList.toggle('hidden', !isThumbiPaused());
   $('mic-label').textContent = info.mic;
   $('mic-icon').classList.toggle('hidden', next === 'listening');
   $('stop-icon').classList.toggle('hidden', next !== 'listening');
@@ -341,7 +346,7 @@ function setPhase(next) {
   $('replay-button').disabled = next !== 'ready' || !currentReply;
   $('stop-speaking').classList.toggle('hidden', next !== 'speaking');
   $('ask-photo-button').disabled = busy || recallDemo.active || importantManager?.active;
-  $('recall-demo').disabled = busy || calmActive || importantManager?.active;
+  $('recall-demo').disabled = isThumbiPaused() || busy || calmActive || importantManager?.active;
   $('send-button').disabled = busy || importantSpeaking;
   $('message-input').disabled = busy || importantSpeaking;
   $('thinking-dots').classList.toggle('hidden', next !== 'thinking');
@@ -532,6 +537,7 @@ function applyLanguage(next, { persist = true } = {}) {
   resetConversation(false);
   importantManager?.setLanguage();
   careManager?.setLanguage(language);
+  caregiverGate?.render();
   refreshCalmMode();
 }
 
@@ -563,7 +569,7 @@ function playText(text, { onReady, onSpeechError } = {}) {
   speak({
     text,
     language,
-    ...calmVoiceSettings(calmActive, { voiceURI, pitch: voicePitch, rate: DEFAULT_RATE }),
+    ...calmVoiceSettings(calmActive, { voiceURI, pitch: voicePitch, rate: DEFAULT_RATE, volume: getVoiceVolume() }),
     signal: controller.signal,
     onFinish: () => {
       if (token !== epoch || controller.signal.aborted) return;
@@ -580,7 +586,7 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
   const wasImportant = importantManager?.active;
   refreshCalmMode();
   // Discard an in-flight recall answer if the scheduled mode just started.
-  if ((wasRecall || wasImportant) && calmActive) return;
+  if ((wasRecall || wasImportant) && (calmActive || isThumbiPaused())) return;
   const message = raw.trim();
   if (!message || message.length > 1200) { notice('invalid-request'); return; }
   if (phase === 'thinking') return;
@@ -792,6 +798,15 @@ window.addEventListener('pagehide', () => {
   moodManager.pause();
 });
 
+const caregiverGate = initCaregiverGate({ getLanguage: () => language, beforeOpen: cancelForInterruption });
+let quietActive = isThumbiPaused();
+watchThumbiPause(next => {
+  if (next && !quietActive) cancelForInterruption();
+  quietActive = next; reminderManager.check(); recallDemo.render(); importantManager.render(); setPhase(phase);
+});
+window.addEventListener('storage', event => {
+  if (event.key === VOLUME_KEY || event.key?.startsWith('thumbi-voice-') || event.key === null) { loadVoicePrefs(); populateVoiceSelect(); }
+});
 applyLanguage(language, { persist: false });
 importantManager.resume();
 startCalmTimer();

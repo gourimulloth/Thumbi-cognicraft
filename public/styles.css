@@ -1744,3 +1744,20 @@ textarea:focus-visible {
   .whos-who-person .action-button { width: 100%; flex-basis: auto; }
   .whos-who-talk-card { padding: 18px 16px; }
 }
+
+/* Caregiver additions: no existing Talk layout or mascot rules are changed. */
+.caregiver-nav { gap: 6px; }
+.caregiver-nav svg { width: 20px; height: 20px; flex: 0 0 20px; }
+.caregiver-dialog { width: min(660px, calc(100% - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; padding: 24px; border: 3px solid var(--gold); border-radius: 22px; background: var(--card); color: var(--green); }
+.caregiver-dialog::backdrop { background: rgba(22, 56, 39, .62); }
+.caregiver-dialog h2 { margin: 0; font-size: 30px; }
+.caregiver-dialog p { font-size: 24px; overflow-wrap: anywhere; }
+.caregiver-form { display: flex; flex-direction: column; gap: 16px; }
+.caregiver-form input[type="password"] { width: 100%; min-width: 0; min-height: 64px; padding: 12px 16px; border: 2px solid var(--gold); border-radius: 14px; background: var(--cream); font-size: 28px; letter-spacing: .2em; }
+.caregiver-sections { display: flex; flex-wrap: wrap; gap: 10px; }
+.caregiver-sections a { color: var(--green); min-height: 64px; padding: 12px 16px; border: 2px solid var(--gold-line); border-radius: 14px; background: var(--cream); font-size: 24px; text-underline-offset: 4px; }
+.pause-switch { display: flex; align-items: center; gap: 16px; padding: 12px; min-height: 64px; font-size: 26px; font-weight: 700; }
+.pause-switch input { width: 32px; height: 32px; flex: 0 0 32px; accent-color: var(--green-mid); }
+.resting-note { width: 100%; margin: 4px 0; padding: 10px 16px; border: 2px solid var(--gold-line); border-radius: 14px; background: var(--green-tint); font-size: 26px; font-weight: 700; text-align: center; }
+#caregiver-pin-status:empty, #caregiver-storage-note:empty, #caregiver-pin-change-status:empty, #caregiver-reset-status:empty, #caregiver-voice-status:empty, #pause-thumbi-status:empty { display: none; }
+@media (max-width: 640px) { .caregiver-dialog { padding: 18px 16px; } .caregiver-dialog .button-row { flex-direction: column; } .caregiver-dialog .action-button { flex-basis: auto; width: 100%; } }

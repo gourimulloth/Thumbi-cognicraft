@@ -110,6 +110,33 @@ test('scheduled alerts queue, speak, record only explicit confirmation, and pers
     assert.equal(elements['reminder-taken'].textContent, 'ഞാൻ മരുന്ന് കഴിച്ചു');
     assert.match(elements['reminder-audio-note'].textContent, /മലയാള ശബ്ദമില്ല/);
     assert.equal(spoken.length, 2);
+    elements['reminder-not-yet'].click(); elements['reminder-not-yet'].click();
+    manager.destroy();
+    for (const id of ids) elements[id] = new Element();
+    now = new RealDate(2026, 11, 14, 8, 30).getTime();
+    stored.set('thumbi-paused', 'true');
+    manager = initReminders({ language: 'en' });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(elements['reminder-dialog'].open, false);
+    assert.equal(spoken.length, 2, 'paused due reminders never speak');
+    assert.equal(JSON.parse(stored.get('thumbi-reminders-pending')).length, 2);
+    assert.equal(JSON.parse(stored.get('thumbi-reminders-taken')).length, 1, 'pause never confirms medicine');
+    manager.destroy();
+    for (const id of ids) elements[id] = new Element();
+    now += 60000;
+    manager = initReminders({ language: 'en' });
+    assert.equal(elements['reminder-dialog'].open, false, 'pause survives reload');
+    stored.set('thumbi-paused', 'false'); manager.check();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(elements['reminder-dialog'].open, true, 'same-day pending reminder resumes after due minute');
+    assert.equal(elements['reminder-taken'].textContent, 'I took it');
+    assert.equal(spoken.length, 3);
+    stored.set('thumbi-paused', 'true'); manager.check();
+    assert.equal(elements['reminder-dialog'].open, false, 'pause closes an active reminder without confirmation');
+    assert.equal(JSON.parse(stored.get('thumbi-reminders-pending')).length, 2);
+    stored.set('thumbi-paused', 'false'); manager.check();
+    elements['reminder-not-yet'].click(); elements['reminder-not-yet'].click();
+    assert.equal(JSON.parse(stored.get('thumbi-reminders-pending')).length, 0);
   } finally {
     manager?.destroy();
     for (const [key, value] of Object.entries(originals)) {
