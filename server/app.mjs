@@ -1,0 +1,112 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { resolve, sep, extname } from 'node:path';
+import { CompanionError, DEFAULT_MODEL, getCompanionReply } from './companion.mjs';
+
+const PUBLIC_DIR = resolve(fileURLToPath(new URL('../public/', import.meta.url)));
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
+};
+
+function json(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req) {
+  if (!req.headers['content-type']?.startsWith('application/json')) {
+    throw new CompanionError('invalid-request', 415);
+  }
+  const buffers = [];
+  let length = 0;
+  for await (const chunk of req) {
+    length += chunk.length;
+    if (length > 24000) throw new CompanionError('too-long', 413);
+    buffers.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(buffers).toString('utf8')); }
+  catch { throw new CompanionError('invalid-request', 400); }
+}
+
+export function validateChat(body) {
+  if (!body || !['ml', 'en'].includes(body.language) || typeof body.message !== 'string') {
+    throw new CompanionError('invalid-request', 400);
+  }
+  const message = body.message.trim();
+  if (!message || message.length > 1200) throw new CompanionError('invalid-request', 400);
+  const history = body.history ?? [];
+  if (!Array.isArray(history) || history.length > 8 || history.length % 2 !== 0) {
+    throw new CompanionError('invalid-request', 400);
+  }
+  const safeHistory = history.map((entry, index) => {
+    const expected = index % 2 === 0 ? 'user' : 'assistant';
+    if (!entry || entry.role !== expected || typeof entry.text !== 'string' || !entry.text.trim() || entry.text.length > 1200) {
+      throw new CompanionError('invalid-request', 400);
+    }
+    return { role: entry.role, text: entry.text.trim() };
+  });
+  return { message, language: body.language, history: safeHistory };
+}
+
+export function createApp({ apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL || DEFAULT_MODEL, fetchImpl = fetch, rateLimit = 8 } = {}) {
+  const requests = new Map();
+  return createServer(async (req, res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=()');
+    // No frame-ancestors restriction: the Manus preview embeds this page.
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'");
+    try {
+      const pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
+      if (req.method === 'GET' && pathname === '/api/health') {
+        json(res, 200, { ok: true, geminiConfigured: Boolean(apiKey), model });
+        return;
+      }
+      if (pathname === '/api/chat') {
+        if (req.method !== 'POST') { json(res, 405, { error: 'method-not-allowed' }); return; }
+        if (req.headers['sec-fetch-site'] === 'cross-site') {
+          json(res, 403, { error: 'invalid-request' }); return;
+        }
+        const input = validateChat(await readJson(req));
+        const now = Date.now();
+        // Use the socket address, never trust a caller-supplied forwarding header.
+        const key = req.socket.remoteAddress || 'unknown';
+        for (const [address, bucket] of requests) {
+          if (now - bucket.start > 60000) requests.delete(address);
+        }
+        const bucket = requests.get(key) || { start: now, count: 0 };
+        if (bucket.count >= rateLimit || (requests.size >= 2000 && !requests.has(key))) {
+          res.setHeader('Retry-After', '60');
+          json(res, 429, { error: 'rate-limit' }); return;
+        }
+        bucket.count += 1;
+        requests.set(key, bucket);
+        const reply = await getCompanionReply({ ...input, apiKey, model, fetchImpl });
+        json(res, 200, { reply });
+        return;
+      }
+      if (pathname.startsWith('/api/')) { json(res, 404, { error: 'not-found' }); return; }
+      if (!['GET', 'HEAD'].includes(req.method || '')) { json(res, 405, { error: 'method-not-allowed' }); return; }
+      if (pathname.split('/').some(part => part.startsWith('.') && part !== '')) {
+        json(res, 404, { error: 'not-found' }); return;
+      }
+      const file = resolve(PUBLIC_DIR, pathname === '/' ? 'index.html' : `.${pathname}`);
+      if (!file.startsWith(`${PUBLIC_DIR}${sep}`) && file !== resolve(PUBLIC_DIR, 'index.html')) {
+        json(res, 404, { error: 'not-found' }); return;
+      }
+      try {
+        const content = await readFile(file);
+        res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+        res.end(req.method === 'HEAD' ? undefined : content);
+      } catch { json(res, 404, { error: 'not-found' }); }
+    } catch (error) {
+      if (res.destroyed || res.writableEnded) return;
+      if (error instanceof CompanionError) json(res, error.status, { error: error.code });
+      else json(res, 500, { error: 'server-error' });
+      // Never log transcripts, provider response bodies, or credentials.
+    }
+  });
+}

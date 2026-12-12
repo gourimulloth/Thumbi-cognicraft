@@ -1,0 +1,15 @@
+{
+  "name": "thuna-voice-companion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A gentle Malayalam and English voice companion",
+  "packageManager": "npm@11.12.1",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node --watch server/index.mjs",
+    "start": "node server/index.mjs",
+    "check": "node --check server/app.mjs && node --check server/companion.mjs && node --check server/index.mjs && node --check public/app.js && node --check public/speech.js",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
