@@ -88,6 +88,14 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     elements['help-toggle'].click();
     assert.equal(elements['type-form'].classes.has('hidden'), true);
     assert.equal(elements['help-panel'].classes.has('hidden'), false);
+    assert.equal(elements['avatar-frame'].attributes['aria-label'], 'Thumbi. Tap to talk');
+    elements['avatar-frame'].click();
+    assert.equal(recording.lang, 'en-IN');
+    assert.equal(elements['avatar-frame'].attributes['data-phase'], 'listening');
+    assert.equal(elements['avatar-frame'].attributes['aria-pressed'], 'true');
+    elements['mic-button'].click();
+    assert.equal(elements['avatar-frame'].attributes['data-phase'], 'ready');
+    assert.equal(chatRequests().length, 0);
     await type('A fictional greeting');
     assert.equal(chatRequests().length, 1);
     assert.equal(spoken[0].text, 'I am glad to hear from you.');
@@ -104,7 +112,7 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     await type('private-demo-answer-1');
     assert.match(elements['reply-text'].textContent, /person in this photo/);
     assert.equal(elements['message-input'].value, '');
-    elements['mic-button'].click();
+    elements['avatar-frame'].click();
     assert.equal(recording.lang, 'en-IN');
     const result = [{ transcript: 'private-demo-answer-2' }]; result.isFinal = true;
     recording.onresult({ results: [result] });
@@ -134,6 +142,11 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(elements['recall-progress'].textContent, '');
     assert.match(elements['recall-privacy'].textContent, /ഉത്തരങ്ങൾ സൂക്ഷിക്കില്ല/);
     assert.equal(elements['history-list'].children.length, 1);
+    assert.equal(elements['avatar-frame'].attributes['aria-label'], 'തുമ്പി. സംസാരിക്കാൻ തൊടൂ');
+    elements['avatar-frame'].click();
+    assert.equal(recording.lang, 'ml-IN');
+    elements['avatar-frame'].click();
+    assert.equal(elements['avatar-frame'].attributes['aria-pressed'], 'false');
     elements['recall-demo'].click();
     await settle();
     assert.equal(elements['reply-text'].textContent, 'ഇന്ന് ഏത് ദിവസമാണ്?');

@@ -57,7 +57,11 @@ Preserve the Kerala kasavu identity: warm cream `#fbf6eb`, ivory `#fffdf7`, wove
 
 `public/forest-background.png` is the owner-provided fixed viewport backdrop. A 2.5px CSS blur and 55% cream wash keep it soft; a single shared, aria-hidden layer places ten low-opacity CSS leaves along the screen edges behind the page content. Leaves use lightweight transform-only 16–25 second loops, disabled by the global reduced-motion rule. No image compositing, video or animation dependency is required.
 
-Only the logo and language choices are intentionally bilingual. All other copy follows the selected Malayalam or English mode instantly. Listening glow, thinking breath, and speaking bounce remain CSS-only on the static mascot; reduced motion disables animations. New reminders use the same palette, borders, rounded buttons, and responsive single-column layout.
+`public/thumbi-avatar.png` is a transparent cutout of the owner's full-body elephant illustration. There is no gold circle. Talk renders it in normal flow at roughly 40vh on laptop and 35vh on phone, with a soft CSS ground shadow and existing gaps protecting other content from its small movements. Its native button forwards activation to the unchanged microphone button and shares its disabled/pressed state and selected-language label. About keeps its compact static size. Idle breathing sway, listening tilt/glow, thinking sway and speaking bounce are CSS-only; reduced motion disables animation.
+
+Talk uses a versioned reference to that existing PNG. `public/mascot-icon.png` is a transparent 512px contained resize of the same illustration, used by shared header logos and favicons. `assets/images/icon.png` contains identical bytes for the existing `app.config.ts` branding icon. No PWA manifest/service worker was previously configured, so none is added.
+
+Only the logo and language choices are intentionally bilingual. All other copy follows the selected Malayalam or English mode instantly. New reminders use the same palette, borders, rounded buttons, and responsive single-column layout.
 
 ## Security and deployment
 

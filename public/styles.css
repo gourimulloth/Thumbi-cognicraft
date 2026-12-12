@@ -451,35 +451,83 @@ textarea:focus-visible {
 .avatar-frame {
   width: 212px;
   height: 212px;
-  border-radius: 50%;
-  padding: 8px;
-  background: linear-gradient(135deg, var(--gold-bright), var(--gold-deep));
-  box-shadow: 0 10px 24px rgba(133, 91, 18, 0.22);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .avatar-frame img {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
   object-position: center;
-  background: var(--card);
-  border: 4px solid var(--card);
 }
 
-/* Three simple CSS-only states: listening (soft glow), thinking (calm breath), speaking (gentle bounce) */
-.avatar-frame[data-phase="listening"] {
-  animation: thumbi-listen-glow 1.8s ease-in-out infinite;
+.stage .avatar-wrap {
+  width: 100%;
+  padding: 12px 0 8px;
+  gap: 22px;
 }
 
-.avatar-frame[data-phase="thinking"] {
-  animation: thumbi-think-breath 1.6s ease-in-out infinite;
+.stage .avatar-frame {
+  width: min(30vh, 360px, 76vw);
+  height: min(40vh, 480px);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
 }
 
-.avatar-frame[data-phase="speaking"] {
-  animation: thumbi-speak-bounce 1.15s ease-in-out infinite;
+.stage .avatar-frame:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.stage .avatar-frame::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 22%;
+  right: 22%;
+  bottom: 3%;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(22, 56, 39, 0.22);
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+.stage .avatar-frame img {
+  position: relative;
+  z-index: 1;
+  transform-origin: 50% 88%;
+  pointer-events: none;
+}
+
+.stage .avatar-frame[data-phase="ready"] img {
+  animation: thumbi-idle-breathe 6s ease-in-out infinite;
+}
+
+.stage .avatar-frame[data-phase="listening"] img {
+  animation: thumbi-listen-tilt 4s ease-in-out infinite;
+  filter: drop-shadow(0 0 16px rgba(212, 168, 67, 0.58));
+}
+
+.stage .avatar-frame[data-phase="thinking"] img {
+  animation: thumbi-think-sway 6s ease-in-out infinite;
+}
+
+.stage .avatar-frame[data-phase="speaking"] img {
+  animation: thumbi-speak-bounce 1.6s ease-in-out infinite;
 }
 
 .state-badge {
@@ -1187,32 +1235,25 @@ textarea:focus-visible {
   font-size: 24px;
 }
 
-/* CSS-only avatar state animations */
-@keyframes thumbi-listen-glow {
-  0%, 100% {
-    box-shadow: 0 0 0 6px rgba(212, 168, 67, 0.34), 0 0 28px 10px rgba(182, 132, 37, 0.42);
-  }
-  50% {
-    box-shadow: 0 0 0 14px rgba(212, 168, 67, 0.22), 0 0 42px 18px rgba(182, 132, 37, 0.56);
-  }
+/* Small image-only movements; the layout and ground shadow stay still. */
+@keyframes thumbi-idle-breathe {
+  0%, 100% { transform: translateY(0) rotate(-0.4deg) scale(1); }
+  50% { transform: translateY(-2px) rotate(0.4deg) scale(1.008); }
 }
 
-@keyframes thumbi-think-breath {
-  0%, 100% {
-    box-shadow: 0 0 0 4px rgba(36, 74, 56, 0.16);
-  }
-  50% {
-    box-shadow: 0 0 0 12px rgba(36, 74, 56, 0.28);
-  }
+@keyframes thumbi-listen-tilt {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(-1deg) translateY(-2px); }
+}
+
+@keyframes thumbi-think-sway {
+  0%, 100% { transform: translateX(-3px) rotate(-1.2deg); }
+  50% { transform: translateX(3px) rotate(1.2deg); }
 }
 
 @keyframes thumbi-speak-bounce {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-9px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
 }
 
 @keyframes leaf-drift {
@@ -1290,6 +1331,10 @@ textarea:focus-visible {
   .avatar-frame {
     width: 176px;
     height: 176px;
+  }
+  .stage .avatar-frame {
+    width: min(26.25vh, 270px, 76vw);
+    height: min(35vh, 360px);
   }
   .mic-button {
     width: 100%;

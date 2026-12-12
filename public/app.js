@@ -142,6 +142,7 @@ const PAGE_COPY = {
 
 const $ = id => document.getElementById(id);
 const mic = $('mic-button');
+const avatar = $('avatar-frame');
 
 let language = getSavedLanguage();
 let phase = 'ready';
@@ -236,7 +237,10 @@ function setPhase(next) {
   phase = next;
   const info = PAGE_COPY[language].states[next] || PAGE_COPY[language].states.ready;
   const busy = next === 'thinking' || next === 'listening';
-  $('avatar-frame').setAttribute('data-phase', next);
+  avatar.setAttribute('data-phase', next);
+  avatar.disabled = next === 'thinking';
+  avatar.setAttribute('aria-pressed', String(next === 'listening'));
+  avatar.setAttribute('aria-label', `${PAGE_COPY[language].companionName}. ${info.mic}`);
   $('state-badge').setAttribute('data-phase', next);
   $('status-text').textContent = info.status;
   $('mic-label').textContent = info.mic;
@@ -544,6 +548,8 @@ mic.addEventListener('click', () => {
     notice('recognition-error');
   }
 });
+
+avatar.addEventListener('click', () => mic.click());
 
 $('lang-ml').addEventListener('click', () => applyLanguage('ml'));
 $('lang-en').addEventListener('click', () => applyLanguage('en'));
