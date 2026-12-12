@@ -1,44 +1,39 @@
-# Thuna architecture
+# Ormma architecture
 
 ## Approach
 
-A dependency-free Node.js server serves a small HTML, CSS and JavaScript app. The browser handles one-touch speech recognition and speech synthesis through the Web Speech API. The server calls Gemini's generateContent REST endpoint using `process.env.GEMINI_API_KEY`; the credential is never returned to the browser. The default model is the documented free-tier `gemini-3.5-flash-lite`, configurable with `GEMINI_MODEL`. Keep the AI Studio project on its free tier with billing disabled. No paid fallback, database, authentication, background recording, or analytics SDK is added.
+A dependency-free Node.js server serves a lightweight HTML, CSS, and JavaScript web app. The browser manages one-touch speech recognition and speech synthesis through the Web Speech API. The server calls Gemini's `generateContent` REST endpoint with `process.env.GEMINI_API_KEY`, defaulting to the free-tier `gemini-3.5-flash-lite` model (overridable via `GEMINI_MODEL`). No paid services, database, authentication, or third-party runtime packages are used.
 
 ## Structure
 
-- `server/app.mjs`: HTTP routes, bounded input validation, request throttling, static serving.
-- `server/companion.mjs`: exact requested system prompt, language instruction, short reply formatting and provider call.
-- `server/index.mjs`: environment loading and server startup; local preview binds to loopback with the Session port from the command.
-- `public/index.html`, `public/styles.css`, `public/app.js`: accessible, responsive single screen.
-- `public/speech.js`: browser recognition and voice selection helpers.
-- `tests/`: persistent Node tests for real HTTP routes and companion rules; external Gemini isolated with a test-only provider function.
-
-Conversation exists only in browser memory and resets on reload, language change, or New conversation. The server keeps no transcript, audio, patient profile, or chat logs. Only text and a short in-memory history go to Gemini. Browser recognition may send audio to its own recognition provider. Gemini free-tier data may be used by Google to improve its products; sample conversations only.
+- `server/app.mjs`: HTTP routes (`/api/health`, `/api/chat`), strict input validation, request throttling, and static file serving.
+- `server/companion.mjs`: exact requested system prompt, Malayalam/English language rules, short single-question formatting, and Gemini REST call.
+- `server/index.mjs`: environment loading and strict-port server startup (`127.0.0.1` on the Session port locally; `0.0.0.0` honoring `PORT` in Docker).
+- `public/index.html`, `public/styles.css`, `public/app.js`: uncluttered, centered, Kerala kasavu single-screen UI with 24px+ bilingual labels.
+- `public/speech.js`: browser SpeechRecognition and SpeechSynthesis helpers.
+- `public/ormma-avatar.png`: user-supplied static companion illustration.
+- `tests/`: persistent Node tests for companion rules, real HTTP routes, and speech wrappers.
 
 ## Design
 
-**Design movement:** warm editorial minimalism, inspired by a quiet Kerala veranda rather than a medical dashboard.
+**Design Movement:** Kerala kasavu handloom warmth — calm, dignified, uncluttered editorial simplicity inspired by traditional off-white cotton and woven antique gold zari.
 
-**Principles:** one unmistakable primary action; generous spacing; readable contrast and exceptionally large text; calm, honest feedback with no pressure to respond quickly.
+**Core Principles:** One unmistakable centered flow (date -> Ormma -> big microphone -> conversation); minimum 24px typography everywhere; AAA-level ink contrast on warm cream; Malayalam first with clear English underneath.
 
-**Palette:** warm ivory (`#f7f5ee`) and pale sage (`#edf2eb`) evoke familiar natural materials. Deep forest green (`#244a38`) anchors the microphone and readable headings; restrained clay highlights distinguish the user's speech. Color never communicates a state alone.
+**Color Philosophy:** Warm handloom cream (`#FBF6EB`) and pure warm ivory (`#FFFDF7`) reduce glare for older eyes. Woven kasavu gold (`#C9962E`, `#E2BE68`) provides familiar cultural warmth along borders and halos. Deep temple teak (`#1D150C`) and warm umber (`#4A3720`) guarantee high legibility, while deep antique bronze (`#6B4509`) anchors the primary microphone button and warm kumkum (`#8F2B1D`) marks active listening.
 
-**Layout:** a quiet top bar with the handcrafted Thuna wordmark on the left and a large two-option language control on the right. An asymmetrical desktop composition places greeting, status and the 200px microphone on the left, with the latest spoken exchange on the right. Mobile stacks these in a single reading order. No unnecessary navigation, feature cards, or stock photography.
+**Layout Paradigm:** Serene centered single-column composition with a subtle kasavu zari top border stripe, today's date and day prominently displayed at the top, Ormma's centered avatar portrait and status right in the middle, one very large microphone button directly beneath, and the latest exchange in a clean gold-trimmed ivory card below.
 
-**Signature elements:** a simple sprouting-line companion mark; a soft circular microphone halo; fine dividing rules and an understated `YOUR EVERYDAY COMPANION` eyebrow.
+**Signature Elements:** Top woven kasavu gold border strip; static Ormma portrait framed in warm gold with simple CSS-only state rings; stacked Malayalam + English bilingual typography throughout.
 
-**Interactions:** one tap starts listening, another tap finishes. Recording never starts automatically. Speaking stops before listening. Clear Thinking and Speaking states prevent overlapping requests. Read again and Stop speaking provide control. A discreet type-instead option remains available when recognition is unavailable.
+**Interaction Philosophy:** One tap to speak, one tap to finish; zero autoplay, zero clutter, zero hidden gestures. Listening, thinking, and speaking states are always communicated in both text and gentle visual cues.
 
-**Animation:** only a slow microphone halo while listening and a small gentle state indicator. Respect `prefers-reduced-motion`; no autoplay audio or entrance animations.
+**Animation:** Strictly simple CSS effects on the static avatar image—a soft golden pulse/glow while listening (`ormma-listen-glow`), calm breathing thinking dots while thinking, and a gentle vertical bounce while speaking (`ormma-speak-bounce`). No lip-sync or complex animation; all motion disables cleanly under `prefers-reduced-motion`.
 
-**Typography:** Georgia for short English editorial headlines; system sans-serif with Nirmala UI and Kartika fallbacks for Malayalam and body text. Main conversational text is 28–36px, primary action labels 26px, secondary controls at least 20px. Controls are at least 56px tall with clear focus outlines.
+**Typography System:** System sans-serif stack with `Nirmala UI` and `Kartika` for crisp Malayalam script alongside clean English legibility, paired with `Georgia` for the Ormma wordmark. Every visible label and control is at least `24px`, with Ormma's replies at `28px–34px`.
 
-**Brand essence:** a gentle voice beside you, in the language that feels like home. Patient, familiar, reassuring.
+**Brand Essence:** A familiar, patient voice of Kerala warmth—unhurried, respectful, reassuring.
 
-**Brand voice:** short human sentences, one question at a time. Examples: “I’m here. Take your time.” and “Tap the microphone. We can talk.”
+**Brand Voice:** Gentle, short, everyday phrasing with one question at a time. Examples: “നമസ്കാരം. ഞാൻ കൂടെയുണ്ട്.” (“Hello. I’m here with you.”) and “സംസാരിക്കാൻ തൊടൂ” (“Tap to talk”).
 
-**Wordmark:** a small leaf-like line mark with a bespoke lowercase serif `thuna` wordmark and a plain companion descriptor. Signature color: forest green.
-
-## Managed delivery
-
-Manus-managed website, server enabled, database disabled. Local preview is platform-managed and listens at the declared Session port on 127.0.0.1. Docker production uses PORT (default 3000) and 0.0.0.0. Publishing remains a separate user-controlled step. Save a tested version through separate Managed Git without changing user Git.
+**Wordmark & Logo:** Stacked bilingual `ഓർമ്മ` / `Ormma` mark paired with a fine kasavu gold zari bar. Signature brand color: antique kasavu gold (`#C9962E`) paired with deep bronze (`#6B4509`).

@@ -20,15 +20,17 @@ test('home, styles, scripts, favicon and route manifest return their actual cont
   await withServer({ apiKey: sampleKey }, async base => {
     const home = await fetch(base);
     assert.equal(home.status, 200);
-    assert.match(await home.text(), /id="mic-button"/);
-    for (const [path, type] of [['/styles.css', 'text/css'], ['/app.js', 'text/javascript'], ['/speech.js', 'text/javascript'], ['/icon.svg', 'image/svg+xml']]) {
+    const html = await home.text();
+    assert.match(html, /id="mic-button"/);
+    assert.match(html, /ormma-avatar\.png/);
+    for (const [path, type] of [['/styles.css', 'text/css'], ['/app.js', 'text/javascript'], ['/speech.js', 'text/javascript'], ['/icon.svg', 'image/svg+xml'], ['/ormma-avatar.png', 'image/png']]) {
       const result = await fetch(base + path);
       assert.equal(result.status, 200, path);
       assert.ok(result.headers.get('content-type').includes(type), path);
     }
     const manifest = await fetch(base + '/manus-routes.json');
     assert.equal(manifest.status, 200);
-    assert.deepEqual((await manifest.json()).routes, [{ path: '/', title: 'Thuna Voice Companion' }]);
+    assert.deepEqual((await manifest.json()).routes, [{ path: '/', title: 'Ormma Voice Companion' }]);
     assert.equal((await fetch(base + '/.env')).status, 404);
     assert.equal((await fetch(base + '/missing')).status, 404);
   });
