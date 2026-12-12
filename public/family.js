@@ -13,6 +13,7 @@ import { initFamilyRoutine } from './routine.js';
 import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, getCalmTime, isCalmTime, requestCalmPreview, saveCalmTime, validCalmTime } from './calm-mode.js';
 import { initFamilyImportantThings } from './important-things.js';
 import { initFamilyMusic } from './music.js';
+import { initFamilyWhosWho } from './whos-who.js';
 
 const PAGE_COPY = {
   ml: {
@@ -83,6 +84,7 @@ let dashboardLoading = true;
 const routineManager = initFamilyRoutine({ language });
 const importantManager = initFamilyImportantThings({ language });
 const musicManager = initFamilyMusic({ language });
+const whosWhoManager = initFamilyWhosWho({ language });
 const careClient = createCareClient();
 let careManager = null;
 let speechController = null;
@@ -148,6 +150,7 @@ function resizeImageFile(file) {
 
 function renderPhotos(photos) {
   cachedPhotos = photos;
+  whosWhoManager.setPhotos(photos);
   const copy = PAGE_COPY[language];
   const list = $('photo-list');
   list.innerHTML = '';
@@ -247,6 +250,7 @@ function applyLanguage(next, { persist = true } = {}) {
   routineManager.setLanguage(language);
   importantManager.setLanguage(language);
   musicManager.setLanguage(language);
+  whosWhoManager.setLanguage(language);
   if (persist) careManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   showNotice('');

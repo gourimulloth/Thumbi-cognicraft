@@ -22,6 +22,7 @@ A dependency-free Node.js ESM server serves static HTML/CSS/JavaScript and calls
 - `public/important-things.js`: max-three fictional fact configuration, bilingual field slots, Family CRUD, selected-language copy/local question templates and one-use demo handoff.
 - `public/important-talk.js`: teach/question/feedback state, application-owned spaced timers and completion-only normal progress; demo results remain in page memory.
 - `public/music.js`, `public/music-talk.js`: max-five browser-local title/link configuration, two labelled instrumental samples, Family CRUD and the click-only remote-player Music dialog.
+- `public/whos-who.js`: browser-local bilingual person labels linked to existing family-photo IDs, Family CRUD and a stable one-per-IST-day Talk reveal; suppresses the prompt during scheduled/preview calm mode and records no answer.
 - `public/recall.js`: localized question dictionary, transient answer matching/timing helpers and illustrative scoring. Malayalam answers are participation-only and unscored; English matching is unchanged. Legacy fictional fixtures are pure test examples, not live chart data.
 - `public/recall-talk.js`: try/skip actions, three-question progression, language-specific intro/answer feedback sequencing, complete-check aggregate emission and raw-answer clearing before the chat/history path.
 - `public/recall-family.js`: real aggregate weekly score, labeled daily progress bars, empty/unknown states and expandable aggregate counts; never raw answers.
@@ -76,6 +77,14 @@ Family Demo tools writes only a short-lived timestamp to sessionStorage `thumbi-
 The native Music dialog loads no third-party frame until a song is tapped. YouTube links are normalized to an eleven-character video ID and played through `www.youtube-nocookie.com`; public Vimeo links use `player.vimeo.com`. Credentials, unsafe schemes and malformed provider links are rejected; other HTTPS links open the external service instead of embedding arbitrary websites. The server's existing CSP adds only these two frame origins, with all other directives intact. A selected song requests autoplay but the provider owns availability, ads, playback and its own UI language; a visible localized note and external link provide honest fallback. No remote SDK, API request, audio download, lyrics or playback log is added.
 
 Stop/Close/Escape clears the iframe and selection; language change, hidden/page exit and reminder/fall interruption also close it. Opening Music cancels only ordinary companion speech, not the conversation/history. Active listening/thinking/recall/retrieval and alerts guard both Talk and calm-mode entry points. The modal defers Important things and mood; closing resumes ordinary availability without manufacturing completion. Other-service external tabs cannot be stopped by Thumbi. Verification uses isolated sample state, mocked care and actual module/controller handlers.
+
+## Who's Who ownership and limits
+
+`thumbi-whos-who-cards` stores at most 20 `{id,photoId,name:{en,ml},relationship:{en,ml},sample}` references and display labels in this browser. It never copies the existing photo bytes. The Family form selects only currently saved photo IDs; removing a photo makes its linked card unavailable until edited. Default fictional cards are seeded from existing bilingual sample photos only when the Who's Who key has never been set. A saved empty array remains empty. Custom cards missing either translation are shown with localized Family guidance and are ineligible for Talk until both languages are filled.
+
+`thumbi-whos-who-today` retains only the Asia/Kolkata date, selected card ID, and whether that day's reveal button was pressed. A stable day choice survives reloads and language switching; new days select another available bilingual card. Talk shows the photo, localized question and Sample label, and reveals the name/relationship only after explicit press. A fixed warm line uses the existing browser speech settings. No user answer exists or is evaluated; no Gemini, care, Telegram, chat history, audio storage or new API route is involved.
+
+Talk completely hides the card during scheduled or preview calm mode to preserve the no-recall requirement. Readiness guards keep listening, AI, ordinary recall, Important things, alerts, Music and speech ahead of the reveal; a reveal cannot interrupt those activities. Verification uses only fake photo objects, browser-local stores and mocked app services.
 
 ## Recall ownership and limits
 

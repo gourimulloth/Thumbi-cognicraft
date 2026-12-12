@@ -21,6 +21,7 @@ import { CALM_COPY, CALM_TIME_KEY, calmVoiceSettings, consumeCalmPreview, getCal
 import { initMoodCheckIn } from './mood.js';
 import { initTalkImportantThings } from './important-talk.js';
 import { initTalkMusic } from './music-talk.js';
+import { initTalkWhosWho } from './whos-who.js';
 
 const PAGE_COPY = {
   ml: {
@@ -171,6 +172,7 @@ let careManager = null;
 let moodManager = null;
 let importantManager = null;
 let musicManager = null;
+let whosWhoManager = null;
 const routineManager = initTalkRoutine({
   getLanguage: () => language,
   speak: text => {
@@ -248,6 +250,13 @@ musicManager = initTalkMusic({
     && !careManager?.active && !$('reminder-dialog').open && !$('fall-dialog').open && !$('history-dialog').open,
   prepare: () => { cancelActivity(); setPhase('ready'); },
   onState: () => setPhase(phase),
+});
+whosWhoManager = initTalkWhosWho({
+  language,
+  getCalmMode: () => calmActive || isCalmTime(getCalmTime()),
+  canReveal: () => phase === 'ready' && !recallDemo.active && !importantManager?.active && !careManager?.active
+    && !musicManager?.active && !$('reminder-dialog').open && !$('fall-dialog').open && !$('history-dialog').open,
+  play: text => playText(text),
 });
 
 const voiceKey = lang => `thumbi-voice-uri-${lang}`;
@@ -340,6 +349,7 @@ function setPhase(next) {
   $('calm-music').disabled = $('music-open').disabled;
   moodManager?.render();
   importantManager?.render();
+  whosWhoManager?.render();
 }
 
 function stopAudio() {
@@ -398,6 +408,7 @@ function refreshCalmMode() {
     else if (phase === 'speaking') { stopAudio(); setPhase('ready'); }
   }
   renderCalmCard();
+  whosWhoManager?.setCalmMode(calmActive);
   if (changed) { recallDemo.render(); setPhase(phase); }
 }
 
@@ -515,6 +526,7 @@ function applyLanguage(next, { persist = true } = {}) {
   routineManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   musicManager?.setLanguage();
+  whosWhoManager?.setLanguage(language);
   renderSessionPhoto();
   populateVoiceSelect();
   resetConversation(false);
@@ -789,6 +801,7 @@ fetch('/api/photos')
   .then(data => {
     allPhotos = Array.isArray(data.photos) ? data.photos : [];
     pickSessionPhoto(false);
+    whosWhoManager?.setPhotos(allPhotos);
   })
   .catch(() => {});
 

@@ -61,7 +61,8 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     requests.push({ url, body: options?.body, signal: options?.signal });
     if (url === '/api/care') return Response.json({ csrfToken: 'sample-only', configured: false, storageReady: true, today: {}, fall: null });
     if (url === '/api/care/events') return Response.json({ ok: true });
-    if (url === '/api/photos') return Response.json({ photos: [{ id: 'sample', name: 'Meera', relationship: 'Granddaughter', story: 'Fictional only.', imageData: 'data:image/png;base64,AA==', isSample: true }] });
+    if (url === '/api/photos') return Response.json({ photos: [{ id: 'sample', name: 'Meera', relationship: 'Granddaughter', story: 'Fictional only.', imageData: 'data:image/png;base64,AA==', isSample: true,
+      en: { name: 'Meera', relationship: 'granddaughter', story: 'Fictional only.' }, ml: { name: 'മീര', relationship: 'ചെറുമകൾ', story: 'മാതൃക മാത്രം.' } }] });
     if (url === '/api/health') return Response.json({ geminiConfigured: true });
     if (url === '/api/chat') {
       if (holdChat) return new Promise(resolve => { releaseChat = () => resolve(Response.json({ reply: 'Old response.' })); });
@@ -82,6 +83,9 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     assert.equal(elements['calm-card-question'].textContent, 'Would you like music or to look at photos?');
     assert.equal(elements['calm-card'].classes.has('hidden'), false);
     assert.equal(elements['recall-demo'].disabled, true);
+    assert.equal(elements['whos-who-card'].classes.has('hidden'), true, 'preview hides Who’s Who entirely');
+    elements['whos-who-show'].click();
+    assert.equal(stored.has('thumbi-whos-who-today'), false, 'hidden preview card cannot reveal');
     assert.equal(spoken.length, 0, 'no automatic preview speech');
     assert.equal(chat().length, 0, 'no automatic preview chat');
     await type('Sample greeting');
@@ -119,6 +123,16 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     win.dispatchEvent(new Event('pageshow'));
     assert.ok([...timers.values()].some(timer => timer.delay === 15000));
     elements['lang-en'].click(); await settle();
+    assert.equal(elements['whos-who-card'].classes.has('hidden'), false);
+    assert.equal(elements['whos-who-question'].textContent, 'Do you know who this is?');
+    assert.equal(elements['whos-who-sample'].textContent, 'Sample');
+    assert.equal(elements['whos-who-answer'].classes.has('hidden'), true);
+    const requestsBeforeReveal = requests.length;
+    elements['whos-who-show'].click(); await settle();
+    assert.equal(elements['whos-who-answer'].classes.has('hidden'), false);
+    assert.equal(elements['whos-who-name'].textContent, 'Meera');
+    assert.equal(JSON.parse(stored.get('thumbi-whos-who-today')).revealed, true);
+    assert.equal(requests.length, requestsBeforeReveal, 'reveal makes no AI or care request');
     await type('Daytime sample');
     assert.equal(JSON.parse(chat().at(-1).body).calmMode, false);
     assert.equal(spoken.at(-1).rate, 0.85);
@@ -131,6 +145,7 @@ test('actual Talk calm preview and schedule suppress recall, clear interruptions
     assert.equal(elements['message-input'].value, '');
     assert.equal(elements['recall-inline'].classes.has('hidden'), true);
     assert.equal(elements['calm-card-title'].textContent, 'Evening calm mode');
+    assert.equal(elements['whos-who-card'].classes.has('hidden'), true, 'scheduled calm hides Who’s Who');
     const beforeCalmChat = spoken.length;
     await type('Evening sample');
     assert.equal(JSON.parse(chat().at(-1).body).calmMode, true);

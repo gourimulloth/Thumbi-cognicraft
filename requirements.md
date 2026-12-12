@@ -76,6 +76,15 @@ Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adu
 - Stop/Close removes the embedded player. Escape, language switch, page exit or hiding the page also stops it. Reminders and fall alerts close Music before speaking; active listening, AI requests and recall/retrieval defer opening Music. A Music dialog delays scheduled Important things prompts and prevents mood interference. External tabs remain controlled by their service.
 - Preserve the existing design, mascot, voice settings, language behavior and unrelated features. Use no paid service or new runtime dependency. Verify with fictional configuration and mocked services.
 
+## Who's Who
+
+- Family can create a person card by linking an existing saved family photo to a name and relationship. Cards reference the existing photo library; they do not duplicate images or change the existing photo uploader, stories, or reminiscence behavior. Family can edit and delete cards, and every built-in fictional example is marked Sample. Keep a separate name and relationship slot per language; never show the other language as a fallback.
+- Talk shows one selected person card per Asia/Kolkata day with the gentle question “Do you know who this is?” and a large “Show me” button. Show the person's name and relationship only after the button is pressed. A fixed warm line may be spoken using the existing selected-language browser voice. No answer is collected, judged, corrected, added to chat history, sent to Gemini, or recorded as a completion.
+- Keep the same card after refresh and language changes for that day; a new day chooses another available bilingual card. Sample cards seed only when no Who's Who list exists. Deleting all cards remains effective. Keep card labels and the one-day reveal state in this browser only; retain photo bytes only in the existing photo store.
+- Hide Who's Who entirely during scheduled and preview calm mode, preserving the existing no-recall rule. Reminders, fall alerts, active listening, AI, recall/retrieval and speech keep their existing priority; Who's Who never interrupts them.
+- Use the existing photo library and no new server route, paid service, dependency, care/Telegram payload, or audio/image recording. If a custom card lacks either language's name or relationship, omit it from Talk until Family supplies both translations.
+- Preserve all unrelated design, branding, layout logic, and features. Verify with fictional/sample photos and local browser storage only.
+
 ## Daily reminders
 
 - On the Family page, allow a medicine or meal reminder at a selected local time; repeat daily until removed. No dose recommendations, medication names, or real patient data are needed for this prototype.

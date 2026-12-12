@@ -73,7 +73,10 @@ test('actual Family controller shares summary/chart state, configures reminders 
       if (body.type === 'mood') state.today.mood = body.value;
       return Response.json({ ok: true });
     }
-    if (url === '/api/photos') return Response.json({ photos: [{ id: 'sample', name: 'Meera', relationship: 'Granddaughter', story: 'Fictional only.', imageData: 'data:image/png;base64,AA==', isSample: true, ml: { name: 'മീര', relationship: 'ചെറുമകൾ', story: 'മാതൃക മാത്രം.' } }] });
+    if (url === '/api/photos') return Response.json({ photos: [
+      { id: 'sample', name: 'Meera', relationship: 'Granddaughter', story: 'Fictional only.', imageData: 'data:image/png;base64,AA==', isSample: true, ml: { name: 'മീര', relationship: 'ചെറുമകൾ', story: 'മാതൃക മാത്രം.' }, en: { name: 'Meera', relationship: 'Granddaughter', story: 'Fictional sample only.' } },
+      { id: 'fictional-photo', name: 'Arun', relationship: 'Son', story: 'Fictional sample only.', imageData: 'data:image/png;base64,AA==', isSample: false },
+    ] });
     throw new Error(`Unexpected request: ${url}`);
   };
   try {
@@ -83,7 +86,7 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.match(elements['family-memory-status'].textContent, /Not assessed/);
     assert.equal(elements['mood-status'].textContent, 'Today’s mood: Sad.');
     assert.equal(elements['send-test-summary'].disabled, false);
-    assert.equal(elements['photo-list'].children.length, 1);
+    assert.equal(elements['photo-list'].children.length, 2);
     const privacy = nodes.find(node => node.dataset.i18n === 'recallPrivacy');
     assert.match(privacy.textContent, /not saved or sent to the chat AI/);
     assert.match(privacy.textContent, /counts and timing are saved locally/);
@@ -133,6 +136,20 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['music-list'].children.length, 3);
     assert.equal(requests.length, requestsBeforeMusic, 'songs never enter any API payload');
 
+    assert.equal(elements['whos-who-heading'].textContent, "Who's who");
+    assert.equal(elements['whos-who-list'].children.length, 1);
+    assert.equal(elements['whos-who-list'].children[0].children[1].children[2].textContent, 'Sample');
+    const requestsBeforeWho = requests.length;
+    elements['whos-who-photo'].value = 'fictional-photo';
+    elements['whos-who-name'].value = 'Arun'; elements['whos-who-relationship'].value = 'son';
+    elements['whos-who-form'].submit(); await settle();
+    let whoCards = JSON.parse(stored.get('thumbi-whos-who-cards'));
+    assert.equal(whoCards.length, 2);
+    assert.equal(whoCards[1].sample, false);
+    assert.equal(elements['whos-who-list'].children.length, 2);
+    assert.ok(!requests.slice(requestsBeforeWho).some(item => /\/api\/chat|\/api\/care\/events/.test(item.url)));
+    assert.ok(!JSON.stringify(requests).includes('fictional-photo'));
+
     elements['reminder-kind'].value = 'medicine'; elements['reminder-time'].value = '23:59';
     elements['reminder-form'].submit(); await settle();
     assert.equal(JSON.parse(stored.get('thumbi-reminders')).length, 1);
@@ -148,6 +165,19 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
     assert.equal(elements['routine-status'].textContent, '');
     assert.equal(elements['routine-list'].children[0].children[0].children[0].textContent, 'പ്രഭാതഭക്ഷണം');
+    const customWhoRow = elements['whos-who-list'].children[1];
+    assert.equal(customWhoRow.children[1].children[0].textContent, 'ഈ ഭാഷയിൽ പേര് ചേർത്തിട്ടില്ല');
+    assert.equal(customWhoRow.children[1].children[1].textContent, 'ഈ ഭാഷയിൽ ബന്ധം ചേർത്തിട്ടില്ല');
+    assert.doesNotMatch(customWhoRow.children[1].textContent, /Arun|son/i, 'other-language names stay hidden');
+    customWhoRow.children[2].children[0].click();
+    elements['whos-who-name'].value = 'അരുണ്'; elements['whos-who-relationship'].value = 'മകൻ';
+    elements['whos-who-form'].submit(); await settle();
+    whoCards = JSON.parse(stored.get('thumbi-whos-who-cards'));
+    assert.deepEqual(whoCards[1].name, { en: 'Arun', ml: 'അരുണ്' });
+    assert.deepEqual(whoCards[1].relationship, { en: 'son', ml: 'മകൻ' });
+    assert.equal(elements['whos-who-list'].children[1].children[1].children[0].textContent, 'അരുണ്');
+    elements['whos-who-list'].children[1].children[2].children[1].click();
+    assert.equal(JSON.parse(stored.get('thumbi-whos-who-cards')).length, 1, 'Family can delete a person card');
     for (const id of ['music-heading', 'music-note', 'music-title-label', 'music-link-label', 'music-submit', 'music-status']) {
       assert.doesNotMatch(elements[id].textContent, /[A-Za-z]/, id);
     }
