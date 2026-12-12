@@ -24,9 +24,12 @@ test('home, family, about, assets and route manifest return their actual content
     assert.equal(home.status, 200);
     const html = await home.text();
     assert.match(html, /id="mic-button"/);
+    assert.match(html, /id="welcome-overlay"/);
+    assert.match(html, /id="welcome-ml"/);
+    assert.match(html, /id="welcome-en"/);
     assert.match(html, /thuna-avatar\.png/);
     assert.match(html, /തുണ/);
-    assert.match(html, /Always by your side/);
+    assert.match(html, />Thuna</);
     assert.match(html, /id="voice-select"/);
     assert.match(html, /id="pitch-range"/);
 
@@ -34,7 +37,7 @@ test('home, family, about, assets and route manifest return their actual content
     assert.equal(family.status, 200);
     const familyHtml = await family.text();
     assert.match(familyHtml, /id="photo-form"/);
-    assert.match(familyHtml, /Add a family photo/);
+    assert.match(familyHtml, /data-i18n="uploadHeading"/);
 
     const about = await fetch(base + '/about');
     assert.equal(about.status, 200);
@@ -48,6 +51,7 @@ test('home, family, about, assets and route manifest return their actual content
       ['/family.js', 'text/javascript'],
       ['/about.js', 'text/javascript'],
       ['/date.js', 'text/javascript'],
+      ['/i18n.js', 'text/javascript'],
       ['/speech.js', 'text/javascript'],
       ['/icon.svg', 'image/svg+xml'],
       ['/thuna-avatar.png', 'image/png'],

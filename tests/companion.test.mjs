@@ -2,40 +2,41 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SYSTEM_PROMPT, buildRequest, shortReply, getCompanionReply } from '../server/companion.mjs';
 
+const EXPECTED_PROMPT = "You are Thuna, a kind granddaughter keeping an elderly person company. Always reply in the language they chose. Use very short, simple sentences (max 2 sentences). Ask only one question at a time. Start by greeting warmly and asking how they are or if they ate. Only talk about the family photo if the user asks or after a few turns. Never correct them, never quiz them unless it's a memory check. If they repeat themselves, respond patiently as if hearing it for the first time. Do not invent facts about their family; only use details from the photo story provided. If they mention pain, dizziness or an emergency, tell them calmly to call their family or doctor. Never diagnose. Use natural spoken Malayalam, not formal or textbook Malayalam.";
+
 const sample = { message: 'I enjoyed some tea.', language: 'en', history: [], apiKey: 'test-only-not-a-real-key' };
 const response = (text, extra = {}) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, ...extra }] }), { status: 200 });
 
-test('retains Thuna granddaughter personality and non-diagnosis boundary', () => {
-  assert.match(SYSTEM_PROMPT, /warm, kind granddaughter/);
-  assert.match(SYSTEM_PROMPT, /Ask one question at a time/);
-  assert.match(SYSTEM_PROMPT, /Never correct them/);
+test('retains the exact requested system prompt and non-diagnosis boundary', () => {
+  assert.equal(SYSTEM_PROMPT, EXPECTED_PROMPT);
   const instruction = buildRequest('Hello', 'en').systemInstruction.parts[0].text;
-  assert.ok(instruction.startsWith(SYSTEM_PROMPT));
+  assert.ok(instruction.startsWith(EXPECTED_PROMPT));
   assert.match(instruction, /Never claim to diagnose dementia/);
   assert.match(instruction, /changes to discuss with a doctor/);
-  assert.match(instruction, /simple, natural English/);
+  assert.match(instruction, /Reply ONLY in simple, warm English/);
 });
 
-test('includes family photo story gently as reminiscence background when provided', () => {
+test('includes family photo story strictly without inventing facts', () => {
   const photo = { name: 'Meera', relationship: 'Granddaughter', story: 'Onam morning pookkalam in Thrissur.' };
   const instruction = buildRequest('Who is that?', 'en', [], photo).systemInstruction.parts[0].text;
   assert.match(instruction, /Meera/);
   assert.match(instruction, /Granddaughter/);
   assert.match(instruction, /Onam morning pookkalam in Thrissur/);
-  assert.match(instruction, /never quiz harshly/);
+  assert.match(instruction, /only bring up this photo if the user asks about it or after a few turns/);
 });
 
-test('Malayalam instruction and bounded conversation map to Gemini roles', () => {
+test('Malayalam instruction enforces natural spoken Malayalam only and maps roles cleanly', () => {
   const body = buildRequest('ചായ കുടിച്ചു', 'ml', [{ role: 'user', text: 'Hello' }, { role: 'assistant', text: 'Hi.' }]);
-  assert.match(body.systemInstruction.parts[0].text, /Malayalam script/);
+  assert.match(body.systemInstruction.parts[0].text, /Reply ONLY in natural spoken Malayalam/);
   assert.deepEqual(body.contents.map(entry => entry.role), ['user', 'model', 'user']);
   assert.equal(body.contents.at(-1).parts[0].text, 'ചായ കുടിച്ചു');
 });
 
-test('reply formatter preserves the first question and excludes additional questions', () => {
+test('reply formatter enforces max 2 sentences and stops at the first question', () => {
   assert.equal(shortReply('**That sounds lovely.** How was your tea? What did you eat?'), 'That sounds lovely. How was your tea?');
+  assert.equal(shortReply('One. Two. Three.'), 'One. Two.');
   assert.equal(shortReply('സന്തോഷം. ചായ എങ്ങനെയുണ്ടായിരുന്നു? പിന്നെ എന്തു ചെയ്തു?'), 'സന്തോഷം. ചായ എങ്ങനെയുണ്ടായിരുന്നു?');
-  assert.ok(shortReply('A '.repeat(400)).length <= 500);
+  assert.ok(shortReply('A '.repeat(400)).length <= 420);
 });
 
 test('actual provider call uses only the server key header and a plain Gemini request', async () => {

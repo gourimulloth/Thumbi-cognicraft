@@ -4,49 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbf6eb">
-  <meta name="description" content="തുണ (Thuna) — എന്നും കൂടെ / Always by your side. A gentle Malayalam and English voice companion for elderly people living alone in Kerala.">
-  <title>തുണ · Thuna — എന്നും കൂടെ / Always by your side</title>
+  <meta name="description" content="തുണ / Thuna — A gentle Malayalam and English voice companion for elderly people living alone in Kerala.">
+  <title>തുണ / Thuna</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <div class="kasavu-band" aria-hidden="true"></div>
-  <a class="skip-link" href="#mic-button">മൈക്കിലേക്ക് പോകാം / Skip to microphone</a>
-
-  <div class="page-shell">
-    <div class="date-banner" aria-label="Today's date">
-      <span id="date-ml" class="date-ml" lang="ml"></span>
-      <span id="date-en" class="date-en" lang="en"></span>
-    </div>
-
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Thuna home">
+  <div id="welcome-overlay" class="welcome-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-heading">
+    <div class="kasavu-band" aria-hidden="true"></div>
+    <div class="welcome-card">
+      <div class="brand">
         <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 39V22M24 29C11 29 7 20 9 10c11-1 17 7 15 19ZM24 24c-2-11 4-17 15-18 3 10-2 19-15 18Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="brand-text">
           <span class="brand-ml" lang="ml">തുണ</span>
+          <span class="brand-slash" aria-hidden="true">/</span>
+          <span class="brand-en" lang="en">Thuna</span>
+        </span>
+      </div>
+      <div class="avatar-frame" data-phase="ready">
+        <img src="/thuna-avatar.png" alt="തുണ / Thuna">
+      </div>
+      <h1 id="welcome-heading" class="welcome-title">ഭാഷ തിരഞ്ഞെടുക്കൂ · Choose your language</h1>
+      <div class="welcome-buttons">
+        <button id="welcome-ml" class="welcome-choice" type="button" lang="ml">മലയാളം</button>
+        <button id="welcome-en" class="welcome-choice secondary" type="button" lang="en">English</button>
+      </div>
+    </div>
+    <div class="kasavu-band" aria-hidden="true"></div>
+  </div>
+
+  <div class="kasavu-band" aria-hidden="true"></div>
+  <a class="skip-link" href="#mic-button" data-i18n="skipMic">മൈക്കിലേക്ക് പോകാം</a>
+
+  <div class="page-shell">
+    <div class="date-banner" aria-label="Today's date">
+      <span id="date-text" class="date-ml"></span>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="തുണ / Thuna">
+        <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 39V22M24 29C11 29 7 20 9 10c11-1 17 7 15 19ZM24 24c-2-11 4-17 15-18 3 10-2 19-15 18Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="brand-text">
+          <span class="brand-ml" lang="ml">തുണ</span>
+          <span class="brand-slash" aria-hidden="true">/</span>
           <span class="brand-en" lang="en">Thuna</span>
         </span>
       </a>
-      <span class="brand-tagline">എന്നും കൂടെ / Always by your side</span>
+      <span class="brand-tagline" data-i18n="tagline">എന്നും കൂടെ</span>
 
       <div class="topbar-row">
         <nav class="nav-bar" aria-label="Primary">
-          <a class="nav-link" href="/" aria-current="page">
-            <span class="lbl-ml" lang="ml">സംസാരിക്കാം</span>
-            <span class="lbl-en" lang="en">Talk</span>
-          </a>
-          <a class="nav-link" href="/family">
-            <span class="lbl-ml" lang="ml">കുടുംബം</span>
-            <span class="lbl-en" lang="en">Family</span>
-          </a>
-          <a class="nav-link" href="/about">
-            <span class="lbl-ml" lang="ml">തുണയെക്കുറിച്ച്</span>
-            <span class="lbl-en" lang="en">About</span>
-          </a>
+          <a class="nav-link" href="/" aria-current="page" data-i18n="navTalk">സംസാരിക്കാം</a>
+          <a class="nav-link" href="/family" data-i18n="navFamily">കുടുംബം</a>
+          <a class="nav-link" href="/about" data-i18n="navAbout">തുണയെക്കുറിച്ച്</a>
         </nav>
 
-        <div class="language-toggle" role="group" aria-label="ഭാഷ / Language">
+        <div class="language-toggle" role="group" aria-label="Language">
           <button id="lang-ml" type="button" aria-pressed="true" lang="ml">മലയാളം</button>
           <button id="lang-en" type="button" aria-pressed="false" lang="en">English</button>
         </div>
@@ -56,22 +70,18 @@
     <main class="stage">
       <section class="avatar-wrap" aria-label="Thuna companion">
         <div id="avatar-frame" class="avatar-frame" data-phase="ready">
-          <img src="/thuna-avatar.png" alt="തുണ / Thuna, your warm companion">
+          <img src="/thuna-avatar.png" alt="തുണ / Thuna">
         </div>
         <div id="state-badge" class="state-badge" data-phase="ready" role="status" aria-live="polite" aria-atomic="true">
-          <span id="status-ml" class="lbl-ml" lang="ml">സംസാരിക്കാൻ തയ്യാറാണ്</span>
-          <span id="status-en" class="lbl-en" lang="en">Ready to talk</span>
+          <span id="status-text">സംസാരിക്കാൻ തയ്യാറാണ്</span>
         </div>
       </section>
 
       <section class="mic-section" aria-label="Voice microphone">
-        <button id="mic-button" class="mic-button" type="button" aria-pressed="false" aria-label="സംസാരിക്കാൻ തൊടൂ / Tap to talk">
+        <button id="mic-button" class="mic-button" type="button" aria-pressed="false">
           <svg id="mic-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="17" y="5" width="14" height="26" rx="7" stroke="currentColor" stroke-width="3"/><path d="M11 23v2a13 13 0 0 0 26 0v-2M24 38v6M17 44h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
           <svg id="stop-icon" class="hidden" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="5" fill="currentColor"/></svg>
-          <span class="mic-labels">
-            <span id="mic-ml" class="mic-ml" lang="ml">സംസാരിക്കാൻ തൊടൂ</span>
-            <span id="mic-en" class="mic-en" lang="en">Tap to talk</span>
-          </span>
+          <span id="mic-label" class="mic-ml">സംസാരിക്കാൻ തൊടൂ</span>
         </button>
       </section>
 
@@ -79,19 +89,13 @@
 
       <section id="memory-card" class="memory-card hidden" aria-labelledby="memory-title">
         <div class="memory-header">
-          <div id="memory-title">
-            <span class="lbl-ml" lang="ml">ഇന്നത്തെ കുടുംബ ചിത്രം</span>
-            <span class="lbl-en" lang="en">Today’s family photo</span>
-          </div>
+          <span id="memory-title" class="lbl-ml" data-i18n="todayPhoto">ഇന്നത്തെ കുടുംബ ചിത്രം</span>
         </div>
         <div class="memory-photo-frame">
-          <img id="memory-image" src="" alt="Family memory photo">
+          <img id="memory-image" src="" alt="">
         </div>
         <div class="memory-actions">
-          <button id="ask-photo-button" class="action-button gold" type="button">
-            <span class="lbl-ml" lang="ml">ഈ ചിത്രത്തെക്കുറിച്ച് സംസാരിക്കാം</span>
-            <span class="lbl-en" lang="en">Talk about this photo</span>
-          </button>
+          <button id="ask-photo-button" class="action-button gold" type="button" data-i18n="talkAboutPhoto">ഈ ചിത്രത്തെക്കുറിച്ച് സംസാരിക്കാം</button>
         </div>
       </section>
 
@@ -99,109 +103,65 @@
         <div id="conversation-title" class="hidden">Conversation</div>
         <div id="you-block" class="you-block hidden">
           <div class="speaker-tag">
-            <span class="lbl-ml" lang="ml">നിങ്ങൾ</span>
-            <span class="lbl-en" lang="en">You</span>
+            <span class="lbl-ml" data-i18n="you">നിങ്ങൾ</span>
           </div>
           <p id="user-text" class="user-text" dir="auto"></p>
         </div>
 
         <div class="reply-block">
           <div class="speaker-tag">
-            <span class="lbl-ml" lang="ml">തുണ</span>
-            <span class="lbl-en" lang="en">Thuna</span>
+            <span class="lbl-ml" data-i18n="thuna">തുണ</span>
           </div>
           <p id="reply-text" class="reply-text" dir="auto">നമസ്കാരം, ഞാൻ തുണയാണ്. ഇന്ന് സുഖമാണോ?</p>
           <div id="thinking-dots" class="thinking-dots hidden" aria-hidden="true"><span></span><span></span><span></span></div>
         </div>
 
         <div class="button-row">
-          <button id="replay-button" class="action-button primary" type="button">
-            <span class="lbl-ml" lang="ml">വായിച്ചു കേൾക്കാം</span>
-            <span class="lbl-en" lang="en">Read aloud</span>
-          </button>
-          <button id="stop-speaking" class="action-button gold hidden" type="button">
-            <span class="lbl-ml" lang="ml">നിർത്തൂ</span>
-            <span class="lbl-en" lang="en">Stop</span>
-          </button>
-          <button id="reset-button" class="action-button" type="button">
-            <span class="lbl-ml" lang="ml">പുതിയ സംഭാഷണം</span>
-            <span class="lbl-en" lang="en">New chat</span>
-          </button>
+          <button id="replay-button" class="action-button primary" type="button" data-i18n="readAloud">വായിച്ചു കേൾക്കാം</button>
+          <button id="stop-speaking" class="action-button gold hidden" type="button" data-i18n="stop">നിർത്തൂ</button>
+          <button id="reset-button" class="action-button" type="button" data-i18n="newChat">പുതിയ സംഭാഷണം</button>
         </div>
       </section>
 
       <div class="utility-row">
-        <button id="voice-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="voice-panel">
-          <span class="lbl-ml" lang="ml">ശബ്ദ ക്രമീകരണം</span>
-          <span class="lbl-en" lang="en">Voice settings</span>
-        </button>
-        <button id="type-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="type-form">
-          <span class="lbl-ml" lang="ml">എഴുതി പറയാം</span>
-          <span class="lbl-en" lang="en">Type instead</span>
-        </button>
-        <button id="help-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="help-panel">
-          <span class="lbl-ml" lang="ml">സഹായം</span>
-          <span class="lbl-en" lang="en">Help</span>
-        </button>
+        <button id="voice-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="voice-panel" data-i18n="voiceSettings">ശബ്ദ ക്രമീകരണം</button>
+        <button id="type-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="type-form" data-i18n="typeInstead">എഴുതി പറയാം</button>
+        <button id="help-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="help-panel" data-i18n="help">സഹായം</button>
       </div>
 
       <section id="voice-panel" class="drawer-panel hidden" aria-label="Voice settings">
         <div class="field-group">
-          <label for="voice-select">
-            <span class="lbl-ml" lang="ml">ശബ്ദം തിരഞ്ഞെടുക്കൂ</span>
-            <span class="lbl-en" lang="en">Choose voice (female preferred)</span>
-          </label>
-          <select id="voice-select">
-            <option value="">Auto (Recommended female voice)</option>
-          </select>
+          <label for="voice-select" class="lbl-ml" data-i18n="chooseVoice">ശബ്ദം തിരഞ്ഞെടുക്കൂ</label>
+          <select id="voice-select"></select>
         </div>
         <div class="field-group">
-          <label for="pitch-range">
-            <span class="lbl-ml" lang="ml">ശബ്ദത്തിന്റെ പിച്ച്</span>
-            <span class="lbl-en" lang="en">Voice pitch (default 1.4, rate 0.9)</span>
-          </label>
+          <label for="pitch-range" class="lbl-ml" data-i18n="voicePitch">ശബ്ദത്തിന്റെ പിച്ച്</label>
           <div class="pitch-row">
             <input id="pitch-range" type="range" min="0.5" max="2.0" step="0.1" value="1.4">
             <span id="pitch-value" class="pitch-value">1.4</span>
           </div>
         </div>
         <div class="button-row">
-          <button id="test-voice-button" class="action-button primary" type="button">
-            <span class="lbl-ml" lang="ml">ശബ്ദം കേൾക്കാം</span>
-            <span class="lbl-en" lang="en">Test voice</span>
-          </button>
-          <button id="reset-voice-button" class="action-button" type="button">
-            <span class="lbl-ml" lang="ml">പഴയതുപോലെ (1.4)</span>
-            <span class="lbl-en" lang="en">Reset defaults</span>
-          </button>
+          <button id="test-voice-button" class="action-button primary" type="button" data-i18n="testVoice">ശബ്ദം കേൾക്കാം</button>
+          <button id="reset-voice-button" class="action-button" type="button" data-i18n="resetVoice">പഴയതുപോലെ (1.4)</button>
         </div>
       </section>
 
       <form id="type-form" class="drawer-panel hidden">
         <div class="field-group">
-          <label for="message-input">
-            <span class="lbl-ml" lang="ml">എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?</span>
-            <span class="lbl-en" lang="en">What would you like to say?</span>
-          </label>
-          <textarea id="message-input" maxlength="1200" rows="3" placeholder="ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ… / Tell me about your day…"></textarea>
+          <label for="message-input" class="lbl-ml" data-i18n="typePrompt">എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?</label>
+          <textarea id="message-input" maxlength="1200" rows="3" data-i18n-placeholder="typePlaceholder" placeholder="ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…"></textarea>
         </div>
-        <button id="send-button" class="action-button primary" type="submit">
-          <span class="lbl-ml" lang="ml">അയയ്ക്കൂ</span>
-          <span class="lbl-en" lang="en">Send message</span>
-        </button>
+        <button id="send-button" class="action-button primary" type="submit" data-i18n="send">അയയ്ക്കൂ</button>
       </form>
 
       <aside id="help-panel" class="drawer-panel hidden" aria-label="Help">
-        <div>
-          <span class="lbl-ml" lang="ml">മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.</span>
-          <span class="lbl-en" lang="en">Tap the large mic button and speak naturally. Tap again when done. Family members can add photos on the Family page above, and Thuna will show one photo per session and gently ask about it.</span>
-        </div>
+        <p class="lbl-ml" data-i18n="helpText">മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.</p>
       </aside>
     </main>
 
     <footer class="page-footer">
-      <span class="lbl-ml" lang="ml">മാതൃകാ വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമല്ല</span>
-      <span class="lbl-en" lang="en">Sample data only · A warm companion, not medical diagnosis</span>
+      <span class="lbl-ml" data-i18n="footerNote">മാതൃകാ വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമല്ല</span>
     </footer>
   </div>
   <div class="kasavu-band" aria-hidden="true"></div>

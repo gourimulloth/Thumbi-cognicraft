@@ -4,116 +4,117 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbf6eb">
-  <meta name="description" content="Thuna Family Page — Upload family photos with a name, relationship, and short story for gentle reminiscence.">
-  <title>കുടുംബം · Family — തുണ · Thuna</title>
+  <meta name="description" content="തുണ / Thuna — Family photo upload page for gentle reminiscence.">
+  <title>കുടുംബം — തുണ / Thuna</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/family.js"></script>
 </head>
 <body>
-  <div class="kasavu-band" aria-hidden="true"></div>
-  <a class="skip-link" href="#family-main">കുടുംബ പേജിലേക്ക് പോകാം / Skip to Family form</a>
-
-  <div class="page-shell">
-    <div class="date-banner" aria-label="Today's date">
-      <span id="date-ml" class="date-ml" lang="ml"></span>
-      <span id="date-en" class="date-en" lang="en"></span>
-    </div>
-
-    <header class="topbar">
-      <a class="brand" href="/" aria-label="Thuna home">
+  <div id="welcome-overlay" class="welcome-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-heading">
+    <div class="kasavu-band" aria-hidden="true"></div>
+    <div class="welcome-card">
+      <div class="brand">
         <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 39V22M24 29C11 29 7 20 9 10c11-1 17 7 15 19ZM24 24c-2-11 4-17 15-18 3 10-2 19-15 18Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="brand-text">
           <span class="brand-ml" lang="ml">തുണ</span>
+          <span class="brand-slash" aria-hidden="true">/</span>
+          <span class="brand-en" lang="en">Thuna</span>
+        </span>
+      </div>
+      <div class="avatar-frame" data-phase="ready">
+        <img src="/thuna-avatar.png" alt="തുണ / Thuna">
+      </div>
+      <h1 id="welcome-heading" class="welcome-title">ഭാഷ തിരഞ്ഞെടുക്കൂ · Choose your language</h1>
+      <div class="welcome-buttons">
+        <button id="welcome-ml" class="welcome-choice" type="button" lang="ml">മലയാളം</button>
+        <button id="welcome-en" class="welcome-choice secondary" type="button" lang="en">English</button>
+      </div>
+    </div>
+    <div class="kasavu-band" aria-hidden="true"></div>
+  </div>
+
+  <div class="kasavu-band" aria-hidden="true"></div>
+  <a class="skip-link" href="#family-main" data-i18n="skipFamily">കുടുംബ പേജിലേക്ക് പോകാം</a>
+
+  <div class="page-shell">
+    <div class="date-banner" aria-label="Today's date">
+      <span id="date-text" class="date-ml"></span>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="തുണ / Thuna">
+        <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 39V22M24 29C11 29 7 20 9 10c11-1 17 7 15 19ZM24 24c-2-11 4-17 15-18 3 10-2 19-15 18Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="brand-text">
+          <span class="brand-ml" lang="ml">തുണ</span>
+          <span class="brand-slash" aria-hidden="true">/</span>
           <span class="brand-en" lang="en">Thuna</span>
         </span>
       </a>
-      <span class="brand-tagline">എന്നും കൂടെ / Always by your side</span>
+      <span class="brand-tagline" data-i18n="tagline">എന്നും കൂടെ</span>
 
       <div class="topbar-row">
         <nav class="nav-bar" aria-label="Primary">
-          <a class="nav-link" href="/">
-            <span class="lbl-ml" lang="ml">സംസാരിക്കാം</span>
-            <span class="lbl-en" lang="en">Talk</span>
-          </a>
-          <a class="nav-link" href="/family" aria-current="page">
-            <span class="lbl-ml" lang="ml">കുടുംബം</span>
-            <span class="lbl-en" lang="en">Family</span>
-          </a>
-          <a class="nav-link" href="/about">
-            <span class="lbl-ml" lang="ml">തുണയെക്കുറിച്ച്</span>
-            <span class="lbl-en" lang="en">About</span>
-          </a>
+          <a class="nav-link" href="/" data-i18n="navTalk">സംസാരിക്കാം</a>
+          <a class="nav-link" href="/family" aria-current="page" data-i18n="navFamily">കുടുംബം</a>
+          <a class="nav-link" href="/about" data-i18n="navAbout">തുണയെക്കുറിച്ച്</a>
         </nav>
+
+        <div class="language-toggle" role="group" aria-label="Language">
+          <button id="lang-ml" type="button" aria-pressed="true" lang="ml">മലയാളം</button>
+          <button id="lang-en" type="button" aria-pressed="false" lang="en">English</button>
+        </div>
       </div>
     </header>
 
     <main id="family-main" class="page-section">
       <section class="section-card" aria-labelledby="upload-heading">
         <h1 id="upload-heading" class="section-title">
-          <span class="lbl-ml" lang="ml">കുടുംബ ചിത്രം ചേർക്കൂ</span>
-          <span class="lbl-en" lang="en">Add a family photo</span>
+          <span class="lbl-ml" data-i18n="uploadHeading">കുടുംബ ചിത്രം ചേർക്കൂ</span>
         </h1>
-        <p class="lbl-en">Thuna shows one photo per session on the main screen and asks gently about it using your story as background.</p>
+        <p class="lbl-en" data-i18n="uploadIntro">ഒരു സെഷനിൽ ഒരു ചിത്രം തുണ കാണിക്കും. നിങ്ങൾ നൽകുന്ന ഓർമ്മ അടിസ്ഥാനമാക്കി തുണ സ്നേഹത്തോടെ സംസാരിക്കും.</p>
 
         <div id="family-notice" class="notice hidden" role="status" aria-live="polite"></div>
 
         <form id="photo-form" class="photo-form">
           <div class="field-group">
-            <label for="photo-file">
-              <span class="lbl-ml" lang="ml">ചിത്രം തിരഞ്ഞെടുക്കൂ</span>
-              <span class="lbl-en" lang="en">Choose photo</span>
-            </label>
+            <label for="photo-file" class="lbl-ml" data-i18n="choosePhoto">ചിത്രം തിരഞ്ഞെടുക്കൂ</label>
             <input id="photo-file" type="file" accept="image/*" required>
           </div>
 
           <div id="photo-preview-box" class="preview-box hidden">
-            <img id="photo-preview" src="" alt="Selected photo preview">
+            <img id="photo-preview" src="" alt="">
           </div>
 
           <div class="field-group">
-            <label for="photo-name">
-              <span class="lbl-ml" lang="ml">പേര്</span>
-              <span class="lbl-en" lang="en">Name</span>
-            </label>
-            <input id="photo-name" type="text" maxlength="80" required placeholder="ഉദാ: മീര / e.g. Meera">
+            <label for="photo-name" class="lbl-ml" data-i18n="nameLabel">പേര്</label>
+            <input id="photo-name" type="text" maxlength="80" required data-i18n-placeholder="namePlaceholder" placeholder="ഉദാ: മീര">
           </div>
 
           <div class="field-group">
-            <label for="photo-relationship">
-              <span class="lbl-ml" lang="ml">ബന്ധം</span>
-              <span class="lbl-en" lang="en">Relationship</span>
-            </label>
-            <input id="photo-relationship" type="text" maxlength="80" required placeholder="ഉദാ: ചെറുമകൾ / e.g. Granddaughter">
+            <label for="photo-relationship" class="lbl-ml" data-i18n="relLabel">ബന്ധം</label>
+            <input id="photo-relationship" type="text" maxlength="80" required data-i18n-placeholder="relPlaceholder" placeholder="ഉദാ: ചെറുമകൾ">
           </div>
 
           <div class="field-group">
-            <label for="photo-story">
-              <span class="lbl-ml" lang="ml">ചെറിയ ഓർമ്മ</span>
-              <span class="lbl-en" lang="en">Short story</span>
-            </label>
-            <textarea id="photo-story" maxlength="500" rows="3" required placeholder="എവിടെ, എപ്പോൾ എടുത്ത ചിത്രമാണെന്ന് ചെറുതായി എഴുതൂ / Write a short memory about when this was taken"></textarea>
+            <label for="photo-story" class="lbl-ml" data-i18n="storyLabel">ചെറിയ ഓർമ്മ</label>
+            <textarea id="photo-story" maxlength="500" rows="3" required data-i18n-placeholder="storyPlaceholder" placeholder="എവിടെ, എപ്പോൾ എടുത്ത ചിത്രമാണെന്ന് ചെറുതായി എഴുതൂ"></textarea>
           </div>
 
-          <button id="save-photo-button" class="action-button primary" type="submit">
-            <span class="lbl-ml" lang="ml">കുടുംബ ഓർമ്മ ചേർക്കൂ</span>
-            <span class="lbl-en" lang="en">Save family photo</span>
-          </button>
+          <button id="save-photo-button" class="action-button primary" type="submit" data-i18n="savePhoto">കുടുംബ ഓർമ്മ ചേർക്കൂ</button>
         </form>
       </section>
 
       <section class="section-card" aria-labelledby="saved-heading">
         <h2 id="saved-heading" class="section-title">
-          <span class="lbl-ml" lang="ml">ചേർത്ത കുടുംബ ചിത്രങ്ങൾ</span>
-          <span class="lbl-en" lang="en">Saved family photos</span>
+          <span class="lbl-ml" data-i18n="savedHeading">ചേർത്ത കുടുംബ ചിത്രങ്ങൾ</span>
         </h2>
         <div id="photo-list" class="photo-list"></div>
       </section>
     </main>
 
     <footer class="page-footer">
-      <span class="lbl-ml" lang="ml">മാതൃകാ വിവരങ്ങൾ മാത്രം · യഥാർത്ഥ രോഗികളുടെ വിവരങ്ങൾ നൽകരുത്</span>
-      <span class="lbl-en" lang="en">Sample data only · Do not upload real patient records</span>
+      <span class="lbl-ml" data-i18n="footerFamily">മാതൃകാ വിവരങ്ങൾ മാത്രം · യഥാർത്ഥ രോഗികളുടെ വിവരങ്ങൾ നൽകരുത്</span>
     </footer>
   </div>
   <div class="kasavu-band" aria-hidden="true"></div>

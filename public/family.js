@@ -1,7 +1,62 @@
-import { renderTodayDate } from './date.js';
+import {
+  applyLanguageCopy,
+  initWelcomeScreen,
+  saveLanguage,
+} from './i18n.js';
+
+const PAGE_COPY = {
+  ml: {
+    title: 'കുടുംബം — തുണ / Thuna',
+    uploadHeading: 'കുടുംബ ചിത്രം ചേർക്കൂ',
+    uploadIntro: 'ഒരു സെഷനിൽ ഒരു ചിത്രം തുണ കാണിക്കും. നിങ്ങൾ നൽകുന്ന ഓർമ്മ അടിസ്ഥാനമാക്കി തുണ സ്നേഹത്തോടെ സംസാരിക്കും.',
+    choosePhoto: 'ചിത്രം തിരഞ്ഞെടുക്കൂ',
+    nameLabel: 'പേര്',
+    namePlaceholder: 'ഉദാ: മീര',
+    relLabel: 'ബന്ധം',
+    relPlaceholder: 'ഉദാ: ചെറുമകൾ',
+    storyLabel: 'ചെറിയ ഓർമ്മ',
+    storyPlaceholder: 'എവിടെ, എപ്പോൾ എടുത്ത ചിത്രമാണെന്ന് ചെറുതായി എഴുതൂ',
+    savePhoto: 'കുടുംബ ഓർമ്മ ചേർക്കൂ',
+    savedHeading: 'ചേർത്ത കുടുംബ ചിത്രങ്ങൾ',
+    empty: 'ഇതുവരെ ചിത്രങ്ങൾ ചേർത്തിട്ടില്ല.',
+    sampleBadge: 'മാതൃക',
+    remove: 'നീക്കം ചെയ്യൂ',
+    readError: 'ഈ ചിത്രം വായിക്കാനായില്ല. മറ്റൊരു ചിത്രം തിരഞ്ഞെടുക്കൂ.',
+    pickFirst: 'ദയവായി ഒരു ചിത്രം തിരഞ്ഞെടുക്കൂ.',
+    savedOk: 'കുടുംബ ഓർമ്മ ചേർത്തു! “സംസാരിക്കാം” പേജിൽ തുണ ഈ ചിത്രം കാണിക്കും.',
+    saveFailed: 'ചിത്രം ചേർക്കാനായില്ല. എല്ലാ വിവരങ്ങളും നൽകി വീണ്ടും ശ്രമിക്കൂ.',
+    loadFailed: 'ചിത്രങ്ങൾ ലോഡ് ചെയ്യാനായില്ല.',
+    deleteFailed: 'നീക്കം ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.',
+  },
+  en: {
+    title: 'Family — തുണ / Thuna',
+    uploadHeading: 'Add a family photo',
+    uploadIntro: 'Thuna shows one photo per session on the main screen and uses your short story gently as background.',
+    choosePhoto: 'Choose photo',
+    nameLabel: 'Name',
+    namePlaceholder: 'e.g. Meera',
+    relLabel: 'Relationship',
+    relPlaceholder: 'e.g. Granddaughter',
+    storyLabel: 'Short story',
+    storyPlaceholder: 'Write a short memory about when and where this was taken',
+    savePhoto: 'Save family photo',
+    savedHeading: 'Saved family photos',
+    empty: 'No photos saved yet.',
+    sampleBadge: 'Sample',
+    remove: 'Remove',
+    readError: 'Could not read this image. Please choose a JPG, PNG, or WebP photo.',
+    pickFirst: 'Please choose a photo first.',
+    savedOk: 'Family photo saved! Open Talk to see it on the companion screen.',
+    saveFailed: 'Could not save photo. Please check all fields and try again.',
+    loadFailed: 'Could not load family photos.',
+    deleteFailed: 'Could not remove photo. Please try again.',
+  },
+};
 
 const $ = id => document.getElementById(id);
+let language = 'ml';
 let preparedImageData = '';
+let cachedPhotos = [];
 
 function showNotice(text) {
   const box = $('family-notice');
@@ -27,11 +82,7 @@ function resizeImageFile(file) {
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
         const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-        if (dataUrl.length > 640000) {
-          resolve(canvas.toDataURL('image/jpeg', 0.65));
-        } else {
-          resolve(dataUrl);
-        }
+        resolve(dataUrl.length > 640000 ? canvas.toDataURL('image/jpeg', 0.65) : dataUrl);
       };
       img.src = reader.result;
     };
@@ -40,12 +91,14 @@ function resizeImageFile(file) {
 }
 
 function renderPhotos(photos) {
+  cachedPhotos = photos;
+  const copy = PAGE_COPY[language];
   const list = $('photo-list');
   list.innerHTML = '';
   if (!photos.length) {
     const empty = document.createElement('p');
     empty.className = 'lbl-en';
-    empty.textContent = 'ഇതുവരെ ചിത്രങ്ങൾ ചേർത്തിട്ടില്ല / No photos saved yet.';
+    empty.textContent = copy.empty;
     list.appendChild(empty);
     return;
   }
@@ -81,7 +134,7 @@ function renderPhotos(photos) {
     if (photo.isSample) {
       const pill = document.createElement('span');
       pill.className = 'sample-pill';
-      pill.textContent = 'മാതൃക / Sample';
+      pill.textContent = copy.sampleBadge;
       meta.appendChild(pill);
     }
 
@@ -94,7 +147,7 @@ function renderPhotos(photos) {
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'action-button danger';
-    removeBtn.innerHTML = '<span class="lbl-ml" lang="ml">നീക്കം ചെയ്യൂ</span><span class="lbl-en" lang="en">Remove</span>';
+    removeBtn.textContent = copy.remove;
     removeBtn.addEventListener('click', async () => {
       removeBtn.disabled = true;
       try {
@@ -108,7 +161,7 @@ function renderPhotos(photos) {
         await loadPhotos();
       } catch {
         removeBtn.disabled = false;
-        showNotice('നീക്കം ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കൂ. / Could not remove photo. Please try again.');
+        showNotice(PAGE_COPY[language].deleteFailed);
       }
     });
 
@@ -118,15 +171,26 @@ function renderPhotos(photos) {
   }
 }
 
+function applyLanguage(next, { persist = true } = {}) {
+  language = next === 'en' ? 'en' : 'ml';
+  if (persist) saveLanguage(language);
+  applyLanguageCopy(language, PAGE_COPY);
+  document.title = PAGE_COPY[language].title;
+  renderPhotos(cachedPhotos);
+}
+
 async function loadPhotos() {
   try {
     const res = await fetch('/api/photos');
     const data = await res.json();
     renderPhotos(Array.isArray(data.photos) ? data.photos : []);
   } catch {
-    showNotice('ചിത്രങ്ങൾ ലോഡ് ചെയ്യാനായില്ല. / Could not load family photos.');
+    showNotice(PAGE_COPY[language].loadFailed);
   }
 }
+
+$('lang-ml').addEventListener('click', () => applyLanguage('ml'));
+$('lang-en').addEventListener('click', () => applyLanguage('en'));
 
 $('photo-file').addEventListener('change', async event => {
   showNotice('');
@@ -143,7 +207,7 @@ $('photo-file').addEventListener('change', async event => {
   } catch {
     preparedImageData = '';
     $('photo-preview-box').classList.add('hidden');
-    showNotice('ഈ ചിത്രം വായിക്കാനായില്ല. മറ്റൊരു ചിത്രം തിരഞ്ഞെടുക്കൂ. / Could not read this image. Please choose a JPG, PNG, or WebP photo.');
+    showNotice(PAGE_COPY[language].readError);
   }
 });
 
@@ -151,7 +215,7 @@ $('photo-form').addEventListener('submit', async event => {
   event.preventDefault();
   showNotice('');
   if (!preparedImageData) {
-    showNotice('ദയവായി ഒരു ചിത്രം തിരഞ്ഞെടുക്കൂ. / Please choose a photo first.');
+    showNotice(PAGE_COPY[language].pickFirst);
     return;
   }
   const button = $('save-photo-button');
@@ -175,14 +239,15 @@ $('photo-form').addEventListener('submit', async event => {
     $('photo-form').reset();
     preparedImageData = '';
     $('photo-preview-box').classList.add('hidden');
-    showNotice('കുടുംബ ഓർമ്മ ചേർത്തു! ഇപ്പോൾ “സംസാരിക്കാം / Talk” പേജിൽ തുണ ഈ ചിത്രത്തെക്കുറിച്ച് ചോദിക്കും. / Family photo saved! Open Talk to see Thuna gently ask about it.');
+    showNotice(PAGE_COPY[language].savedOk);
     await loadPhotos();
   } catch {
-    showNotice('ചിത്രം ചേർക്കാനായില്ല. എല്ലാ വിവരങ്ങളും നൽകി വീണ്ടും ശ്രമിക്കൂ. / Could not save photo. Please check all fields and try again.');
+    showNotice(PAGE_COPY[language].saveFailed);
   } finally {
     button.disabled = false;
   }
 });
 
-renderTodayDate();
+const initialLang = initWelcomeScreen(picked => applyLanguage(picked, { persist: false }));
+applyLanguage(initialLang, { persist: false });
 loadPhotos();

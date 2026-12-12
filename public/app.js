@@ -7,39 +7,125 @@ import {
   recognitionSupported,
   speak,
 } from './speech.js';
-import { renderTodayDate } from './date.js';
+import {
+  applyLanguageCopy,
+  initWelcomeScreen,
+  saveLanguage,
+} from './i18n.js';
 
-const STATES = {
-  ready: { ml: 'സംസാരിക്കാൻ തയ്യാറാണ്', en: 'Ready to talk', micMl: 'സംസാരിക്കാൻ തൊടൂ', micEn: 'Tap to talk' },
-  listening: { ml: 'കേൾക്കുന്നുണ്ട്… പതുക്കെ പറയൂ', en: 'Listening… take your time', micMl: 'നിർത്താൻ വീണ്ടും തൊടൂ', micEn: 'Tap again when done' },
-  thinking: { ml: 'തുണ ആലോചിക്കുകയാണ്…', en: 'Thuna is thinking…', micMl: 'ഒരു നിമിഷം…', micEn: 'One moment…' },
-  speaking: { ml: 'തുണ സംസാരിക്കുകയാണ്…', en: 'Thuna is speaking…', micMl: 'വീണ്ടും സംസാരിക്കാൻ തൊടൂ', micEn: 'Tap to speak again' },
-};
-
-const ERRORS = {
-  unsupported: 'ഈ ബ്രൗസറിൽ മൈക്ക് കേൾക്കാനാവില്ല. “എഴുതി പറയാം” ഉപയോഗിക്കൂ. / Speech listening is not supported in this browser. Please use “Type instead”.',
-  'not-allowed': 'മൈക്കിന് അനുമതി നൽകൂ, പിന്നെ വീണ്ടും തൊടൂ. / Please allow microphone access, then tap again.',
-  'service-not-allowed': 'ശബ്ദ സേവനം ലഭ്യമല്ല. എഴുതി പറയാം. / Speech service is unavailable. You can type instead.',
-  'audio-capture': 'മൈക്ക് കണ്ടെത്താനായില്ല. എഴുതി പറയാം. / No microphone found. You can type instead.',
-  'no-speech': 'നന്നായി കേൾക്കാനായില്ല. സാരമില്ല, വീണ്ടും തൊട്ട് പറയൂ. / I did not catch that. That is okay, please tap and try again.',
-  network: 'ഇന്റർനെറ്റ് ബന്ധത്തിൽ ബുദ്ധിമുട്ടുണ്ട്. വീണ്ടും ശ്രമിക്കൂ. / Connection trouble. Please check your internet and try again.',
-  'language-not-supported': 'ഈ ഭാഷ ഇവിടെ കേൾക്കാനായില്ല. എഴുതി പറയാം. / This browser cannot listen in this language. Please type instead.',
-  'recognition-error': 'ഇപ്പോൾ കേൾക്കാനായില്ല. വീണ്ടും തൊടൂ. / Could not hear just now. Please tap again.',
-  'not-configured': 'AI കീ ഇതുവരെ ചേർത്തിട്ടില്ല. / Gemini API key is not configured yet.',
-  'provider-configuration': 'AI കീ പരിശോധിക്കൂ. / Please check the Gemini API key configuration.',
-  'model-unavailable': 'ഈ AI മോഡൽ ലഭ്യമല്ല. / This Gemini model is currently unavailable.',
-  quota: 'സൗജന്യ പരിധി ഇപ്പോൾ കഴിഞ്ഞു. അല്പം കഴിഞ്ഞ് ശ്രമിക്കൂ. / Free limit reached for now. Please try again later.',
-  'rate-limit': 'ഒരു ചെറിയ ഇടവേള എടുക്കാം. ഒരു മിനിറ്റ് കഴിഞ്ഞ് ശ്രമിക്കൂ. / Let us pause for a minute and try again.',
-  timeout: 'മറുപടിക്ക് അല്പം സമയമെടുക്കുന്നു. വീണ്ടും ശ്രമിക്കൂ. / The reply took too long. Please try again.',
-  'provider-unavailable': 'AI ഇപ്പോൾ ലഭ്യമല്ല. അല്പം കഴിഞ്ഞ് ശ്രമിക്കൂ. / Gemini is unavailable right now. Please try again soon.',
-  'empty-reply': 'ഇപ്പോൾ മറുപടി കിട്ടിയില്ല. വീണ്ടും ശ്രമിക്കൂ. / Could not get a reply just now. Please try again.',
-  'blocked-reply': 'മറ്റൊരു കാര്യം സംസാരിക്കാം. / Let us talk about something else.',
-  'invalid-request': 'ദയവായി ഒരു ചെറിയ സന്ദേശം പറയൂ. / Please send a short message.',
-  'too-long': 'സന്ദേശം അല്പം നീളമുള്ളതാണ്. / That message is a little too long.',
-  'missing-voice': 'ഈ ഉപകരണത്തിൽ ആ ഭാഷയുടെ ശബ്ദമില്ല. മറുപടി ഇവിടെ വായിക്കാം, അല്ലെങ്കിൽ ശബ്ദ ക്രമീകരണത്തിൽ മറ്റൊരു ശബ്ദം തിരഞ്ഞെടുക്കാം. / No voice found for this language on this device. You can read the reply here or pick another voice in Voice settings.',
-  'speech-unsupported': 'ഈ ബ്രൗസറിൽ വായിച്ചു കേൾപ്പിക്കാനാവില്ല. / This browser cannot read aloud.',
-  'speech-error': 'ശബ്ദം കേൾപ്പിക്കാനായില്ല. “വായിച്ചു കേൾക്കാം” വീണ്ടും തൊടൂ. / Could not play speech. Tap “Read aloud” to try again.',
-  'server-error': 'ഒരു ചെറിയ ബുദ്ധിമുട്ടുണ്ടായി. വീണ്ടും ശ്രമിക്കൂ. / Something went wrong. Please try again.',
+const PAGE_COPY = {
+  ml: {
+    title: 'തുണ / Thuna — എന്നും കൂടെ',
+    todayPhoto: 'ഇന്നത്തെ കുടുംബ ചിത്രം',
+    talkAboutPhoto: 'ഈ ചിത്രത്തെക്കുറിച്ച് സംസാരിക്കാം',
+    you: 'നിങ്ങൾ',
+    thuna: 'തുണ',
+    readAloud: 'വായിച്ചു കേൾക്കാം',
+    stop: 'നിർത്തൂ',
+    newChat: 'പുതിയ സംഭാഷണം',
+    voiceSettings: 'ശബ്ദ ക്രമീകരണം',
+    typeInstead: 'എഴുതി പറയാം',
+    help: 'സഹായം',
+    chooseVoice: 'ശബ്ദം തിരഞ്ഞെടുക്കൂ',
+    autoVoice: 'സ്വയം തിരഞ്ഞെടുത്ത സ്ത്രീ ശബ്ദം',
+    voicePitch: 'ശബ്ദത്തിന്റെ പിച്ച് (സാധാരണ 1.4)',
+    testVoice: 'ശബ്ദം കേൾക്കാം',
+    resetVoice: 'പഴയതുപോലെ (1.4)',
+    typePrompt: 'എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?',
+    typePlaceholder: 'ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ…',
+    send: 'അയയ്ക്കൂ',
+    helpText: 'മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.',
+    greeting: 'നമസ്കാരം, ഞാൻ തുണയാണ്. ഇന്ന് സുഖമാണോ?',
+    sampleVoice: 'നമസ്കാരം, ഞാൻ തുണയാണ്. എന്നും കൂടെയുണ്ട്.',
+    photoAskPrompt: 'ഈ കുടുംബ ചിത്രത്തെക്കുറിച്ച് എന്നോട് സ്നേഹത്തോടെ ഒരു ചോദ്യം ചോദിക്കൂ.',
+    states: {
+      ready: { status: 'സംസാരിക്കാൻ തയ്യാറാണ്', mic: 'സംസാരിക്കാൻ തൊടൂ' },
+      listening: { status: 'കേൾക്കുന്നുണ്ട്… പതുക്കെ പറയൂ', mic: 'നിർത്താൻ വീണ്ടും തൊടൂ' },
+      thinking: { status: 'തുണ ആലോചിക്കുകയാണ്…', mic: 'ഒരു നിമിഷം…' },
+      speaking: { status: 'തുണ സംസാരിക്കുകയാണ്…', mic: 'വീണ്ടും സംസാരിക്കാൻ തൊടൂ' },
+    },
+    errors: {
+      unsupported: 'ഈ ബ്രൗസറിൽ മൈക്ക് കേൾക്കാനാവില്ല. “എഴുതി പറയാം” ഉപയോഗിക്കൂ.',
+      'not-allowed': 'മൈക്കിന് അനുമതി നൽകൂ, പിന്നെ വീണ്ടും തൊടൂ.',
+      'service-not-allowed': 'ശബ്ദ സേവനം ലഭ്യമല്ല. എഴുതി പറയാം.',
+      'audio-capture': 'മൈക്ക് കണ്ടെത്താനായില്ല. എഴുതി പറയാം.',
+      'no-speech': 'നന്നായി കേൾക്കാനായില്ല. സാരമില്ല, വീണ്ടും തൊട്ട് പറയൂ.',
+      network: 'ഇന്റർനെറ്റ് ബന്ധത്തിൽ ബുദ്ധിമുട്ടുണ്ട്. വീണ്ടും ശ്രമിക്കൂ.',
+      'language-not-supported': 'ഈ ബ്രൗസറിന് മലയാളം കേൾക്കാനായില്ല. എഴുതി പറയാം.',
+      'recognition-error': 'ഇപ്പോൾ കേൾക്കാനായില്ല. വീണ്ടും തൊടൂ.',
+      'not-configured': 'AI കീ ഇതുവരെ ചേർത്തിട്ടില്ല.',
+      'provider-configuration': 'AI കീ പരിശോധിക്കൂ.',
+      'model-unavailable': 'ഈ AI മോഡൽ ഇപ്പോൾ ലഭ്യമല്ല.',
+      quota: 'സൗജന്യ പരിധി ഇപ്പോൾ കഴിഞ്ഞു. അല്പം കഴിഞ്ഞ് ശ്രമിക്കൂ.',
+      'rate-limit': 'ഒരു ചെറിയ ഇടവേള എടുക്കാം. ഒരു മിനിറ്റ് കഴിഞ്ഞ് ശ്രമിക്കൂ.',
+      timeout: 'മറുപടിക്ക് അല്പം സമയമെടുക്കുന്നു. വീണ്ടും ശ്രമിക്കൂ.',
+      'provider-unavailable': 'AI ഇപ്പോൾ ലഭ്യമല്ല. അല്പം കഴിഞ്ഞ് ശ്രമിക്കൂ.',
+      'empty-reply': 'ഇപ്പോൾ മറുപടി കിട്ടിയില്ല. വീണ്ടും ശ്രമിക്കൂ.',
+      'blocked-reply': 'നമുക്ക് മറ്റൊരു കാര്യം സംസാരിക്കാം.',
+      'invalid-request': 'ദയവായി ഒരു ചെറിയ സന്ദേശം പറയൂ.',
+      'too-long': 'സന്ദേശം അല്പം നീളമുള്ളതാണ്. ചെറുതായി പറയൂ.',
+      'missing-voice': 'ഈ ഉപകരണത്തിൽ മലയാള ശബ്ദമില്ല. മറുപടി ഇവിടെ വായിക്കാം, അല്ലെങ്കിൽ ശബ്ദ ക്രമീകരണത്തിൽ മറ്റൊരു ശബ്ദം തിരഞ്ഞെടുക്കാം.',
+      'speech-unsupported': 'ഈ ബ്രൗസറിൽ വായിച്ചു കേൾപ്പിക്കാനാവില്ല. മറുപടി ഇവിടെ വായിക്കാം.',
+      'speech-error': 'ശബ്ദം കേൾപ്പിക്കാനായില്ല. “വായിച്ചു കേൾക്കാം” വീണ്ടും തൊടൂ.',
+      'server-error': 'ഒരു ചെറിയ ബുദ്ധിമുട്ടുണ്ടായി. വീണ്ടും ശ്രമിക്കൂ.',
+    },
+  },
+  en: {
+    title: 'തുണ / Thuna — Always by your side',
+    todayPhoto: 'Today’s family photo',
+    talkAboutPhoto: 'Talk about this photo',
+    you: 'You',
+    thuna: 'Thuna',
+    readAloud: 'Read aloud',
+    stop: 'Stop',
+    newChat: 'New chat',
+    voiceSettings: 'Voice settings',
+    typeInstead: 'Type instead',
+    help: 'Help',
+    chooseVoice: 'Choose voice',
+    autoVoice: 'Auto (Recommended female voice)',
+    voicePitch: 'Voice pitch (default 1.4)',
+    testVoice: 'Test voice',
+    resetVoice: 'Reset (1.4)',
+    typePrompt: 'What would you like to say?',
+    typePlaceholder: 'Tell me about your day…',
+    send: 'Send message',
+    helpText: 'Tap the large microphone button and speak naturally. Tap again when done. Family members can add photos on the Family page above.',
+    greeting: 'Hello, I am Thuna. How are you feeling today?',
+    sampleVoice: 'Hello, I am Thuna, always by your side.',
+    photoAskPrompt: 'Please ask me gently about this family photo.',
+    states: {
+      ready: { status: 'Ready to talk', mic: 'Tap to talk' },
+      listening: { status: 'Listening… take your time', mic: 'Tap again when done' },
+      thinking: { status: 'Thuna is thinking…', mic: 'One moment…' },
+      speaking: { status: 'Thuna is speaking…', mic: 'Tap to speak again' },
+    },
+    errors: {
+      unsupported: 'Speech listening is not supported in this browser. Please use “Type instead”.',
+      'not-allowed': 'Please allow microphone access, then tap again.',
+      'service-not-allowed': 'Speech service is unavailable. You can type instead.',
+      'audio-capture': 'No microphone found. You can type instead.',
+      'no-speech': 'I did not catch that. That is okay, please tap and try again.',
+      network: 'Connection trouble. Please check your internet and try again.',
+      'language-not-supported': 'This browser cannot listen in this language. Please type instead.',
+      'recognition-error': 'Could not hear just now. Please tap again.',
+      'not-configured': 'Gemini API key is not configured yet.',
+      'provider-configuration': 'Please check the Gemini API key configuration.',
+      'model-unavailable': 'This Gemini model is currently unavailable.',
+      quota: 'Free limit reached for now. Please try again later.',
+      'rate-limit': 'Let us pause for a minute and try again.',
+      timeout: 'The reply took too long. Please try again.',
+      'provider-unavailable': 'Gemini is unavailable right now. Please try again soon.',
+      'empty-reply': 'Could not get a reply just now. Please try again.',
+      'blocked-reply': 'Let us talk about something else.',
+      'invalid-request': 'Please send a short message.',
+      'too-long': 'That message is a little too long.',
+      'missing-voice': 'No voice found for this language on this device. You can read the reply here or pick another voice in Voice settings.',
+      'speech-unsupported': 'This browser cannot read aloud. You can read the reply here.',
+      'speech-error': 'Could not play speech. Tap “Read aloud” to try again.',
+      'server-error': 'Something went wrong. Please try again.',
+    },
+  },
 };
 
 const $ = id => document.getElementById(id);
@@ -79,17 +165,6 @@ function saveVoicePrefs() {
   } catch {}
 }
 
-function openingGreeting() {
-  if (sessionPhoto) {
-    return language === 'ml'
-      ? 'നമസ്കാരം, ഞാൻ തുണയാണ്. ഈ ചിത്രത്തിൽ കാണുന്നത് ആരാണ്? ഇത് എപ്പോൾ എടുത്തതാണെന്ന് ഓർമ്മയുണ്ടോ?'
-      : 'Hello, I am Thuna. Who is this in the photo? Do you remember when this was taken?';
-  }
-  return language === 'ml'
-    ? 'നമസ്കാരം, ഞാൻ തുണയാണ്. ഇന്ന് സുഖമാണോ?'
-    : 'Hello, I am Thuna. How are you feeling today?';
-}
-
 function photoContextPayload() {
   if (!sessionPhoto) return null;
   return {
@@ -101,24 +176,24 @@ function photoContextPayload() {
 
 function notice(code) {
   const el = $('notice');
-  el.textContent = code ? (ERRORS[code] || ERRORS['server-error']) : '';
+  const dict = PAGE_COPY[language].errors;
+  el.textContent = code ? (dict[code] || dict['server-error']) : '';
   el.classList.toggle('hidden', !code);
 }
 
 function setPhase(next) {
   phase = next;
-  const info = STATES[next] || STATES.ready;
+  const info = PAGE_COPY[language].states[next] || PAGE_COPY[language].states.ready;
   const busy = next === 'thinking' || next === 'listening';
   $('avatar-frame').setAttribute('data-phase', next);
   $('state-badge').setAttribute('data-phase', next);
-  $('status-ml').textContent = info.ml;
-  $('status-en').textContent = info.en;
-  $('mic-ml').textContent = info.micMl;
-  $('mic-en').textContent = info.micEn;
+  $('status-text').textContent = info.status;
+  $('mic-label').textContent = info.mic;
   $('mic-icon').classList.toggle('hidden', next === 'listening');
   $('stop-icon').classList.toggle('hidden', next !== 'listening');
   mic.disabled = next === 'thinking';
   mic.setAttribute('aria-pressed', String(next === 'listening'));
+  mic.setAttribute('aria-label', info.mic);
   $('replay-button').disabled = next !== 'ready' || !currentReply;
   $('stop-speaking').classList.toggle('hidden', next !== 'speaking');
   $('ask-photo-button').disabled = busy;
@@ -149,7 +224,7 @@ function renderSessionPhoto() {
     return;
   }
   $('memory-image').src = sessionPhoto.imageData;
-  $('memory-image').alt = `Family photo of ${sessionPhoto.name}`;
+  $('memory-image').alt = sessionPhoto.name;
   card.classList.remove('hidden');
 }
 
@@ -184,7 +259,7 @@ function resetConversation(advancePhoto = false) {
     pickSessionPhoto(true);
   }
   history = [];
-  currentReply = openingGreeting();
+  currentReply = PAGE_COPY[language].greeting;
   $('reply-text').textContent = currentReply;
   $('user-text').textContent = '';
   $('you-block').classList.add('hidden');
@@ -193,14 +268,35 @@ function resetConversation(advancePhoto = false) {
   setPhase('ready');
 }
 
-function switchLanguage(next) {
-  if (next !== 'ml' && next !== 'en') return;
-  language = next;
-  document.documentElement.lang = language;
-  $('lang-ml').setAttribute('aria-pressed', String(language === 'ml'));
-  $('lang-en').setAttribute('aria-pressed', String(language === 'en'));
-  try { sessionStorage.setItem('thuna-lang', language); } catch {}
-  resetConversation(false);
+async function populateVoiceSelect() {
+  const select = $('voice-select');
+  const voices = await listVoices();
+  select.innerHTML = '';
+  const autoOpt = document.createElement('option');
+  autoOpt.value = '';
+  autoOpt.textContent = PAGE_COPY[language].autoVoice;
+  select.appendChild(autoOpt);
+  for (const voice of voices) {
+    const opt = document.createElement('option');
+    opt.value = voice.voiceURI || voice.name;
+    opt.textContent = `${voice.name} (${voice.lang})`;
+    select.appendChild(opt);
+  }
+  select.value = voiceURI;
+  if (select.value !== voiceURI) {
+    voiceURI = '';
+    select.value = '';
+  }
+}
+
+function applyLanguage(next, { persist = true, reset = true } = {}) {
+  language = next === 'en' ? 'en' : 'ml';
+  if (persist) saveLanguage(language);
+  applyLanguageCopy(language, PAGE_COPY);
+  document.title = PAGE_COPY[language].title;
+  populateVoiceSelect();
+  if (reset) resetConversation(false);
+  else setPhase(phase);
 }
 
 function playText(text) {
@@ -248,7 +344,7 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
     $('you-block').classList.remove('hidden');
     $('user-text').textContent = message;
   }
-  $('reply-text').textContent = language === 'ml' ? 'തുണ ആലോചിക്കുകയാണ്…' : 'Thuna is thinking…';
+  $('reply-text').textContent = PAGE_COPY[language].states.thinking.status;
   currentReply = '';
   setPhase('thinking');
   const token = epoch;
@@ -289,27 +385,6 @@ async function sendMessage(raw, { hideUserText = false } = {}) {
   } finally {
     clearTimeout(timeout);
     if (requestController === controller) requestController = null;
-  }
-}
-
-async function populateVoiceSelect() {
-  const select = $('voice-select');
-  const voices = await listVoices();
-  select.innerHTML = '';
-  const autoOpt = document.createElement('option');
-  autoOpt.value = '';
-  autoOpt.textContent = 'Auto — Female Malayalam / Indian English preferred';
-  select.appendChild(autoOpt);
-  for (const voice of voices) {
-    const opt = document.createElement('option');
-    opt.value = voice.voiceURI || voice.name;
-    opt.textContent = `${voice.name} (${voice.lang})`;
-    select.appendChild(opt);
-  }
-  select.value = voiceURI;
-  if (select.value !== voiceURI) {
-    voiceURI = '';
-    select.value = '';
   }
 }
 
@@ -362,18 +437,15 @@ mic.addEventListener('click', () => {
   }
 });
 
-$('lang-ml').addEventListener('click', () => switchLanguage('ml'));
-$('lang-en').addEventListener('click', () => switchLanguage('en'));
+$('lang-ml').addEventListener('click', () => applyLanguage('ml'));
+$('lang-en').addEventListener('click', () => applyLanguage('en'));
 $('replay-button').addEventListener('click', () => playText(currentReply));
 $('stop-speaking').addEventListener('click', () => { stopAudio(); setPhase('ready'); });
 $('reset-button').addEventListener('click', () => resetConversation(true));
 
 $('ask-photo-button').addEventListener('click', () => {
   if (!sessionPhoto) return;
-  const prompt = language === 'ml'
-    ? 'ഈ കുടുംബ ചിത്രത്തെക്കുറിച്ച് എന്നോട് സ്നേഹത്തോടെ ഒരു ചോദ്യം ചോദിക്കൂ.'
-    : 'Please ask me gently about this family photo, like who is in it or if I remember when it was taken.';
-  sendMessage(prompt, { hideUserText: true });
+  sendMessage(PAGE_COPY[language].photoAskPrompt, { hideUserText: true });
 });
 
 $('voice-toggle').addEventListener('click', () => {
@@ -392,10 +464,7 @@ $('pitch-range').addEventListener('input', event => {
 });
 
 $('test-voice-button').addEventListener('click', () => {
-  const sampleText = language === 'ml'
-    ? 'നമസ്കാരം, ഞാൻ തുണയാണ്. എന്നും കൂടെയുണ്ട്.'
-    : 'Hello, I am Thuna, always by your side.';
-  playText(sampleText);
+  playText(PAGE_COPY[language].sampleVoice);
 });
 
 $('reset-voice-button').addEventListener('click', () => {
@@ -424,32 +493,15 @@ $('help-toggle').addEventListener('click', () => {
 
 window.addEventListener('pagehide', cancelActivity);
 
-renderTodayDate();
 loadVoicePrefs();
-populateVoiceSelect();
-
-try {
-  const savedLang = sessionStorage.getItem('thuna-lang');
-  if (savedLang === 'en' || savedLang === 'ml') language = savedLang;
-} catch {}
-document.documentElement.lang = language;
-$('lang-ml').setAttribute('aria-pressed', String(language === 'ml'));
-$('lang-en').setAttribute('aria-pressed', String(language === 'en'));
-
-currentReply = openingGreeting();
-$('reply-text').textContent = currentReply;
-setPhase('ready');
+const initialLang = initWelcomeScreen(picked => applyLanguage(picked, { persist: false, reset: true }));
+applyLanguage(initialLang, { persist: false, reset: true });
 
 fetch('/api/photos')
   .then(res => res.json())
   .then(data => {
     allPhotos = Array.isArray(data.photos) ? data.photos : [];
     pickSessionPhoto(false);
-    if (!history.length && phase === 'ready') {
-      currentReply = openingGreeting();
-      $('reply-text').textContent = currentReply;
-      $('replay-button').disabled = !currentReply;
-    }
   })
   .catch(() => {});
 
