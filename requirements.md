@@ -29,6 +29,15 @@ Thumbi (തുമ്പി) is a two-day hackathon voice companion for older adu
 - Family contains consistent cards for family summary, aggregate memory trends, photo upload and saved photos, reminder setup/records, optional mood, test-summary sending, fall simulation, and the full data/privacy explanation. Talk keeps reminder and fall alert dialogs active; moving setup must not stop alerts or care-event collection.
 - `/about`: show the exact user-provided English or Malayalam passage in the chosen language. It describes the intended companion scope; do not treat it as authorization to add unrequested features.
 
+## Daily routine
+
+- Family adds a daily activity and local time, with Edit, Save changes, Cancel and Delete. Keep the existing design, mascot, language behavior and other features unchanged.
+- Talk adds one large “Now / Next” card. Now is the latest scheduled item at or before the current local minute today; before the first item it shows no current item. Next is the next later item, wrapping to the first item tomorrow after the last one. This describes the schedule, not verified activity completion.
+- Tapping the card reads a short selected-language summary using the existing voice settings and speech fallback. Do not automatically speak routines or interrupt active listening, AI requests, recall questions or alert dialogs.
+- Include four fictional examples: breakfast, tablet, walk, and call family at 8 PM. Mark them “Sample” (മാതൃക in Malayalam). Keep custom names in the language in which they were entered; Family can edit a name separately in each language. If no name exists in the selected language, show a localized generic name rather than the other language's text.
+- Persist schedules in this browser only, shared between Talk and Family on the same origin. Deleted samples must not reappear after refresh, including when all items are deleted. Refresh the card on time changes, foreground return, stored schedule changes and language switch.
+- Routines are not alarms, medicine confirmations or medical instructions. Use their own storage key; do not send them to Gemini, Telegram or the care server, and do not alter existing reminders.
+
 ## Daily reminders
 
 - On the Family page, allow a medicine or meal reminder at a selected local time; repeat daily until removed. No dose recommendations, medication names, or real patient data are needed for this prototype.

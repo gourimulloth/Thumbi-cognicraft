@@ -9,6 +9,7 @@ import { createCareClient, initCare } from './care.js';
 import { initReminders } from './reminders.js';
 import { clampPitch, DEFAULT_PITCH, DEFAULT_RATE, speak } from './speech.js';
 import { RECALL_COPY } from './recall.js';
+import { initFamilyRoutine } from './routine.js';
 
 const PAGE_COPY = {
   ml: {
@@ -76,6 +77,7 @@ let cachedPhotos = [];
 let cachedCare = null;
 let dashboardError = false;
 let dashboardLoading = true;
+const routineManager = initFamilyRoutine({ language });
 const careClient = createCareClient();
 let careManager = null;
 let speechController = null;
@@ -226,6 +228,7 @@ function applyLanguage(next, { persist = true } = {}) {
   stopSpeech();
   applyLanguageCopy(language, PAGE_COPY);
   reminderManager.setLanguage(language);
+  routineManager.setLanguage(language);
   if (persist) careManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   showNotice('');

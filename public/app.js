@@ -16,6 +16,7 @@ import {
 import { initReminders } from './reminders.js';
 import { initRecallDemo } from './recall-talk.js';
 import { initCare } from './care.js';
+import { initTalkRoutine } from './routine.js';
 
 const PAGE_COPY = {
   ml: {
@@ -159,6 +160,13 @@ let speechRetry = null;
 let voiceURI = '';
 let voicePitch = DEFAULT_PITCH;
 let careManager = null;
+const routineManager = initTalkRoutine({
+  getLanguage: () => language,
+  speak: text => {
+    if (recallDemo.active || $('reminder-dialog').open || $('fall-dialog').open) return;
+    playText(text);
+  },
+});
 const recallDemo = initRecallDemo({
   getLanguage: () => language,
   getPhoto: () => sessionPhoto,
@@ -249,6 +257,7 @@ function setPhase(next) {
   phase = next;
   const info = PAGE_COPY[language].states[next] || PAGE_COPY[language].states.ready;
   const busy = next === 'thinking' || next === 'listening';
+  routineManager.setBusy(busy || recallDemo.active);
   avatar.setAttribute('data-phase', next);
   avatar.disabled = next === 'thinking';
   avatar.setAttribute('aria-pressed', String(next === 'listening'));
@@ -403,6 +412,7 @@ function applyLanguage(next, { persist = true } = {}) {
   loadVoicePrefs();
   applyLanguageCopy(language, PAGE_COPY);
   reminderManager.setLanguage(language);
+  routineManager.setLanguage(language);
   document.title = PAGE_COPY[language].title;
   renderSessionPhoto();
   populateVoiceSelect();

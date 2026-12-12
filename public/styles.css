@@ -1540,3 +1540,81 @@ textarea:focus-visible {
   .talk-page #send-button { margin-left: auto; }
   .family-page .section-card { padding: 18px 16px; }
 }
+
+/* Daily routine: separate from reminders; no existing layout selectors change. */
+.routine-talk-card {
+  width: 100%;
+  margin: 10px 0;
+}
+.routine-talk-card h2 {
+  margin: 0 0 10px;
+  font-size: 30px;
+  line-height: 1.4;
+}
+.routine-card-button {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 22px;
+  gap: 18px;
+  border: 3px solid var(--gold);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--green);
+  text-align: left;
+  box-shadow: 0 6px 18px rgba(133, 91, 18, 0.08);
+}
+.routine-card-button:hover:not(:disabled) { background: var(--cream-soft); }
+.routine-slot {
+  display: flex;
+  flex: 1 1 240px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.routine-slot-label { font-size: 26px; font-weight: 700; color: var(--green-soft); }
+.routine-slot-name { font-size: 32px; line-height: 1.5; overflow-wrap: anywhere; }
+.routine-slot-time { font-size: 26px; font-weight: 700; }
+.routine-card-hint { flex-basis: 100%; font-size: 24px; font-weight: 600; }
+.routine-slot .sample-pill { margin-top: 0; }
+.routine-form,
+.routine-list { display: flex; flex-direction: column; gap: 16px; }
+.routine-note { font-size: 24px; color: var(--green-soft); }
+.routine-manager .field-group label { font-size: 24px; font-weight: 700; }
+.routine-manager input[type="time"] {
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: var(--cream);
+  color: var(--green);
+  font-size: 26px;
+}
+.routine-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border: 2px solid var(--gold-line);
+  border-radius: 16px;
+  background: var(--cream);
+}
+.routine-item-info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; flex: 1 1 220px; }
+.routine-item-name { font-size: 28px; line-height: 1.5; overflow-wrap: anywhere; }
+.routine-item-time { font-size: 26px; color: var(--green-soft); font-weight: 700; }
+.routine-item-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.routine-item-actions .action-button { flex: 1 1 auto; min-height: 64px; }
+.routine-empty, #routine-status { margin: 0; font-size: 24px; }
+#routine-status:empty { display: none; }
+@media (max-width: 640px) {
+  .routine-card-button { flex-direction: column; padding: 18px 16px; }
+  .routine-slot { flex-basis: auto; }
+  .routine-slot + .routine-slot { border-top: 2px solid var(--gold-line); padding-top: 16px; }
+  .routine-slot-name { font-size: 30px; }
+  .routine-item { flex-direction: column; align-items: stretch; }
+  .routine-item-info { flex-basis: auto; }
+}

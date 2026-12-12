@@ -53,6 +53,7 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
   class Utterance { constructor(text) { this.text = text; } }
   const win = new EventTarget();
   win.setInterval = () => 0;
+  win.clearInterval = () => {};
   win.SpeechRecognition = Recognition;
   win.SpeechSynthesisUtterance = Utterance;
   win.speechSynthesis = {
@@ -89,6 +90,8 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     await settle();
     assert.equal(elements['reminder-form'], undefined);
     assert.equal(elements['recall-panel'], undefined);
+    assert.equal(elements['routine-card-title'].textContent, 'Now / Next');
+    assert.equal(spoken.length, 0, 'routine must not speak on load');
     for (const panel of ['voice-panel', 'type-form', 'help-panel']) elements[panel].classList.add('hidden');
     elements['type-toggle'].click();
     assert.equal(elements['type-form'].classes.has('hidden'), false);
@@ -99,6 +102,7 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     elements['avatar-frame'].click();
     assert.equal(recording.lang, 'en-IN');
     assert.equal(elements['avatar-frame'].attributes['data-phase'], 'listening');
+    assert.equal(elements['routine-card-button'].disabled, true);
     assert.equal(elements['avatar-frame'].attributes['aria-pressed'], 'true');
     elements['mic-button'].click();
     assert.equal(elements['avatar-frame'].attributes['data-phase'], 'ready');
@@ -109,6 +113,9 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(spoken[1].text, 'What day is it today?');
     assert.equal(elements['reply-text'].textContent, 'What day is it today?');
     assert.equal(elements['recall-inline'].classes.has('hidden'), false);
+    const speechBeforeRecallTap = spoken.length;
+    elements['routine-card-button'].click(); await settle();
+    assert.equal(spoken.length, speechBeforeRecallTap, 'routine must not interrupt recall');
     assert.match(elements['recall-privacy'].textContent, /Raw answers are not saved; summary indicators are stored/);
     elements['history-toggle'].click();
     assert.equal(elements['history-dialog'].open, true);
@@ -147,6 +154,7 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(elements['message-input'].value, '');
     assert.equal(elements['user-text'].textContent, '');
     assert.equal(elements['recall-progress'].textContent, '');
+    assert.equal(elements['routine-card-title'].textContent, 'ഇപ്പോൾ / അടുത്തത്');
     assert.match(elements['recall-privacy'].textContent, /ഉത്തരങ്ങൾ സൂക്ഷിക്കില്ല/);
     assert.equal(elements['history-list'].children.length, 1);
     assert.equal(elements['avatar-frame'].attributes['aria-label'], 'തുമ്പി. സംസാരിക്കാൻ തൊടൂ');
@@ -226,6 +234,25 @@ test('actual app intercepts raw recall, sends only complete aggregate indicators
     assert.equal(elements['avatar-frame'].attributes['aria-label'], 'Thumbi. Tap to talk');
     elements['lang-ml'].click();
     assert.equal(elements['reply-text'].textContent, 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?');
+
+    const chatBeforeRoutine = chatRequests().length;
+    const recallBeforeRoutine = requests.filter(request => request.url === '/api/care/events' && JSON.parse(request.body).type === 'recall').length;
+    let speechBeforeRoutine = spoken.length;
+    elements['routine-card-button'].click();
+    await new Promise(resolve => setTimeout(resolve, 320)); await settle();
+    assert.ok(spoken.length > speechBeforeRoutine);
+    assert.ok(spoken.slice(speechBeforeRoutine).every(item => item.lang === 'ml-IN' && item.pitch === 1.0 && item.rate === 0.85));
+    assert.ok(!/[A-Za-z]/.test(spoken.slice(speechBeforeRoutine).map(item => item.text).join(' ')));
+    assert.equal(elements['reply-text'].textContent, 'നമസ്കാരം, ഞാൻ തുമ്പിയാണ്. ഇന്ന് സുഖമാണോ?');
+    elements['lang-en'].click();
+    speechBeforeRoutine = spoken.length;
+    elements['routine-card-button'].click();
+    await new Promise(resolve => setTimeout(resolve, 320)); await settle();
+    assert.ok(spoken.slice(speechBeforeRoutine).every(item => item.lang === 'en-IN'));
+    assert.ok(!/[\u0d00-\u0d7f]/.test(spoken.slice(speechBeforeRoutine).map(item => item.text).join(' ')));
+    assert.equal(chatRequests().length, chatBeforeRoutine);
+    assert.equal(requests.filter(request => request.url === '/api/care/events' && JSON.parse(request.body).type === 'recall').length, recallBeforeRoutine);
+    elements['lang-ml'].click();
 
     // A due reminder takes priority and clears the unfinished recall flow.
     elements['recall-demo'].click();

@@ -144,6 +144,26 @@
         </h2>
         <div id="photo-list" class="photo-list"></div>
       </section>
+      <section class="section-card routine-manager" aria-labelledby="routine-heading">
+        <h2 id="routine-heading" class="section-title">ദിവസചര്യ</h2>
+        <p id="routine-note" class="routine-note"></p>
+        <form id="routine-form" class="routine-form">
+          <div class="field-group">
+            <label id="routine-title-label" for="routine-title">എന്താണ് ചെയ്യേണ്ടത്?</label>
+            <input id="routine-title" type="text" maxlength="80" required autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label id="routine-time-label" for="routine-time">സമയം</label>
+            <input id="routine-time" type="time" required>
+          </div>
+          <div class="button-row">
+            <button id="routine-submit" class="action-button primary" type="submit">ദിവസചര്യ ചേർക്കൂ</button>
+            <button id="routine-cancel" class="action-button hidden" type="button">വേണ്ട</button>
+          </div>
+        </form>
+        <p id="routine-status" role="status" aria-live="polite"></p>
+        <div id="routine-list" class="routine-list"></div>
+      </section>
       <section class="section-card reminders-card" aria-labelledby="reminders-heading">
         <h2 id="reminders-heading" class="section-title"><span class="lbl-ml" data-reminder-copy="heading">മരുന്നും ഭക്ഷണവും ഓർമ്മിപ്പിക്കൽ</span></h2>
         <p class="reminder-note" data-reminder-copy="note">ഓർമ്മിപ്പിക്കൽ സമയത്ത് ഈ പേജ് തുറന്നിരിക്കണം.</p>

@@ -21,6 +21,7 @@ class Element extends EventTarget {
   close() { this.open = false; }
   reset() {}
   click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
+  focus() {}
   submit() { this.dispatchEvent(new Event('submit', { cancelable: true })); }
 }
 const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)); };
@@ -85,6 +86,15 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.match(privacy.textContent, /counts and timing are saved locally/);
     assert.equal(requests.filter(item => item.url.endsWith('/test')).length, 0, 'no send on load');
 
+    assert.equal(elements['routine-list'].children.length, 4);
+    assert.equal(elements['routine-heading'].textContent, 'Daily routine');
+    const requestsBeforeRoutine = requests.length;
+    elements['routine-title'].value = 'Sample rest'; elements['routine-time'].value = '14:00';
+    elements['routine-form'].submit(); await settle();
+    assert.equal(JSON.parse(stored.get('thumbi-daily-routine')).length, 5);
+    assert.equal(elements['routine-list'].children.length, 5);
+    assert.equal(requests.length, requestsBeforeRoutine, 'routine must not send care or Telegram events');
+
     elements['reminder-kind'].value = 'medicine'; elements['reminder-time'].value = '23:59';
     elements['reminder-form'].submit(); await settle();
     assert.equal(JSON.parse(stored.get('thumbi-reminders')).length, 1);
@@ -96,6 +106,9 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(stored.get('thumbi-lang'), 'ml');
     assert.equal(doc.documentElement.lang, 'ml');
     assert.ok(!/[A-Za-z]/.test(privacy.textContent));
+    assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
+    assert.equal(elements['routine-status'].textContent, '');
+    assert.equal(elements['routine-list'].children[0].children[0].children[0].textContent, 'പ്രഭാതഭക്ഷണം');
     assert.match(elements['family-speech-status'].textContent, /മിനിറ്റ്/);
     assert.match(elements['send-test-summary'].textContent, /പരീക്ഷണ സംഗ്രഹം/);
     assert.match(elements['photo-list'].children[0].children[0].children[1].children[0].textContent, /മീര/);
