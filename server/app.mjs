@@ -3,8 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep, extname } from 'node:path';
 import { CompanionError, DEFAULT_MODEL, getCompanionReply } from './companion.mjs';
+import { createPhotoStore } from './photos.mjs';
 
 const PUBLIC_DIR = resolve(fileURLToPath(new URL('../public/', import.meta.url)));
+const DEFAULT_PHOTOS_FILE = resolve(fileURLToPath(new URL('../data/photos.json', import.meta.url)));
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -16,7 +18,7 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req) {
+async function readJson(req, maxBytes = 24000) {
   if (!req.headers['content-type']?.startsWith('application/json')) {
     throw new CompanionError('invalid-request', 415);
   }
@@ -24,7 +26,7 @@ async function readJson(req) {
   let length = 0;
   for await (const chunk of req) {
     length += chunk.length;
-    if (length > 24000) throw new CompanionError('too-long', 413);
+    if (length > maxBytes) throw new CompanionError('too-long', 413);
     buffers.push(chunk);
   }
   try { return JSON.parse(Buffer.concat(buffers).toString('utf8')); }
@@ -48,10 +50,28 @@ export function validateChat(body) {
     }
     return { role: entry.role, text: entry.text.trim() };
   });
-  return { message, language: body.language, history: safeHistory };
+  let photoContext = null;
+  if (body.photoContext !== undefined && body.photoContext !== null) {
+    const ctx = body.photoContext;
+    if (typeof ctx !== 'object') throw new CompanionError('invalid-request', 400);
+    const name = typeof ctx.name === 'string' ? ctx.name.trim() : '';
+    const relationship = typeof ctx.relationship === 'string' ? ctx.relationship.trim() : '';
+    const story = typeof ctx.story === 'string' ? ctx.story.trim() : '';
+    if (!name || name.length > 80 || !relationship || relationship.length > 80 || !story || story.length > 500) {
+      throw new CompanionError('invalid-request', 400);
+    }
+    photoContext = { name, relationship, story };
+  }
+  return { message, language: body.language, history: safeHistory, photoContext };
 }
 
-export function createApp({ apiKey = process.env.GEMINI_API_KEY, model = process.env.GEMINI_MODEL || DEFAULT_MODEL, fetchImpl = fetch, rateLimit = 8 } = {}) {
+export function createApp({
+  apiKey = process.env.GEMINI_API_KEY,
+  model = process.env.GEMINI_MODEL || DEFAULT_MODEL,
+  fetchImpl = fetch,
+  rateLimit = 8,
+  photoStore = createPhotoStore({ filePath: DEFAULT_PHOTOS_FILE }),
+} = {}) {
   const requests = new Map();
   return createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -63,6 +83,33 @@ export function createApp({ apiKey = process.env.GEMINI_API_KEY, model = process
       const pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
       if (req.method === 'GET' && pathname === '/api/health') {
         json(res, 200, { ok: true, geminiConfigured: Boolean(apiKey), model });
+        return;
+      }
+      if (pathname === '/api/photos') {
+        if (req.method === 'GET') {
+          json(res, 200, { photos: await photoStore.list() });
+          return;
+        }
+        if (req.method === 'POST') {
+          if (req.headers['sec-fetch-site'] === 'cross-site') {
+            json(res, 403, { error: 'invalid-request' }); return;
+          }
+          const body = await readJson(req, 800000);
+          const photo = await photoStore.add(body);
+          json(res, 201, { photo });
+          return;
+        }
+        json(res, 405, { error: 'method-not-allowed' }); return;
+      }
+      if (pathname.startsWith('/api/photos/')) {
+        if (req.method !== 'DELETE') { json(res, 405, { error: 'method-not-allowed' }); return; }
+        if (req.headers['sec-fetch-site'] === 'cross-site') {
+          json(res, 403, { error: 'invalid-request' }); return;
+        }
+        const id = pathname.slice('/api/photos/'.length);
+        if (!id || id.includes('/')) { json(res, 400, { error: 'invalid-request' }); return; }
+        const removed = await photoStore.remove(id);
+        json(res, removed ? 200 : 404, removed ? { ok: true } : { error: 'not-found' });
         return;
       }
       if (pathname === '/api/chat') {
@@ -93,7 +140,8 @@ export function createApp({ apiKey = process.env.GEMINI_API_KEY, model = process
       if (pathname.split('/').some(part => part.startsWith('.') && part !== '')) {
         json(res, 404, { error: 'not-found' }); return;
       }
-      const page = pathname === '/' ? 'index.html' : (pathname === '/about' || pathname === '/about/') ? 'about.html' : `.${pathname}`;
+      const routes = { '/': 'index.html', '/family': 'family.html', '/family/': 'family.html', '/about': 'about.html', '/about/': 'about.html' };
+      const page = routes[pathname] || `.${pathname}`;
       const file = resolve(PUBLIC_DIR, page);
       if (!file.startsWith(`${PUBLIC_DIR}${sep}`)) {
         json(res, 404, { error: 'not-found' }); return;

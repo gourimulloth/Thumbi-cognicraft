@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chooseVoice, transcriptFromResults, listen } from '../public/speech.js';
+import {
+  DEFAULT_PITCH,
+  DEFAULT_RATE,
+  chooseVoice,
+  clampPitch,
+  transcriptFromResults,
+  listen,
+} from '../public/speech.js';
 
 function result(text, isFinal) {
   const entry = [{ transcript: text }];
@@ -8,12 +15,25 @@ function result(text, isFinal) {
   return entry;
 }
 
-test('voice selection prefers the exact locale and never substitutes English for Malayalam', () => {
-  const englishUS = { lang: 'en-US', name: 'US' };
-  const englishIndia = { lang: 'en-IN', name: 'India' };
-  const malayalam = { lang: 'ml-IN', name: 'Malayalam' };
-  assert.equal(chooseVoice([englishUS, englishIndia, malayalam], 'en'), englishIndia);
-  assert.equal(chooseVoice([englishUS, malayalam], 'ml'), malayalam);
+test('voice defaults use pitch 1.4 and rate 0.9 and clamp user pitch safely', () => {
+  assert.equal(DEFAULT_PITCH, 1.4);
+  assert.equal(DEFAULT_RATE, 0.9);
+  assert.equal(clampPitch(1.6), 1.6);
+  assert.equal(clampPitch(9), 2);
+  assert.equal(clampPitch(0.1), 0.5);
+  assert.equal(clampPitch('bad'), 1.4);
+});
+
+test('voice selection prefers female Malayalam or Indian English voices, honors user override, and never substitutes English for Malayalam', () => {
+  const englishMale = { lang: 'en-IN', name: 'Microsoft Ravi - English (India)', voiceURI: 'ravi' };
+  const englishFemale = { lang: 'en-IN', name: 'Microsoft Heera - English (India)', voiceURI: 'heera' };
+  const englishUS = { lang: 'en-US', name: 'Microsoft Zira', voiceURI: 'zira' };
+  const mlMale = { lang: 'ml-IN', name: 'Microsoft Midhun - Malayalam', voiceURI: 'midhun' };
+  const mlFemale = { lang: 'ml-IN', name: 'Microsoft Sobhana - Malayalam', voiceURI: 'sobhana' };
+
+  assert.equal(chooseVoice([englishMale, englishFemale, englishUS], 'en'), englishFemale);
+  assert.equal(chooseVoice([mlMale, mlFemale, englishUS], 'ml'), mlFemale);
+  assert.equal(chooseVoice([englishMale, englishFemale], 'en', 'ravi'), englishMale);
   assert.equal(chooseVoice([englishUS], 'ml'), null);
   assert.equal(chooseVoice([], 'en'), null);
 });

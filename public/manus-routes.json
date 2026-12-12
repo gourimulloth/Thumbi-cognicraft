@@ -1,6 +1,7 @@
 {
   "routes": [
     { "path": "/", "title": "Thuna — Voice Companion" },
+    { "path": "/family", "title": "Thuna — Family Photos" },
     { "path": "/about", "title": "About Thuna" }
   ]
 }

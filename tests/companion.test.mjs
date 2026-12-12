@@ -5,12 +5,24 @@ import { SYSTEM_PROMPT, buildRequest, shortReply, getCompanionReply } from '../s
 const sample = { message: 'I enjoyed some tea.', language: 'en', history: [], apiKey: 'test-only-not-a-real-key' };
 const response = (text, extra = {}) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, ...extra }] }), { status: 200 });
 
-test('retains the exact requested prompt and adds the non-diagnosis boundary', () => {
-  assert.equal(SYSTEM_PROMPT, 'You are a warm, patient companion for an elderly person. Speak in short, simple sentences. Ask one question at a time. Never correct them. If they seem confused, reassure them gently.');
+test('retains Thuna granddaughter personality and non-diagnosis boundary', () => {
+  assert.match(SYSTEM_PROMPT, /warm, kind granddaughter/);
+  assert.match(SYSTEM_PROMPT, /Ask one question at a time/);
+  assert.match(SYSTEM_PROMPT, /Never correct them/);
   const instruction = buildRequest('Hello', 'en').systemInstruction.parts[0].text;
   assert.ok(instruction.startsWith(SYSTEM_PROMPT));
   assert.match(instruction, /Never claim to diagnose dementia/);
-  assert.match(instruction, /Reply only in simple, natural English/);
+  assert.match(instruction, /changes to discuss with a doctor/);
+  assert.match(instruction, /simple, natural English/);
+});
+
+test('includes family photo story gently as reminiscence background when provided', () => {
+  const photo = { name: 'Meera', relationship: 'Granddaughter', story: 'Onam morning pookkalam in Thrissur.' };
+  const instruction = buildRequest('Who is that?', 'en', [], photo).systemInstruction.parts[0].text;
+  assert.match(instruction, /Meera/);
+  assert.match(instruction, /Granddaughter/);
+  assert.match(instruction, /Onam morning pookkalam in Thrissur/);
+  assert.match(instruction, /never quiz harshly/);
 });
 
 test('Malayalam instruction and bounded conversation map to Gemini roles', () => {

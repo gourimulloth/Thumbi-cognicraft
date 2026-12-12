@@ -1,111 +1,209 @@
 <!doctype html>
-<html lang="en">
+<html lang="ml">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#244a38">
-  <meta name="description" content="Thuna (തുണ) — Always by your side. A gentle Malayalam and English voice companion for elderly people living alone. A sample-only hackathon prototype, not medical advice.">
-  <title>Thuna — Always by your side</title>
+  <meta name="theme-color" content="#fbf6eb">
+  <meta name="description" content="തുണ (Thuna) — എന്നും കൂടെ / Always by your side. A gentle Malayalam and English voice companion for elderly people living alone in Kerala.">
+  <title>തുണ · Thuna — എന്നും കൂടെ / Always by your side</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#mic-button">Skip to microphone</a>
+  <div class="kasavu-band" aria-hidden="true"></div>
+  <a class="skip-link" href="#mic-button">മൈക്കിലേക്ക് പോകാം / Skip to microphone</a>
+
   <div class="page-shell">
+    <div class="date-banner" aria-label="Today's date">
+      <span id="date-ml" class="date-ml" lang="ml"></span>
+      <span id="date-en" class="date-en" lang="en"></span>
+    </div>
+
     <header class="topbar">
       <a class="brand" href="/" aria-label="Thuna home">
         <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 39V22M24 29C11 29 7 20 9 10c11-1 17 7 15 19ZM24 24c-2-11 4-17 15-18 3 10-2 19-15 18Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="brand-text">
-          <span class="wordmark-ml" lang="ml">തുണ</span>
-          <span class="wordmark">Thuna</span>
-          <span class="brand-description">എന്നും കൂടെ / Always by your side</span>
+          <span class="brand-ml" lang="ml">തുണ</span>
+          <span class="brand-en" lang="en">Thuna</span>
         </span>
       </a>
-      <div class="topbar-controls">
-        <nav class="topbar-nav" aria-label="Primary">
-          <a class="nav-link" href="/" aria-current="page" data-copy="talkLink">Talk</a>
-          <a class="nav-link" href="/about" data-copy="aboutLink">About</a>
+      <span class="brand-tagline">എന്നും കൂടെ / Always by your side</span>
+
+      <div class="topbar-row">
+        <nav class="nav-bar" aria-label="Primary">
+          <a class="nav-link" href="/" aria-current="page">
+            <span class="lbl-ml" lang="ml">സംസാരിക്കാം</span>
+            <span class="lbl-en" lang="en">Talk</span>
+          </a>
+          <a class="nav-link" href="/family">
+            <span class="lbl-ml" lang="ml">കുടുംബം</span>
+            <span class="lbl-en" lang="en">Family</span>
+          </a>
+          <a class="nav-link" href="/about">
+            <span class="lbl-ml" lang="ml">തുണയെക്കുറിച്ച്</span>
+            <span class="lbl-en" lang="en">About</span>
+          </a>
         </nav>
-        <div class="language-control">
-          <span id="language-label" class="language-caption" data-copy="languageLabel">Let’s talk in</span>
-          <div class="language-toggle" role="group" aria-labelledby="language-label">
-            <button id="lang-en" type="button" aria-pressed="true" lang="en">English</button>
-            <button id="lang-ml" type="button" aria-pressed="false" lang="ml">മലയാളം</button>
-          </div>
+
+        <div class="language-toggle" role="group" aria-label="ഭാഷ / Language">
+          <button id="lang-ml" type="button" aria-pressed="true" lang="ml">മലയാളം</button>
+          <button id="lang-en" type="button" aria-pressed="false" lang="en">English</button>
         </div>
       </div>
     </header>
 
-    <main class="companion-layout">
-      <section class="voice-panel" aria-labelledby="greeting-title">
-        <div class="eyebrow"><span class="small-sun" aria-hidden="true"></span><span data-copy="eyebrow">A LITTLE COMPANY, ANYTIME</span></div>
-        <h1 id="greeting-title" data-copy="greeting">Hello.<br>I’m here for you.</h1>
-        <p class="intro" data-copy="intro">We can talk about your day.<br>Or anything on your mind.</p>
-        <div class="mic-area" id="mic-area">
-          <div class="mic-halo">
-            <button id="mic-button" class="mic-button" type="button" aria-label="Start listening" aria-pressed="false" aria-describedby="mic-instruction">
-              <svg id="mic-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="17" y="5" width="14" height="26" rx="7" stroke="currentColor" stroke-width="2.8"/><path d="M11 23v2a13 13 0 0 0 26 0v-2M24 38v6M17 44h14" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
-              <svg id="stop-icon" class="hidden" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="5" fill="currentColor"/></svg>
-            </button>
-          </div>
-          <h2 id="mic-title" class="mic-title" data-copy="tapToTalk">Tap to talk</h2>
-          <p id="mic-instruction" class="mic-instruction" data-copy="micInstruction">One tap. Take your time.</p>
+    <main class="stage">
+      <section class="avatar-wrap" aria-label="Thuna companion">
+        <div id="avatar-frame" class="avatar-frame" data-phase="ready">
+          <img src="/thuna-avatar.png" alt="തുണ / Thuna, your warm companion">
         </div>
-        <div class="status-line" role="status" aria-live="polite" aria-atomic="true">
-          <span id="status-dot" class="status-dot" aria-hidden="true"></span><span id="status-text">Ready when you are</span>
+        <div id="state-badge" class="state-badge" data-phase="ready" role="status" aria-live="polite" aria-atomic="true">
+          <span id="status-ml" class="lbl-ml" lang="ml">സംസാരിക്കാൻ തയ്യാറാണ്</span>
+          <span id="status-en" class="lbl-en" lang="en">Ready to talk</span>
         </div>
-        <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
-        <div class="secondary-options">
-          <button id="type-toggle" class="text-button" type="button" aria-expanded="false" aria-controls="type-form">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M6 9h1m4 0h1m4 0h1M6 12h1m4 0h1m4 0h1M7 15h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span data-copy="typeInstead">Type instead</span>
-          </button>
-          <button id="help-button" class="text-button" type="button" aria-expanded="false" aria-controls="help-panel"><span class="question-icon" aria-hidden="true">?</span><span data-copy="help">How it works</span></button>
-        </div>
-        <form id="type-form" class="type-form hidden">
-          <label for="message-input" data-copy="inputLabel">What would you like to say?</label>
-          <textarea id="message-input" maxlength="1200" rows="3" placeholder="Tell me about your day…"></textarea>
-          <div class="form-bottom"><span data-copy="typeHint">Your words are welcome here.</span><button id="send-button" type="submit" data-copy="send">Send message</button></div>
-        </form>
       </section>
 
-      <section class="conversation-panel" aria-labelledby="conversation-heading">
-        <header class="conversation-heading"><h2 id="conversation-heading" data-copy="conversationTitle">Our conversation</h2><span class="session-label" data-copy="sessionLabel">JUST YOU & THUNA</span></header>
-        <div class="conversation-body">
-          <div id="you-block" class="you-block hidden"><span class="speaker-label" data-copy="you">YOU</span><p id="user-text" dir="auto"></p></div>
-          <div class="reply-block">
-            <div class="companion-presence">
-              <div id="companion-avatar" class="companion-avatar" data-phase="ready">
-                <img src="/thuna-avatar.png" alt="Thuna, your companion">
-              </div>
-              <span class="speaker-label" data-copy="thuna">THUNA</span>
-            </div>
-            <p id="reply-text" class="reply-text" dir="auto">It’s lovely to have you here.<br>How are you feeling today?</p>
-            <div id="thinking-indicator" class="thinking-indicator hidden" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="playback-controls">
-              <button id="replay-button" class="playback-button" type="button">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m11 5-5 4H3v6h3l5 4V5ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-copy="readAgain">Read aloud</span>
-              </button>
-              <button id="stop-speaking" class="playback-button hidden" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg><span data-copy="stopSpeaking">Stop speaking</span></button>
-            </div>
+      <section class="mic-section" aria-label="Voice microphone">
+        <button id="mic-button" class="mic-button" type="button" aria-pressed="false" aria-label="സംസാരിക്കാൻ തൊടൂ / Tap to talk">
+          <svg id="mic-icon" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="17" y="5" width="14" height="26" rx="7" stroke="currentColor" stroke-width="3"/><path d="M11 23v2a13 13 0 0 0 26 0v-2M24 38v6M17 44h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+          <svg id="stop-icon" class="hidden" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="5" fill="currentColor"/></svg>
+          <span class="mic-labels">
+            <span id="mic-ml" class="mic-ml" lang="ml">സംസാരിക്കാൻ തൊടൂ</span>
+            <span id="mic-en" class="mic-en" lang="en">Tap to talk</span>
+          </span>
+        </button>
+      </section>
+
+      <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+
+      <section id="memory-card" class="memory-card hidden" aria-labelledby="memory-title">
+        <div class="memory-header">
+          <div id="memory-title">
+            <span class="lbl-ml" lang="ml">ഇന്നത്തെ കുടുംബ ചിത്രം</span>
+            <span class="lbl-en" lang="en">Today’s family photo</span>
           </div>
         </div>
-        <footer class="conversation-footer"><span class="little-leaf" aria-hidden="true">↳</span><p data-copy="gentleNote">No rush. No right or wrong answers.<br>Just a little conversation.</p></footer>
-        <button id="reset-button" class="reset-button" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-copy="newConversation">New conversation</span></button>
+        <div class="memory-photo-frame">
+          <img id="memory-image" src="" alt="Family memory photo">
+        </div>
+        <div class="memory-actions">
+          <button id="ask-photo-button" class="action-button gold" type="button">
+            <span class="lbl-ml" lang="ml">ഈ ചിത്രത്തെക്കുറിച്ച് സംസാരിക്കാം</span>
+            <span class="lbl-en" lang="en">Talk about this photo</span>
+          </button>
+        </div>
       </section>
+
+      <section class="conversation-card" aria-labelledby="conversation-title">
+        <div id="conversation-title" class="hidden">Conversation</div>
+        <div id="you-block" class="you-block hidden">
+          <div class="speaker-tag">
+            <span class="lbl-ml" lang="ml">നിങ്ങൾ</span>
+            <span class="lbl-en" lang="en">You</span>
+          </div>
+          <p id="user-text" class="user-text" dir="auto"></p>
+        </div>
+
+        <div class="reply-block">
+          <div class="speaker-tag">
+            <span class="lbl-ml" lang="ml">തുണ</span>
+            <span class="lbl-en" lang="en">Thuna</span>
+          </div>
+          <p id="reply-text" class="reply-text" dir="auto">നമസ്കാരം, ഞാൻ തുണയാണ്. ഇന്ന് സുഖമാണോ?</p>
+          <div id="thinking-dots" class="thinking-dots hidden" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="button-row">
+          <button id="replay-button" class="action-button primary" type="button">
+            <span class="lbl-ml" lang="ml">വായിച്ചു കേൾക്കാം</span>
+            <span class="lbl-en" lang="en">Read aloud</span>
+          </button>
+          <button id="stop-speaking" class="action-button gold hidden" type="button">
+            <span class="lbl-ml" lang="ml">നിർത്തൂ</span>
+            <span class="lbl-en" lang="en">Stop</span>
+          </button>
+          <button id="reset-button" class="action-button" type="button">
+            <span class="lbl-ml" lang="ml">പുതിയ സംഭാഷണം</span>
+            <span class="lbl-en" lang="en">New chat</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="utility-row">
+        <button id="voice-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="voice-panel">
+          <span class="lbl-ml" lang="ml">ശബ്ദ ക്രമീകരണം</span>
+          <span class="lbl-en" lang="en">Voice settings</span>
+        </button>
+        <button id="type-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="type-form">
+          <span class="lbl-ml" lang="ml">എഴുതി പറയാം</span>
+          <span class="lbl-en" lang="en">Type instead</span>
+        </button>
+        <button id="help-toggle" class="utility-button" type="button" aria-expanded="false" aria-controls="help-panel">
+          <span class="lbl-ml" lang="ml">സഹായം</span>
+          <span class="lbl-en" lang="en">Help</span>
+        </button>
+      </div>
+
+      <section id="voice-panel" class="drawer-panel hidden" aria-label="Voice settings">
+        <div class="field-group">
+          <label for="voice-select">
+            <span class="lbl-ml" lang="ml">ശബ്ദം തിരഞ്ഞെടുക്കൂ</span>
+            <span class="lbl-en" lang="en">Choose voice (female preferred)</span>
+          </label>
+          <select id="voice-select">
+            <option value="">Auto (Recommended female voice)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="pitch-range">
+            <span class="lbl-ml" lang="ml">ശബ്ദത്തിന്റെ പിച്ച്</span>
+            <span class="lbl-en" lang="en">Voice pitch (default 1.4, rate 0.9)</span>
+          </label>
+          <div class="pitch-row">
+            <input id="pitch-range" type="range" min="0.5" max="2.0" step="0.1" value="1.4">
+            <span id="pitch-value" class="pitch-value">1.4</span>
+          </div>
+        </div>
+        <div class="button-row">
+          <button id="test-voice-button" class="action-button primary" type="button">
+            <span class="lbl-ml" lang="ml">ശബ്ദം കേൾക്കാം</span>
+            <span class="lbl-en" lang="en">Test voice</span>
+          </button>
+          <button id="reset-voice-button" class="action-button" type="button">
+            <span class="lbl-ml" lang="ml">പഴയതുപോലെ (1.4)</span>
+            <span class="lbl-en" lang="en">Reset defaults</span>
+          </button>
+        </div>
+      </section>
+
+      <form id="type-form" class="drawer-panel hidden">
+        <div class="field-group">
+          <label for="message-input">
+            <span class="lbl-ml" lang="ml">എന്താണ് പറയാൻ ആഗ്രഹിക്കുന്നത്?</span>
+            <span class="lbl-en" lang="en">What would you like to say?</span>
+          </label>
+          <textarea id="message-input" maxlength="1200" rows="3" placeholder="ഇന്നത്തെ വിശേഷങ്ങൾ പറയൂ… / Tell me about your day…"></textarea>
+        </div>
+        <button id="send-button" class="action-button primary" type="submit">
+          <span class="lbl-ml" lang="ml">അയയ്ക്കൂ</span>
+          <span class="lbl-en" lang="en">Send message</span>
+        </button>
+      </form>
+
+      <aside id="help-panel" class="drawer-panel hidden" aria-label="Help">
+        <div>
+          <span class="lbl-ml" lang="ml">മൈക്ക് ബട്ടൺ തൊട്ട് പതുക്കെ സംസാരിക്കൂ. തീരുമ്പോൾ വീണ്ടും തൊടൂ. കുടുംബ ചിത്രങ്ങൾ ചേർക്കാൻ മുകളിലെ “കുടുംബം” പേജ് തുറക്കാം.</span>
+          <span class="lbl-en" lang="en">Tap the large mic button and speak naturally. Tap again when done. Family members can add photos on the Family page above, and Thuna will show one photo per session and gently ask about it.</span>
+        </div>
+      </aside>
     </main>
 
-    <aside id="help-panel" class="help-panel hidden" aria-label="How Thuna works">
-      <h2 data-copy="helpTitle">A simple way to talk</h2>
-      <p data-copy="helpSteps">Choose your language. Tap the microphone and allow access when asked. Speak naturally; tap again to finish, or pause and Thuna will reply. You can also type.</p>
-      <p data-copy="helpBrowser">Voice recognition works best in a supported Chrome browser with internet access. Malayalam playback needs a Malayalam voice installed on the device. If it is missing, replies stay on screen.</p>
-      <p data-copy="helpPrivacy">Use sample conversations only. Your browser may send audio to its speech service. Your words and recent chat are sent to Gemini. Thuna itself does not save recordings or conversations; the free-tier provider may use submitted data to improve its products.</p>
-    </aside>
-
     <footer class="page-footer">
-      <span class="footer-note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6l-8-3Z" stroke="currentColor" stroke-width="1.6"/><path d="m8 12 3 3 5-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-copy="sampleOnly">Sample conversations only · Nothing saved by Thuna</span></span>
-      <span class="footer-right"><a class="footer-link" href="/about" data-copy="aboutLink">About</a> · <span data-copy="medicalNote">A companion, not medical advice or emergency care.</span></span>
+      <span class="lbl-ml" lang="ml">മാതൃകാ വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമല്ല</span>
+      <span class="lbl-en" lang="en">Sample data only · A warm companion, not medical diagnosis</span>
     </footer>
   </div>
+  <div class="kasavu-band" aria-hidden="true"></div>
 </body>
 </html>

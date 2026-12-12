@@ -1,77 +1,87 @@
 <!doctype html>
-<html lang="en">
+<html lang="ml">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#244a38">
+  <meta name="theme-color" content="#fbf6eb">
   <meta name="description" content="About Thuna (തുണ) — Always by your side. A Malayalam and English voice companion for elderly people who live alone.">
-  <title>About Thuna — Always by your side</title>
+  <title>തുണയെക്കുറിച്ച് · About Thuna</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/about.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#about-main">Skip to About Thuna</a>
+  <div class="kasavu-band" aria-hidden="true"></div>
+  <a class="skip-link" href="#about-main">തുണയെക്കുറിച്ച് വായിക്കാം / Skip to About Thuna</a>
+
   <div class="page-shell">
+    <div class="date-banner" aria-label="Today's date">
+      <span id="date-ml" class="date-ml" lang="ml"></span>
+      <span id="date-en" class="date-en" lang="en"></span>
+    </div>
+
     <header class="topbar">
       <a class="brand" href="/" aria-label="Thuna home">
         <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 39V22M24 29C11 29 7 20 9 10c11-1 17 7 15 19ZM24 24c-2-11 4-17 15-18 3 10-2 19-15 18Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span class="brand-text">
-          <span class="wordmark-ml" lang="ml">തുണ</span>
-          <span class="wordmark">Thuna</span>
-          <span class="brand-description">എന്നും കൂടെ / Always by your side</span>
+          <span class="brand-ml" lang="ml">തുണ</span>
+          <span class="brand-en" lang="en">Thuna</span>
         </span>
       </a>
-      <div class="topbar-controls">
-        <nav class="topbar-nav" aria-label="Primary">
-          <a class="nav-link" href="/" data-copy="talkLink">Talk</a>
-          <a class="nav-link" href="/about" aria-current="page" data-copy="aboutLink">About</a>
+      <span class="brand-tagline">എന്നും കൂടെ / Always by your side</span>
+
+      <div class="topbar-row">
+        <nav class="nav-bar" aria-label="Primary">
+          <a class="nav-link" href="/">
+            <span class="lbl-ml" lang="ml">സംസാരിക്കാം</span>
+            <span class="lbl-en" lang="en">Talk</span>
+          </a>
+          <a class="nav-link" href="/family">
+            <span class="lbl-ml" lang="ml">കുടുംബം</span>
+            <span class="lbl-en" lang="en">Family</span>
+          </a>
+          <a class="nav-link" href="/about" aria-current="page">
+            <span class="lbl-ml" lang="ml">തുണയെക്കുറിച്ച്</span>
+            <span class="lbl-en" lang="en">About</span>
+          </a>
         </nav>
-        <div class="language-control">
-          <span id="language-label" class="language-caption" data-copy="languageLabel">Let’s talk in</span>
-          <div class="language-toggle" role="group" aria-labelledby="language-label">
-            <button id="lang-en" type="button" aria-pressed="true" lang="en">English</button>
-            <button id="lang-ml" type="button" aria-pressed="false" lang="ml">മലയാളം</button>
-          </div>
-        </div>
       </div>
     </header>
 
-    <main id="about-main" class="about-layout">
-      <section class="about-hero" aria-labelledby="about-heading">
-        <div class="about-hero-header">
-          <div class="companion-avatar about-avatar">
-            <img src="/thuna-avatar.png" alt="Thuna, your companion">
+    <main id="about-main" class="page-section">
+      <section class="section-card" aria-labelledby="about-heading">
+        <div class="avatar-wrap">
+          <div class="avatar-frame" data-phase="ready">
+            <img src="/thuna-avatar.png" alt="തുണ / Thuna, your companion">
           </div>
-          <div>
-            <div class="eyebrow"><span class="small-sun" aria-hidden="true"></span><span data-copy="aboutEyebrow">ABOUT THUNA</span></div>
-            <h1 id="about-heading" data-copy="aboutHeading">About Thuna</h1>
-            <p class="about-tagline">എന്നും കൂടെ / Always by your side</p>
-          </div>
+          <h1 id="about-heading" class="section-title centered-title">
+            <span class="lbl-ml" lang="ml">തുണയെക്കുറിച്ച്</span>
+            <span class="lbl-en" lang="en">About Thuna</span>
+          </h1>
         </div>
 
-        <div id="about-passages" class="about-passages">
-          <article id="about-card-en" class="about-card" lang="en">
-            <span class="speaker-label">ENGLISH</span>
-            <p class="about-text">Thuna means "companion" in Malayalam. Thuna is a voice companion for elderly people who live alone. It talks with them in Malayalam, reminds them about medicines, shares family memories, and keeps their loved ones informed.</p>
-          </article>
+        <article class="about-passage" lang="ml">
+          <span class="lbl-ml">മലയാളം</span>
+          <p>തുണ എന്നാൽ കൂട്ട്, താങ്ങ്. തനിച്ച് താമസിക്കുന്ന മുതിർന്നവർക്കായുള്ള ഒരു ശബ്ദ കൂട്ടുകാരിയാണ് തുണ. അവരോട് മലയാളത്തിൽ സംസാരിക്കും, മരുന്നിന്റെ സമയം ഓർമ്മിപ്പിക്കും, കുടുംബത്തിന്റെ ഓർമ്മകൾ പങ്കിടും, വീട്ടുകാരെ വിവരം അറിയിക്കും.</p>
+        </article>
 
-          <article id="about-card-ml" class="about-card" lang="ml">
-            <span class="speaker-label">മലയാളം</span>
-            <p class="about-text">തുണ എന്നാൽ കൂട്ട്, താങ്ങ്. തനിച്ച് താമസിക്കുന്ന മുതിർന്നവർക്കായുള്ള ഒരു ശബ്ദ കൂട്ടുകാരിയാണ് തുണ. അവരോട് മലയാളത്തിൽ സംസാരിക്കും, മരുന്നിന്റെ സമയം ഓർമ്മിപ്പിക്കും, കുടുംബത്തിന്റെ ഓർമ്മകൾ പങ്കിടും, വീട്ടുകാരെ വിവരം അറിയിക്കും.</p>
-          </article>
-        </div>
+        <article class="about-passage" lang="en">
+          <span class="lbl-ml">English</span>
+          <p>Thuna means "companion" in Malayalam. Thuna is a voice companion for elderly people who live alone. It talks with them in Malayalam, reminds them about medicines, shares family memories, and keeps their loved ones informed.</p>
+        </article>
 
-        <div class="about-actions">
-          <a class="about-back-link" href="/" data-copy="backToTalk">Talk with Thuna</a>
-        </div>
+        <a class="action-button primary link-button" href="/">
+          <span class="lbl-ml" lang="ml">തുണയുമായി സംസാരിക്കാം</span>
+          <span class="lbl-en" lang="en">Talk with Thuna</span>
+        </a>
       </section>
     </main>
 
     <footer class="page-footer">
-      <span class="footer-note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6l-8-3Z" stroke="currentColor" stroke-width="1.6"/><path d="m8 12 3 3 5-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-copy="sampleOnly">Sample conversations only · Nothing saved by Thuna</span></span>
-      <span data-copy="medicalNote">A companion, not medical advice or emergency care.</span>
+      <span class="lbl-ml" lang="ml">മാതൃകാ വിവരങ്ങൾ മാത്രം · വൈദ്യോപദേശമല്ല</span>
+      <span class="lbl-en" lang="en">Sample data only · A warm companion, not medical diagnosis</span>
     </footer>
   </div>
+  <div class="kasavu-band" aria-hidden="true"></div>
 </body>
 </html>

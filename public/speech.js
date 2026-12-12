@@ -1,13 +1,44 @@
+export const DEFAULT_PITCH = 1.4;
+export const DEFAULT_RATE = 0.9;
+
+const FEMALE_HINT = /\b(female|woman|sobhana|neerja|heera|veena|priya|kavya|lekha|swara|aditi|kajal|ananya|zira|aria|jenny|sonia|samantha|ava|susan|natasha|libby|clara|emma|olivia|victoria|karen|moira|tessa|fiona)\b/i;
+const MALE_HINT = /\b(male|man|midhun|prabhat|ravi|rishi|madhur|david|mark|george|daniel|ryan|guy|christopher|alex|thomas|james)\b/i;
+
 export function recognitionSupported() {
   return Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
-export function chooseVoice(voices, language) {
+export function isLikelyFemaleVoice(voice) {
+  return Boolean(voice?.name && FEMALE_HINT.test(voice.name));
+}
+
+export function isLikelyMaleVoice(voice) {
+  return Boolean(voice?.name && MALE_HINT.test(voice.name) && !FEMALE_HINT.test(voice.name));
+}
+
+export function chooseVoice(voices, language, preferredVoiceURI = '') {
+  if (preferredVoiceURI) {
+    const chosen = voices.find(voice => voice.voiceURI === preferredVoiceURI || voice.name === preferredVoiceURI);
+    if (chosen) return chosen;
+  }
   const requested = language === 'ml' ? 'ml-IN' : 'en-IN';
-  const normalized = value => value.toLowerCase().replaceAll('_', '-');
-  return voices.find(voice => normalized(voice.lang) === normalized(requested))
-    || voices.find(voice => normalized(voice.lang).split('-')[0] === language)
-    || null; // Never read Malayalam with an English voice.
+  const normalized = value => (value || '').toLowerCase().replaceAll('_', '-');
+  const exact = voices.filter(voice => normalized(voice.lang) === normalized(requested));
+  const byPrefix = voices.filter(voice => normalized(voice.lang).split('-')[0] === language);
+
+  const pickBest = pool =>
+    pool.find(isLikelyFemaleVoice)
+    || pool.find(voice => !isLikelyMaleVoice(voice))
+    || pool[0]
+    || null;
+
+  return pickBest(exact) || pickBest(byPrefix) || null; // Never read Malayalam with an English voice automatically.
+}
+
+export function clampPitch(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return DEFAULT_PITCH;
+  return Math.min(2, Math.max(0.5, Math.round(num * 10) / 10));
 }
 
 export function transcriptFromResults(results, finalOnly = false) {
@@ -76,35 +107,59 @@ export function listen({ language, onPartial, onComplete, onError }) {
 
 async function availableVoices(synth, signal) {
   const voices = synth.getVoices();
-  if (voices.length || signal.aborted) return voices;
+  if (voices.length || signal?.aborted) return voices;
   return new Promise(resolve => {
     let timer;
     const finish = () => {
       clearTimeout(timer);
       synth.removeEventListener('voiceschanged', finish);
-      signal.removeEventListener('abort', finish);
+      signal?.removeEventListener('abort', finish);
       resolve(synth.getVoices());
     };
     synth.addEventListener('voiceschanged', finish);
-    signal.addEventListener('abort', finish, { once: true });
+    signal?.addEventListener('abort', finish, { once: true });
     timer = setTimeout(finish, 1500);
   });
 }
 
-export async function speak({ text, language, signal, onFinish, onError }) {
+export async function listVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  const voices = await availableVoices(window.speechSynthesis);
+  return [...voices].sort((a, b) => {
+    const score = v => {
+      const lang = (v.lang || '').toLowerCase();
+      if (lang.startsWith('ml')) return isLikelyFemaleVoice(v) ? 0 : 1;
+      if (lang === 'en-in') return isLikelyFemaleVoice(v) ? 2 : 3;
+      if (lang.startsWith('en')) return isLikelyFemaleVoice(v) ? 4 : 5;
+      return 6;
+    };
+    return score(a) - score(b) || a.name.localeCompare(b.name);
+  });
+}
+
+export async function speak({
+  text,
+  language,
+  voiceURI = '',
+  pitch = DEFAULT_PITCH,
+  rate = DEFAULT_RATE,
+  signal,
+  onFinish,
+  onError,
+}) {
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
     onError('speech-unsupported'); return;
   }
   const synth = window.speechSynthesis;
   const voices = await availableVoices(synth, signal);
   if (signal.aborted) return;
-  const voice = chooseVoice(voices, language);
+  const voice = chooseVoice(voices, language, voiceURI);
   if (!voice) { onError('missing-voice'); return; }
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
-  utterance.lang = language === 'ml' ? 'ml-IN' : 'en-IN';
-  utterance.rate = 0.85;
-  utterance.pitch = 1;
+  utterance.lang = voice.lang || (language === 'ml' ? 'ml-IN' : 'en-IN');
+  utterance.rate = rate;
+  utterance.pitch = clampPitch(pitch);
   utterance.volume = 1;
   let finished = false;
   let startTimer;

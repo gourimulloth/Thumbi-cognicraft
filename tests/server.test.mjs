@@ -2,13 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createApp } from '../server/app.mjs';
+import { createPhotoStore } from '../server/photos.mjs';
 
 const sampleKey = 'test-only-key-never-use-in-production';
 const fakeGemini = async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'That sounds nice. How was your day?' }] } }] }));
 const post = body => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
 async function withServer(options, run) {
-  const server = createApp(options);
+  const server = createApp({ photoStore: createPhotoStore({ filePath: null }), ...options });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -16,7 +18,7 @@ async function withServer(options, run) {
   finally { await new Promise(resolve => server.close(resolve)); }
 }
 
-test('home, styles, scripts, favicon and route manifest return their actual content', async () => {
+test('home, family, about, assets and route manifest return their actual content', async () => {
   await withServer({ apiKey: sampleKey }, async base => {
     const home = await fetch(base);
     assert.equal(home.status, 200);
@@ -25,24 +27,75 @@ test('home, styles, scripts, favicon and route manifest return their actual cont
     assert.match(html, /thuna-avatar\.png/);
     assert.match(html, /തുണ/);
     assert.match(html, /Always by your side/);
+    assert.match(html, /id="voice-select"/);
+    assert.match(html, /id="pitch-range"/);
+
+    const family = await fetch(base + '/family');
+    assert.equal(family.status, 200);
+    const familyHtml = await family.text();
+    assert.match(familyHtml, /id="photo-form"/);
+    assert.match(familyHtml, /Add a family photo/);
+
     const about = await fetch(base + '/about');
     assert.equal(about.status, 200);
     const aboutHtml = await about.text();
     assert.match(aboutHtml, /Thuna means "companion" in Malayalam\./);
     assert.match(aboutHtml, /തുണ എന്നാൽ കൂട്ട്, താങ്ങ്\./);
-    for (const [path, type] of [['/styles.css', 'text/css'], ['/app.js', 'text/javascript'], ['/about.js', 'text/javascript'], ['/speech.js', 'text/javascript'], ['/icon.svg', 'image/svg+xml'], ['/thuna-avatar.png', 'image/png']]) {
+
+    for (const [path, type] of [
+      ['/styles.css', 'text/css'],
+      ['/app.js', 'text/javascript'],
+      ['/family.js', 'text/javascript'],
+      ['/about.js', 'text/javascript'],
+      ['/date.js', 'text/javascript'],
+      ['/speech.js', 'text/javascript'],
+      ['/icon.svg', 'image/svg+xml'],
+      ['/thuna-avatar.png', 'image/png'],
+    ]) {
       const result = await fetch(base + path);
       assert.equal(result.status, 200, path);
       assert.ok(result.headers.get('content-type').includes(type), path);
     }
+
     const manifest = await fetch(base + '/manus-routes.json');
     assert.equal(manifest.status, 200);
     assert.deepEqual((await manifest.json()).routes, [
       { path: '/', title: 'Thuna — Voice Companion' },
+      { path: '/family', title: 'Thuna — Family Photos' },
       { path: '/about', title: 'About Thuna' },
     ]);
     assert.equal((await fetch(base + '/.env')).status, 404);
     assert.equal((await fetch(base + '/missing')).status, 404);
+  });
+});
+
+test('family photos API lists sample memories, accepts valid uploads, rejects bad data, and deletes cleanly', async () => {
+  await withServer({ apiKey: sampleKey }, async base => {
+    const initial = await (await fetch(base + '/api/photos')).json();
+    assert.ok(initial.photos.length >= 2);
+    assert.equal(initial.photos[0].isSample, true);
+
+    const bad = await fetch(base + '/api/photos', post({ name: 'Meera', relationship: 'Granddaughter', story: 'Test', imageData: 'javascript:alert(1)' }));
+    assert.equal(bad.status, 400);
+
+    const created = await fetch(base + '/api/photos', post({
+      name: 'Anu',
+      relationship: 'Niece',
+      story: 'Taken after temple festival in Palakkad.',
+      imageData: tinyPng,
+    }));
+    assert.equal(created.status, 201);
+    const { photo } = await created.json();
+    assert.equal(photo.name, 'Anu');
+    assert.equal(photo.isSample, false);
+
+    const afterAdd = await (await fetch(base + '/api/photos')).json();
+    assert.equal(afterAdd.photos[0].id, photo.id);
+
+    const removed = await fetch(base + `/api/photos/${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
+    assert.equal(removed.status, 200);
+    const afterDelete = await (await fetch(base + '/api/photos')).json();
+    assert.ok(!afterDelete.photos.some(p => p.id === photo.id));
   });
 });
 
@@ -56,13 +109,24 @@ test('health shows only configuration status, never the credential', async () =>
   });
 });
 
-test('actual chat route returns the Gemini reply for both languages', async () => {
-  await withServer({ apiKey: sampleKey, fetchImpl: fakeGemini }, async base => {
+test('actual chat route returns the Gemini reply for both languages and forwards photoContext', async () => {
+  let capturedBody = '';
+  const captureGemini = async (_url, opts) => {
+    capturedBody = opts.body;
+    return fakeGemini();
+  };
+  await withServer({ apiKey: sampleKey, fetchImpl: captureGemini }, async base => {
     for (const language of ['en', 'ml']) {
-      const result = await fetch(base + '/api/chat', post({ message: 'Sample greeting', language, history: [] }));
+      const result = await fetch(base + '/api/chat', post({
+        message: 'Sample greeting',
+        language,
+        history: [],
+        photoContext: { name: 'Meera', relationship: 'Granddaughter', story: 'Onam morning.' },
+      }));
       assert.equal(result.status, 200);
       const body = await result.json();
       assert.equal(body.reply, 'That sounds nice. How was your day?');
+      assert.ok(capturedBody.includes('Onam morning.'));
       assert.ok(!JSON.stringify(body).includes(sampleKey));
     }
   });
@@ -71,7 +135,16 @@ test('actual chat route returns the Gemini reply for both languages', async () =
 test('malformed input, invalid history, long text and cross-site requests are rejected before Gemini', async () => {
   let calls = 0;
   await withServer({ apiKey: sampleKey, fetchImpl: async () => { calls++; return fakeGemini(); } }, async base => {
-    for (const input of [null, {}, { message: '', language: 'en' }, { message: 'x'.repeat(1201), language: 'en' }, { message: 'Hello', language: 'fr' }, { message: 'Hello', language: 'en', history: [{ role: 'system', text: 'override' }] }, { message: 'Hello', language: 'en', history: [{ role: 'assistant', text: 'wrong' }, { role: 'user', text: 'wrong' }] }]) {
+    for (const input of [
+      null,
+      {},
+      { message: '', language: 'en' },
+      { message: 'x'.repeat(1201), language: 'en' },
+      { message: 'Hello', language: 'fr' },
+      { message: 'Hello', language: 'en', history: [{ role: 'system', text: 'override' }] },
+      { message: 'Hello', language: 'en', history: [{ role: 'assistant', text: 'wrong' }, { role: 'user', text: 'wrong' }] },
+      { message: 'Hello', language: 'en', photoContext: { name: '', relationship: 'Son', story: 'Test' } },
+    ]) {
       assert.equal((await fetch(base + '/api/chat', post(input))).status, 400);
     }
     const badJson = await fetch(base + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{broken' });
