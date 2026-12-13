@@ -52,7 +52,11 @@
 .family-page .hub-demo-heading h2 { font-size: 20px; margin: 0; }
 .family-page :is(.hub-badge, .sample-pill) { display: inline-block; font-size: 16px; line-height: 1.3; border-radius: 8px; padding: 3px 8px; background: #f9efd7; color: var(--gold-deep); }
 .family-page .hub-demo-heading p { flex: 1 1 400px; font-size: 16px; margin: 0; color: var(--green-soft); }
-.family-page .hub-demo-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.family-page .hub-demo-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.family-page .hub-demo-action { min-width: 0; }
+.family-page .hub-demo-action .action-button { width: 100%; }
+.family-page .hub-demo-reason { font-size: 16px; margin: 6px 0 0; color: var(--green-soft); overflow-wrap: break-word; }
+.family-page .hub-demo-reason:empty { display: none; }
 .family-page .action-button { font-size: 16px; line-height: 1.35; min-height: 44px; padding: 10px 12px; border-radius: 10px; border-width: 1px; flex: 0 1 auto; }
 .family-page :is(#important-demo-status, #test-summary-status) { font-size: 16px; margin: 8px 0 0; }
 .family-page :is(#important-demo-status, #test-summary-status):empty { display: none; }

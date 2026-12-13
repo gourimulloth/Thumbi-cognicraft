@@ -169,6 +169,16 @@ const SAMPLE_WEEK = [
   [[true, 6, false], [true, 9, false], [true, 8, false]],
 ];
 
+export function scoreRecallTotals({ matches, scored, total, timely, repeated, delayTotal }) {
+  if (scored < 1 || total < 1) return null;
+  const score = Math.round(70 * matches / scored + 20 * timely / total + 10 * Math.max(0, total - repeated) / total);
+  return {
+    score, color: score >= 80 ? 'green' : score >= 50 ? 'yellow' : 'red',
+    matches, scored, total, repeated,
+    averageDelay: Math.round(delayTotal / total * 10) / 10,
+  };
+}
+
 export function scoreRecallRecords(records) {
   if (!records.length) return null;
   const scored = records.filter(record => typeof record.correct === 'boolean');
@@ -176,12 +186,8 @@ export function scoreRecallRecords(records) {
   const matches = scored.filter(record => record.correct).length;
   const timely = records.filter(record => record.delaySeconds <= 10).length;
   const repeated = records.filter(record => record.repeated).length;
-  const score = Math.round(70 * matches / scored.length + 20 * timely / records.length + 10 * (1 - repeated / records.length));
-  return {
-    score, color: score >= 80 ? 'green' : score >= 50 ? 'yellow' : 'red',
-    matches, scored: scored.length, total: records.length, repeated,
-    averageDelay: Math.round(records.reduce((sum, record) => sum + record.delaySeconds, 0) / records.length * 10) / 10,
-  };
+  return scoreRecallTotals({ matches, scored: scored.length, total: records.length, timely, repeated,
+    delayTotal: records.reduce((sum, record) => sum + record.delaySeconds, 0) });
 }
 
 export function getSampleWeek() {

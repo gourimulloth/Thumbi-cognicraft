@@ -1,5 +1,6 @@
 // Only enums, counts, timestamps and sanitized recall indicators cross this boundary.
-import { MOOD_LABELS, MOOD_VALUES, moodDay } from './mood.js';
+import { MOOD_LABELS, MOOD_VALUES, moodDay, readMoodChoice, saveMoodChoice } from './mood.js';
+import { saveLocalRecall } from './glance-data.js';
 
 export const CARE_COPY = {
   en: {
@@ -16,6 +17,7 @@ export const CARE_COPY = {
     noMood: 'Mood: not recorded today.', moodSaved: label => `Today’s mood: ${label}.`,
     demoTools: 'Demo tools', simulate: 'Simulate fall (test)', fallHeading: 'Fall alert simulation',
     fallNote: 'Test only—not fall detection. If you do not respond in 30 seconds, a SIMULATION alert is sent to the family Telegram chat. Internet is needed for your response to reach the server.',
+    needsPreview: 'Needs the Telegram preview environment', activeTest: 'Finish the current fall test first.',
     question: 'Are you okay?', fine: 'I’m fine', countdown: seconds => `${seconds} seconds left`,
     starting: 'Starting the test on this computer…', acknowledging: 'Sending your response…',
     startFailed: 'Could not confirm that the test started. Checking the server; do not assume an alert is cancelled.',
@@ -60,6 +62,7 @@ export const CARE_COPY = {
     noMood: 'ഇന്നത്തെ മനോഭാവം രേഖപ്പെടുത്തിയിട്ടില്ല.', moodSaved: label => `ഇന്നത്തെ മനോഭാവം: ${label}.`,
     demoTools: 'പരീക്ഷണ ഉപകരണങ്ങൾ', simulate: 'വീഴ്ചയുടെ പരീക്ഷണം', fallHeading: 'വീഴ്ച അറിയിപ്പിന്റെ പരീക്ഷണം',
     fallNote: 'പരീക്ഷണം മാത്രം; വീഴ്ച കണ്ടെത്തുന്ന സംവിധാനമല്ല. മുപ്പത് സെക്കൻഡിൽ മറുപടി നൽകിയില്ലെങ്കിൽ വീട്ടുകാർക്ക് പരീക്ഷണ അറിയിപ്പ് ടെലഗ്രാമിൽ അയയ്ക്കും. മറുപടി എത്താൻ ഇന്റർനെറ്റ് വേണം.',
+    needsPreview: 'ടെലഗ്രാം പ്രവർത്തിക്കുന്ന പ്രാദേശിക പരീക്ഷണ പേജ് വേണം', activeTest: 'ഇപ്പോഴത്തെ വീഴ്ച പരീക്ഷണം ആദ്യം പൂർത്തിയാക്കൂ.',
     question: 'കുഴപ്പമൊന്നുമില്ലല്ലോ?', fine: 'എനിക്ക് കുഴപ്പമില്ല', countdown: seconds => `${seconds} സെക്കൻഡ് ബാക്കി`,
     starting: 'ഈ കമ്പ്യൂട്ടറിൽ പരീക്ഷണം തുടങ്ങുന്നു…', acknowledging: 'നിങ്ങളുടെ മറുപടി അയയ്ക്കുന്നു…',
     startFailed: 'പരീക്ഷണം തുടങ്ങിയോ എന്ന് ഉറപ്പായില്ല. പരിശോധിക്കുന്നു; അറിയിപ്പ് നിർത്തിയെന്ന് കരുതരുത്.',
@@ -191,10 +194,12 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
       if (typeof text === 'string' && el.textContent !== text) el.textContent = text;
     }
     setText('care-status', copy()[warning || message] || copy().unavailable);
-    const mood = state?.today?.mood;
+    const mood = readMoodChoice(undefined, new Date(clock())) || state?.today?.mood;
     setText('mood-status', mood ? copy().moodSaved(copy()[mood]) : copy().noMood);
     for (const moodValue of ['good', 'okay', 'low']) $('mood-' + moodValue)?.setAttribute('aria-pressed', String(mood === moodValue));
     if ($('simulate-fall')) $('simulate-fall').disabled = fallBusy || !state?.configured || !state?.storageReady || Boolean(ongoing(state?.fall));
+    setText('simulate-fall-reason', !state?.configured || !state?.storageReady ? copy().needsPreview
+      : fallBusy ? copy().starting : ongoing(state?.fall) ? copy().activeTest : '');
     const summaries = { sent: 'summarySent', failed: 'summaryFailed', uncertain: 'summaryUncertain', sending: 'summarySending', retrying: 'summaryRetrying' };
     setText('summary-status', copy()[summaries[state?.summary?.status] || 'summaryNone']);
     setText('reminder-sync-status', state?.today?.reminderSyncAt
@@ -208,6 +213,8 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
     const cooldown = test?.at && clock() - Date.parse(test.at) < 60000;
     setText('test-summary-status', copy()[testMessage || testOutcomes[test?.status] || 'testNone']);
     if ($('send-test-summary')) $('send-test-summary').disabled = testBusy || !state?.configured || !state?.storageReady || Boolean(cooldown) || test?.status === 'sending';
+    setText('send-test-summary-reason', !state?.configured || !state?.storageReady ? copy().needsPreview
+      : testBusy || test?.status === 'sending' ? copy().testSending : cooldown ? copy().testCooldown : '');
     const fall = state?.fall;
     const dialog = $('fall-dialog');
     if (!dialog || !fall || !fallDialogRequested || (lastClosed === fall.id && !ongoing(fall))) return;
@@ -239,6 +246,8 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
         fallSnapshotCleared = true;
       }
       state = nextState;
+      if (state.day === moodDay(new Date(clock())) && MOOD_VALUES.includes(state.today?.mood)
+        && !readMoodChoice(undefined, new Date(clock()))) saveMoodChoice(state.today.mood, undefined, new Date(clock()));
       message = !state.storageReady ? 'stateError' : !state.configured ? 'notConfigured' : pending.length ? 'syncFailed' : 'ready';
     } catch { message = 'unavailable'; }
     finally {
@@ -280,7 +289,10 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
   }
   function syncReminders() { event('reminders', { occurrences: reminderOccurrences(getReminders()) }); }
 
-  for (const mood of ['good', 'okay', 'low']) $('mood-' + mood)?.addEventListener('click', () => event('mood', mood));
+  for (const mood of ['good', 'okay', 'low']) $('mood-' + mood)?.addEventListener('click', () => {
+    saveMoodChoice(mood, undefined, new Date(clock()));
+    event('mood', mood);
+  });
   $('send-test-summary')?.addEventListener('click', async () => {
     if (testBusy || !state?.configured || !state?.storageReady) return;
     testBusy = true; testMessage = 'testSending';
@@ -351,9 +363,11 @@ export function initCare({ language = 'ml', getReminders = () => ({}), beforeFal
     recordMood(value) { if (MOOD_VALUES.includes(value)) event('mood', value); },
     recordSpeech(seconds) { event('speech', { seconds: Number.isFinite(seconds) ? Math.max(0, Math.min(35, seconds)) : null }); },
     recordRecall(records) {
-      event('recall', { records: records.map(({ question, correct, delaySeconds, repeated }) => ({
+      const clean = records.map(({ question, correct, delaySeconds, repeated }) => ({
         question, correct, delaySeconds: Math.min(3600, Math.max(0, delaySeconds)), repeated,
-      })) });
+      }));
+      saveLocalRecall(clean, undefined, new Date(clock()));
+      event('recall', { records: clean });
     },
     refresh,
     destroy() {

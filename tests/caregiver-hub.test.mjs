@@ -3,28 +3,33 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { caregiverGlance, HUB_COPY, initCaregiverHub } from '../public/caregiver-hub.js';
 
-const care = () => ({ today: { mood: 'good', medicines: { known: true, confirmed: 2 } }, weekly: { color: 'green', score: 86 }, summary: { status: 'sent' } });
+const care = () => ({ configured: true, storageReady: true, today: { mood: 'good', medicines: { known: true, confirmed: 2 } }, weekly: { color: 'green', score: 86 }, summary: { status: 'sent' } });
 test('glance displays existing observations, never treats missing values as zero or test delivery as daily sent', () => {
   const state = care(), before = JSON.stringify(state);
-  const view = caregiverGlance('en', state);
-  assert.equal(view.mood.value, 'Happy'); assert.equal(view.medicines.value, '2');
+  const local = { mood: 'good', medicines: { confirmed: 1, total: 2 } };
+  const view = caregiverGlance('en', state, { local });
+  assert.equal(view.mood.value, '☺ Happy'); assert.equal(view.medicines.value, '1 of 2 confirmed');
   assert.equal(view.memory.value, '86/100'); assert.equal(view.memory.indicator, 'green'); assert.match(view.memory.caption, /Green/);
-  assert.equal(view.summary.value, 'Sent'); assert.equal(JSON.stringify(state), before);
+  assert.equal(view.summary.value, 'Sent today'); assert.equal(JSON.stringify(state), before);
   state.today.mood = null; state.today.medicines = { known: false, confirmed: 99 }; state.weekly = null; state.summary = null; state.testSummary = { status: 'sent' };
   const empty = caregiverGlance('en', state);
-  assert.equal(empty.mood.value, 'Not recorded'); assert.equal(empty.medicines.value, 'Unknown');
-  assert.equal(empty.memory.value, 'Not assessed'); assert.equal(empty.memory.indicator, 'unknown'); assert.equal(empty.summary.value, 'Not sent');
+  assert.equal(empty.mood.value, 'Not recorded today'); assert.equal(empty.medicines.value, 'No reminders today');
+  assert.equal(empty.memory.value, 'No checks yet'); assert.equal(empty.memory.indicator, 'unknown'); assert.equal(empty.summary.value, 'Not sent today');
   for (const [color, score] of [['green', 80], ['yellow', 50], ['red', 0]]) {
     state.weekly = { color, score }; const memory = caregiverGlance('en', state).memory;
     assert.equal(memory.indicator, color); assert.equal(memory.value, `${score}/100`);
   }
   state.weekly = { color: 'red', score: null };
-  assert.equal(caregiverGlance('en', state).memory.value, 'Not assessed');
-  for (const [status, value] of [['sent', 'Sent'], ['failed', 'Not sent'], ['uncertain', 'Uncertain'], ['sending', 'Sending'], ['retrying', 'Pending']]) {
+  assert.equal(caregiverGlance('en', state).memory.value, 'No checks yet');
+  for (const [status, value] of [['sent', 'Sent today'], ['failed', 'Not sent today'], ['uncertain', 'Uncertain'], ['sending', 'Sending'], ['retrying', 'Pending']]) {
     state.summary = { status }; assert.equal(caregiverGlance('en', state).summary.value, value);
   }
-  assert.equal(caregiverGlance('en', care(), { error: true }).summary.value, 'Unavailable');
-  assert.equal(caregiverGlance('en', null, { loading: true }).memory.value, 'Loading');
+  const published = caregiverGlance('en', null, { error: true, published: true, local: { ...local, weekly: { color: 'yellow', score: 62 }, checks: 1 } });
+  assert.equal(published.mood.value, '☺ Happy'); assert.equal(published.medicines.value, '1 of 2 confirmed');
+  assert.equal(published.memory.value, '62/100'); assert.equal(published.memory.indicator, 'yellow');
+  assert.equal(published.summary.value, 'Telegram not available on this link');
+  assert.equal(caregiverGlance('en', null, { loading: true }).memory.value, 'No checks yet');
+  assert.equal(caregiverGlance('en', null, { local: { checks: 1 } }).memory.value, 'Not assessed', 'unscored checks remain unassessed');
   for (const value of Object.values(caregiverGlance('ml', care()))) { assert.doesNotMatch(value.value, /[A-Za-z]/); assert.doesNotMatch(value.caption, /[A-Za-z]/); }
   for (const value of Object.values(HUB_COPY.ml)) if (typeof value === 'string') assert.doesNotMatch(value, /[A-Za-z]/);
 });
@@ -73,7 +78,7 @@ test('actual panel controller opens one section, restores focus, updates languag
       assert.equal(nodes.filter(node => node.dataset.hubSection && !node.classes.has('hidden')).length, 1);
     }
     language = 'ml'; hub.render(); assert.equal(e['hub-panel-title'].textContent, HUB_COPY.ml.privacyTitle);
-    assert.equal(e['hub-panel-back'].textContent, HUB_COPY.ml.back); assert.equal(e['hub-mood-value'].textContent, 'സന്തോഷം');
+    assert.equal(e['hub-panel-back'].textContent, HUB_COPY.ml.back); assert.equal(e['hub-mood-value'].textContent, '☺ സന്തോഷം');
     e['hub-panel-back'].click(); assert.equal(e['hub-panel'].open, false); assert.equal(e['hub-privacy-open'].focused, true);
     assert.equal(e['routine-title'].value, 'Fictional draft', 'closing keeps feature form state');
     e['hub-open-settings'].click();
@@ -102,4 +107,27 @@ test('overview has eight tiles and separate demo actions; all long feature secti
   for (const id of ['send-test-summary', 'simulate-fall', 'run-important-things', 'preview-calm-mode']) assert.ok(overview.includes(`id="${id}"`), id);
   assert.doesNotMatch(html, /<dialog[^>]*\sopen(?:\s|>)/);
   assert.match(html, /href="\/caregiver-hub.css"/);
+});
+
+test('published glance reads local storage after changes and drops yesterday mood at midnight without any API', () => {
+  const oldSet = globalThis.setInterval, oldClear = globalThis.clearInterval;
+  let tick; globalThis.setInterval = callback => { tick = callback; return 1; }; globalThis.clearInterval = () => {};
+  const { doc, win, elements: e } = fixture();
+  win.location = { hostname: 'thunavoice-6tiwjepx.manus.space' };
+  const saved = new Map([['thumbi-daily-mood', JSON.stringify({ day: '2026-12-13', mood: 'low' })]]);
+  let now = new Date('2026-12-13T23:59:00+05:30');
+  try {
+    const hub = initCaregiverHub({ getLanguage: () => 'en', getGate: () => ({ unlocked: true }), document: doc, window: win,
+      clock: () => now, storage: { getItem: key => saved.get(key) ?? null } });
+    hub.update(null, { error: true });
+    assert.equal(e['hub-mood-value'].textContent, '☹ Sad');
+    assert.equal(e['hub-summary-value'].textContent, 'Telegram not available on this link');
+    saved.set('thumbi-daily-mood', JSON.stringify({ day: '2026-12-13', mood: 'good' }));
+    const changed = new Event('storage'); changed.key = 'thumbi-daily-mood'; win.dispatchEvent(changed);
+    assert.equal(e['hub-mood-value'].textContent, '☺ Happy');
+    now = new Date('2026-12-14T00:01:00+05:30'); tick();
+    assert.equal(e['hub-mood-value'].textContent, 'Not recorded today');
+    assert.equal(e['hub-medicines-value'].textContent, 'No reminders today');
+    assert.equal(e['hub-memory-value'].textContent, 'No checks yet');
+  } finally { win.dispatchEvent(new Event('pagehide')); globalThis.setInterval = oldSet; globalThis.clearInterval = oldClear; }
 });

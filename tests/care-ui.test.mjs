@@ -317,3 +317,31 @@ test('Talk recordMood accepts only enums, retries unchanged payloads, and never 
     assert.equal(state.today.mood, null);
   } finally { controller.destroy(); globalThis.setInterval = originals.setInterval; globalThis.clearInterval = originals.clearInterval; }
 });
+
+test('disabled Telegram demo buttons explain environment, cooldown and active-test reasons in the chosen language', async () => {
+  const doc = documentStub(), oldSet = globalThis.setInterval, oldClear = globalThis.clearInterval;
+  globalThis.setInterval = () => 1; globalThis.clearInterval = () => {};
+  let available = false; const now = Date.parse('2026-12-12T10:30:10Z'), state = initialState();
+  let controller;
+  try {
+    controller = initCare({ language: 'en', document: doc, clock: () => now,
+      client: { status: async () => { if (!available) throw new Error('local-only'); return structuredClone(state); }, post: async () => ({ ok: true }) } });
+    await settle();
+    for (const id of ['send-test-summary', 'simulate-fall']) {
+      assert.equal(doc.getElementById(id).disabled, true);
+      assert.equal(doc.getElementById(`${id}-reason`).textContent, 'Needs the Telegram preview environment');
+    }
+    available = true; await controller.refresh();
+    assert.equal(doc.getElementById('send-test-summary-reason').textContent, '');
+    assert.equal(doc.getElementById('simulate-fall-reason').textContent, '');
+    state.testSummary = { status: 'sent', at: new Date(now).toISOString() };
+    state.fall = { id: 'existing', status: 'waiting', deadline: new Date(now + 20000).toISOString() };
+    await controller.refresh();
+    assert.equal(doc.getElementById('send-test-summary').disabled, true);
+    assert.match(doc.getElementById('send-test-summary-reason').textContent, /one minute/);
+    assert.match(doc.getElementById('simulate-fall-reason').textContent, /current fall test/);
+    assert.equal(doc.getElementById('fall-dialog').open, false, 'status refresh never opens a simulation');
+    controller.setLanguage('ml'); await settle();
+    for (const id of ['send-test-summary-reason', 'simulate-fall-reason']) assert.doesNotMatch(doc.getElementById(id).textContent, /[A-Za-z]/);
+  } finally { controller?.destroy(); globalThis.setInterval = oldSet; globalThis.clearInterval = oldClear; }
+});

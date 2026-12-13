@@ -32,9 +32,28 @@ export function moodDay(date = new Date()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+export function moodStorage() { try { return globalThis.localStorage; } catch { return null; } }
+
+export function readMoodChoice(storage = moodStorage(), date = new Date()) {
+  try {
+    const saved = JSON.parse(storage?.getItem(MOOD_KEY) || 'null');
+    return saved && Object.keys(saved).length === 2 && saved.day === moodDay(date)
+      && MOOD_VALUES.includes(saved.mood) ? saved.mood : null;
+  } catch { return null; }
+}
+
+export function saveMoodChoice(mood, storage = moodStorage(), date = new Date()) {
+  if (!MOOD_VALUES.includes(mood)) return false;
+  try {
+    storage.setItem(MOOD_KEY, JSON.stringify({ day: moodDay(date), mood }));
+    globalThis.window?.dispatchEvent(new Event('thumbi-local-care-change'));
+    return true;
+  } catch { return false; }
+}
+
 export function initMoodCheckIn({ getLanguage = () => 'ml', canChoose = () => true,
   respond = () => {}, reportMood = () => {}, isQuiet = () => false, document: doc = document,
-  storage = globalThis.localStorage, clock = () => new Date() } = {}) {
+  storage = moodStorage(), clock = () => new Date() } = {}) {
   const $ = key => doc.getElementById(key);
   let day = moodDay(clock());
   let greetedDay = '';
@@ -49,16 +68,11 @@ export function initMoodCheckIn({ getLanguage = () => 'ml', canChoose = () => tr
 
   function load() {
     mood = null; pending = false; reported = false; synced = false; savedHere = false; failed = false;
-    try {
-      const saved = JSON.parse(storage?.getItem(MOOD_KEY) || 'null');
-      if (saved && Object.keys(saved).length === 2 && saved.day === day && MOOD_VALUES.includes(saved.mood)) {
-        mood = saved.mood; savedHere = true;
-      }
-    } catch { /* No storage must not prevent a check-in. */ }
+    mood = readMoodChoice(storage, clock());
+    savedHere = Boolean(mood);
   }
   function save() {
-    try { storage.setItem(MOOD_KEY, JSON.stringify({ day, mood })); savedHere = true; }
-    catch { savedHere = false; }
+    savedHere = saveMoodChoice(mood, storage, clock());
   }
   function refreshDay() {
     const next = moodDay(clock());

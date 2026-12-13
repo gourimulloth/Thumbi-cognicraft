@@ -50,6 +50,9 @@ test('actual Family controller shares summary/chart state, configures reminders 
   };
   doc.documentElement = { lang: 'en' }; doc.hidden = false;
   const stored = new Map([['thumbi-lang', 'en']]);
+  const now = new Date(), day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  stored.set('thumbi-reminders', JSON.stringify([{ id: 'r1', kind: 'medicine', time: '00:01' }, { id: 'r2', kind: 'medicine', time: '23:58' }]));
+  stored.set('thumbi-reminders-taken', JSON.stringify([{ reminderId: 'r1', kind: 'medicine', time: '00:01', day, takenAt: '00:02' }]));
   const storage = map => ({ getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value), removeItem: key => map.delete(key) });
   const state = {
     csrfToken: 'test-only-capability', configured: true, storageReady: true,
@@ -89,10 +92,10 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(elements['family-main'].classes.has('hidden'), false);
     assert.equal(elements['caregiver-dialog'].open, false);
     assert.match(elements['family-medicine-status'].textContent, /1 confirmed; 1 overdue/);
-    assert.equal(elements['hub-medicines-value'].textContent, '1');
-    assert.equal(elements['hub-mood-value'].textContent, 'Sad');
-    assert.equal(elements['hub-memory-value'].textContent, 'Not assessed');
-    assert.equal(elements['hub-summary-value'].textContent, 'Not sent');
+    assert.equal(elements['hub-medicines-value'].textContent, '1 of 2 confirmed');
+    assert.equal(elements['hub-mood-value'].textContent, '☹ Sad');
+    assert.equal(elements['hub-memory-value'].textContent, 'No checks yet');
+    assert.equal(elements['hub-summary-value'].textContent, 'Not sent today');
     const beforePanels = requests.length, beforePanelStorage = JSON.stringify([...stored]);
     for (const name of ['routine', 'important', 'photos', 'music', 'notes', 'settings', 'profile', 'summary']) {
       elements[`hub-open-${name}`].click();
@@ -180,8 +183,8 @@ test('actual Family controller shares summary/chart state, configures reminders 
 
     elements['reminder-kind'].value = 'medicine'; elements['reminder-time'].value = '23:59';
     elements['reminder-form'].submit(); await settle();
-    assert.equal(JSON.parse(stored.get('thumbi-reminders')).length, 1);
-    assert.equal(elements['reminder-list'].children.length, 1);
+    assert.equal(JSON.parse(stored.get('thumbi-reminders')).length, 3);
+    assert.equal(elements['reminder-list'].children.length, 3);
     assert.ok(requests.some(item => item.url.endsWith('/events') && JSON.parse(item.body).type === 'reminders'));
     elements['mood-good'].click(); await settle();
     assert.match(elements['mood-status'].textContent, /Happy/);
@@ -189,7 +192,7 @@ test('actual Family controller shares summary/chart state, configures reminders 
     assert.equal(stored.get('thumbi-lang'), 'ml');
     assert.equal(doc.documentElement.lang, 'ml');
     assert.ok(!/[A-Za-z]/.test(privacy.textContent));
-    assert.equal(elements['hub-mood-value'].textContent, 'സന്തോഷം');
+    assert.equal(elements['hub-mood-value'].textContent, '☺ സന്തോഷം');
     for (const node of nodes.filter(node => node.dataset.hubCopy)) assert.doesNotMatch(node.textContent, /[A-Za-z]/);
     assert.equal(elements['mood-status'].textContent, 'ഇന്നത്തെ മനോഭാവം: സന്തോഷം.');
     assert.equal(elements['routine-heading'].textContent, 'ദിവസചര്യ');
