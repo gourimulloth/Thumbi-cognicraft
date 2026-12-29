@@ -6,8 +6,9 @@ export const WHOS_WHO_LIMIT = 20;
 export const WHOS_WHO_COPY = {
   en: {
     heading: "Who's who",
-    note: 'Choose a photo already saved above, then add the person’s name and relationship. To use both languages, switch languages and add the other translation. Sample cards are ready for the demo.',
-    photo: 'Family photo', name: 'Name', relationship: 'Relationship',
+    note: 'Choose a saved photo or upload one here, then add the person’s name and relationship. A short story is optional. Switch languages to add a translation. Sample cards are ready for the demo.',
+    photo: 'Family photo', name: 'Name', relationship: 'Relationship', upload: 'Upload photo',
+    story: 'Short story (optional)', storyPlaceholder: 'Add a short memory if you wish', previewAlt: 'Selected family photo',
     namePlaceholder: 'e.g. Arun', relationshipPlaceholder: 'e.g. son',
     add: 'Add person card', save: 'Save changes', cancel: 'Cancel', edit: 'Edit', remove: 'Delete', sample: 'Sample',
     empty: 'No person cards yet. Save a family photo above, then add it here.',
@@ -23,13 +24,15 @@ export const WHOS_WHO_COPY = {
     warmLine: (name, relationship) => `This is ${name}, ${relationship}. It is lovely to look at familiar faces together.`,
     warm: 'It is lovely to look at familiar faces together.',
     storageError: 'Could not save in this browser. This change was not saved.',
+    uploadError: 'Photo too large or storage full. Please choose a smaller JPG or PNG.',
     loadError: 'Could not read the saved person cards. Browser storage may be unavailable.',
     dailyStorageError: 'This browser could not remember today’s card. It may change after a refresh.',
   },
   ml: {
     heading: 'ആരാണിത്?',
-    note: 'മുകളിൽ സൂക്ഷിച്ച കുടുംബ ചിത്രങ്ങളിൽ നിന്ന് ഒന്ന് തിരഞ്ഞെടുക്കൂ. പേരും ബന്ധവും എഴുതൂ. രണ്ടുഭാഷയിലും വേണമെങ്കിൽ ഭാഷ മാറ്റി മറ്റേ ഭാഷയിലെ പേരും ചേർക്കാം. പരീക്ഷണത്തിന് മാതൃകാ കാർഡുകൾ തയ്യാറാണ്.',
-    photo: 'കുടുംബ ചിത്രം', name: 'പേര്', relationship: 'ബന്ധം',
+    note: 'മുകളിൽ സൂക്ഷിച്ച ചിത്രം തിരഞ്ഞെടുക്കുകയോ ഇവിടെ പുതിയ ചിത്രം അപ്‌ലോഡ് ചെയ്യുകയോ ചെയ്യാം. പേരും ബന്ധവും എഴുതൂ; ചെറിയ ഓർമ്മ വേണമെങ്കിൽ ചേർക്കാം. മറ്റേ ഭാഷയിലെ പേരും ചേർക്കാൻ ഭാഷ മാറ്റൂ. മാതൃകാ കാർഡുകളും തയ്യാറാണ്.',
+    photo: 'കുടുംബ ചിത്രം', name: 'പേര്', relationship: 'ബന്ധം', upload: 'ചിത്രം അപ്‌ലോഡ് ചെയ്യൂ',
+    story: 'ചെറിയ ഓർമ്മ (വേണമെങ്കിൽ)', storyPlaceholder: 'ആഗ്രഹമുണ്ടെങ്കിൽ ചെറിയൊരു ഓർമ്മ എഴുതാം', previewAlt: 'തിരഞ്ഞെടുത്ത കുടുംബ ചിത്രം',
     namePlaceholder: 'ഉദാ: അരുണ്', relationshipPlaceholder: 'ഉദാ: മകൻ',
     add: 'ആളുടെ കാർഡ് ചേർക്കൂ', save: 'മാറ്റം സൂക്ഷിക്കൂ', cancel: 'വേണ്ട', edit: 'തിരുത്തൂ', remove: 'നീക്കൂ', sample: 'മാതൃക',
     empty: 'ആളുകളുടെ കാർഡുകൾ ഇതുവരെ ചേർത്തിട്ടില്ല. മുകളിൽ കുടുംബ ചിത്രം ചേർത്ത ശേഷം ഇവിടെ ചേർക്കാം.',
@@ -45,6 +48,7 @@ export const WHOS_WHO_COPY = {
     warmLine: (name, relationship) => `ഇത് ${name}, ${relationship}. ഒരുമിച്ച് പരിചയമുള്ള മുഖങ്ങൾ നോക്കുന്നത് സന്തോഷമാണ്.`,
     warm: 'ഒരുമിച്ച് പരിചയമുള്ള മുഖങ്ങൾ നോക്കുന്നത് സന്തോഷമാണ്.',
     storageError: 'ഈ ബ്രൗസറിൽ മാറ്റം സൂക്ഷിക്കാനായില്ല. മാറ്റം സൂക്ഷിച്ചിട്ടില്ല.',
+    uploadError: 'ചിത്രം വലുതാണ്, അല്ലെങ്കിൽ സൂക്ഷിക്കാൻ ഇടമില്ല. കുറച്ച് വലിപ്പമുള്ള JPG അല്ലെങ്കിൽ PNG തിരഞ്ഞെടുക്കൂ.',
     loadError: 'സൂക്ഷിച്ച ആളുടെ കാർഡുകൾ വായിക്കാനായില്ല. ബ്രൗസറിൽ സൂക്ഷിക്കാൻ കഴിയുന്നില്ലായിരിക്കാം.',
     dailyStorageError: 'ഇന്നത്തെ കാർഡ് ഈ ബ്രൗസറിൽ സൂക്ഷിക്കാനായില്ല. പുതുക്കുമ്പോൾ മാറിയേക്കാം.',
   },
@@ -122,13 +126,24 @@ function saveJson(storage, key, value) {
   catch { return false; }
 }
 
-export function initFamilyWhosWho({ language = 'ml', document: doc = document, window: win = window, storage = defaultStorage() } = {}) {
+export function initFamilyWhosWho({ language = 'ml', document: doc = document, window: win = window, storage = defaultStorage(),
+  prepareImage = async () => '', uploadPhoto = async () => null, removePhoto = async () => false, onPhotosChanged = () => {} } = {}) {
   const $ = id => doc.getElementById(id);
   let lang = language === 'en' ? 'en' : 'ml';
   let photos = [], loaded = readCards(storage), cards = loaded.cards, editing = null, status = '';
+  let uploadFile = null, uploadImageData = '', working = false;
   const copy = () => WHOS_WHO_COPY[lang];
   const photoById = id => photos.find(photo => photo.id === id);
-  function resetForm() { editing = null; $('whos-who-photo').value = ''; $('whos-who-name').value = ''; $('whos-who-relationship').value = ''; }
+  function clearUpload() {
+    uploadFile = null; uploadImageData = '';
+    $('whos-who-file').value = '';
+    $('whos-who-preview').src = '';
+    $('whos-who-preview-box').classList.add('hidden');
+  }
+  function resetForm() {
+    editing = null; clearUpload(); $('whos-who-photo').value = ''; $('whos-who-name').value = '';
+    $('whos-who-relationship').value = ''; $('whos-who-story').value = '';
+  }
   function persist(next) {
     const normalized = normalizeWhoCards(next);
     if (!saveJson(storage, WHOS_WHO_KEY, normalized)) { loaded.error = true; status = 'storageError'; return false; }
@@ -183,29 +198,89 @@ export function initFamilyWhosWho({ language = 'ml', document: doc = document, w
     $('whos-who-heading').textContent = text.heading; $('whos-who-note').textContent = text.note;
     $('whos-who-photo-label').textContent = text.photo; $('whos-who-name-label').textContent = text.name;
     $('whos-who-relationship-label').textContent = text.relationship;
+    $('whos-who-upload').textContent = text.upload; $('whos-who-story-label').textContent = text.story;
+    $('whos-who-story').placeholder = text.storyPlaceholder; $('whos-who-preview').alt = text.previewAlt;
+    $('whos-who-upload-row').classList.toggle('hidden', Boolean(editing));
     $('whos-who-name').placeholder = text.namePlaceholder; $('whos-who-relationship').placeholder = text.relationshipPlaceholder;
     $('whos-who-submit').textContent = text[editing ? 'save' : 'add'];
     $('whos-who-cancel').textContent = text.cancel; $('whos-who-cancel').classList.toggle('hidden', !editing);
-    $('whos-who-submit').disabled = !editing && cards.length >= WHOS_WHO_LIMIT;
+    $('whos-who-submit').disabled = working || (!editing && cards.length >= WHOS_WHO_LIMIT);
     $('whos-who-status').textContent = text[status] || (loaded.error ? text.loadError : '');
     renderOptions(); renderList();
   }
+  $('whos-who-upload').addEventListener('click', () => { if (!editing && !working) $('whos-who-file').click(); });
+  $('whos-who-photo').addEventListener('change', () => {
+    if ($('whos-who-photo').value) { clearUpload(); status = ''; render(); }
+  });
+  $('whos-who-file').addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    clearUpload(); status = '';
+    if (!file) { render(); return; }
+    $('whos-who-photo').value = '';
+    const supported = /\.(?:jpe?g|png|heic|heif)$/i.test(file.name || '')
+      || ['image/jpeg', 'image/png', 'image/heic', 'image/heif'].includes(file.type);
+    if (!supported) { status = 'uploadError'; render(); return; }
+    uploadFile = file;
+    try {
+      uploadImageData = await prepareImage(file);
+      if (typeof uploadImageData !== 'string' || uploadImageData.length > 640000
+        || !/^data:image\/(?:jpeg|png|webp);base64,/.test(uploadImageData)) throw new Error('image-unavailable');
+      $('whos-who-preview').src = uploadImageData;
+      $('whos-who-preview-box').classList.remove('hidden');
+      $('whos-who-photo').value = '';
+    } catch {
+      uploadFile = null; uploadImageData = ''; status = 'uploadError';
+      $('whos-who-preview').src = ''; $('whos-who-preview-box').classList.add('hidden');
+    }
+    render();
+  });
   $('whos-who-form').addEventListener('submit', event => {
     event.preventDefault();
-    const photoId = $('whos-who-photo').value;
     const name = $('whos-who-name').value.trim(), relationship = $('whos-who-relationship').value.trim();
     const existing = cards.find(card => card.id === editing);
-    const duplicate = cards.some(card => card.photoId === photoId && card.id !== editing);
-    if (!photoById(photoId) || duplicate || !validText(name) || !validText(relationship)) { status = 'invalid'; render(); return; }
+    let photoId = $('whos-who-photo').value;
+    const isUpload = !existing && Boolean(uploadFile);
+    const duplicate = photoId && cards.some(card => card.photoId === photoId && card.id !== editing);
+    if ((!isUpload && (!photoById(photoId) || duplicate)) || !validText(name) || !validText(relationship)
+      || (isUpload && !uploadImageData)) { status = isUpload ? 'uploadError' : 'invalid'; render(); return; }
     if (!existing && cards.length >= WHOS_WHO_LIMIT) { status = 'limit'; render(); return; }
-    const item = {
-      id: existing?.id || `who-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      photoId, sample: false,
-      name: { ...existing?.name, [lang]: name }, relationship: { ...existing?.relationship, [lang]: relationship },
+    const save = async () => {
+      let uploaded = null;
+      if (isUpload) {
+        working = true; render();
+        try {
+          uploaded = await uploadPhoto({ name, relationship, story: $('whos-who-story').value.trim(), imageData: uploadImageData, language: lang });
+          if (!uploaded?.id) throw new Error('photo-save-failed');
+          photoId = uploaded.id;
+        } catch {
+          working = false; status = 'uploadError'; render(); return;
+        }
+      }
+      const item = {
+        id: existing?.id || `who-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        photoId, sample: false,
+        name: { ...existing?.name, [lang]: name }, relationship: { ...existing?.relationship, [lang]: relationship },
+      };
+      const wasEditing = Boolean(existing);
+      const saved = persist(wasEditing ? cards.map(card => card.id === editing ? item : card) : [...cards, item]);
+      if (!saved && uploaded) {
+        let removed = false;
+        try { removed = await removePhoto(uploaded.id); } catch {}
+        if (!removed) {
+          photos = [uploaded, ...photos.filter(photo => photo.id !== uploaded.id)];
+          onPhotosChanged(photos);
+        }
+        status = 'uploadError';
+      }
+      if (saved && uploaded) {
+        const nextPhotos = [uploaded, ...photos.filter(photo => photo.id !== uploaded.id)];
+        photos = nextPhotos; onPhotosChanged(nextPhotos);
+      }
+      working = false;
+      if (saved) { resetForm(); status = wasEditing ? 'updated' : 'saved'; }
+      render();
     };
-    const wasEditing = Boolean(existing);
-    if (persist(wasEditing ? cards.map(card => card.id === editing ? item : card) : [...cards, item])) { resetForm(); status = wasEditing ? 'updated' : 'saved'; }
-    render();
+    void save();
   });
   $('whos-who-cancel').addEventListener('click', () => { resetForm(); status = ''; render(); });
   function setPhotos(value) {

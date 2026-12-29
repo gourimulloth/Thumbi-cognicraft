@@ -66,17 +66,16 @@ test('home, family, about, assets and route manifest return their actual content
     for (const id of ['reminder-form', 'reminder-taken', 'telegram-heading', 'send-test-summary', 'privacy-heading', 'simulate-fall']) {
       assert.ok(familyHtml.includes(`id="${id}"`), id);
     }
-    const demoTools = familyHtml.match(/<section class="section-card care-card" aria-labelledby="demo-tools-heading">([\s\S]*?)<\/section>/);
+    const demoTools = familyHtml.match(/<section class="hub-demo-card" aria-labelledby="demo-tools-heading">([\s\S]*?)<\/section>/);
     assert.ok(demoTools, 'Family has a Demo tools card');
     assert.ok(demoTools[1].includes('id="send-test-summary"'));
     assert.ok(demoTools[1].includes('id="simulate-fall"'));
-    assert.ok(demoTools[1].includes('id="calm-start-time"'));
     assert.ok(demoTools[1].includes('id="preview-calm-mode"'));
     for (const page of [html, familyHtml]) {
       const ids = [...page.matchAll(/id="([^"]+)"/g)].map(match => match[1]);
       assert.equal(ids.length, new Set(ids).size, 'Unique element IDs');
     }
-    assert.equal((familyHtml.match(/class="falling-leaf"/g) || []).length, 10);
+    assert.equal((familyHtml.match(/class="falling-leaf"/g) || []).length, 0, 'caregiver page omits the Talk page leaf layer');
 
     const about = await fetch(base + '/about');
     assert.equal(about.status, 200);
@@ -141,6 +140,8 @@ test('family photos API lists sample memories, accepts valid uploads, rejects ba
 
     const bad = await fetch(base + '/api/photos', post({ name: 'Meera', relationship: 'Granddaughter', story: 'Test', imageData: 'javascript:alert(1)' }));
     assert.equal(bad.status, 400);
+    const tooLarge = await fetch(base + '/api/photos', post({ name: 'Sample', relationship: 'relative', story: '', language: 'en', imageData: `data:image/jpeg;base64,${'A'.repeat(650001)}` }));
+    assert.equal(tooLarge.status, 400, 'the photo-size validator rejects image data above its limit');
 
     const created = await fetch(base + '/api/photos', post({
       name: 'Anu',
@@ -156,6 +157,22 @@ test('family photos API lists sample memories, accepts valid uploads, rejects ba
     const afterAdd = await (await fetch(base + '/api/photos')).json();
     assert.equal(afterAdd.photos[0].id, photo.id);
 
+    const cardUpload = await fetch(base + '/api/photos', post({
+      name: 'അരുണ്', relationship: 'മകൻ', story: '', language: 'ml', imageData: tinyPng,
+    }));
+    assert.equal(cardUpload.status, 201);
+    const { photo: cardPhoto } = await cardUpload.json();
+    assert.equal(cardPhoto.languageScoped, true);
+    assert.deepEqual(cardPhoto.ml, { name: 'അരുണ്', relationship: 'മകൻ', story: '' });
+    assert.equal(cardPhoto.en, undefined, 'the other language is not populated as a fallback');
+
+    const invalidLanguage = await fetch(base + '/api/photos', post({
+      name: 'Arun', relationship: 'son', story: '', language: 'fr', imageData: tinyPng,
+    }));
+    assert.equal(invalidLanguage.status, 400);
+
+    const cardDelete = await fetch(base + `/api/photos/${encodeURIComponent(cardPhoto.id)}`, { method: 'DELETE' });
+    assert.equal(cardDelete.status, 200);
     const removed = await fetch(base + `/api/photos/${encodeURIComponent(photo.id)}`, { method: 'DELETE' });
     assert.equal(removed.status, 200);
     const afterDelete = await (await fetch(base + '/api/photos')).json();

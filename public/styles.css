@@ -1535,9 +1535,9 @@ html.language-pending body {
   .talk-page .date-ml { font-size: 26px; }
   .talk-page .topbar { grid-template-columns: 1fr; grid-template-areas: "brand" "tagline" "nav"; gap: 6px; }
   .talk-page .brand-tagline { text-align: center; }
-  .talk-page .nav-bar { justify-content: center; flex-wrap: nowrap; }
+  .talk-page .nav-bar { justify-content: center; flex-wrap: wrap; }
   .talk-page .topbar-row { justify-content: center; }
-  .talk-page .nav-link { padding: 8px 5px; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .talk-page .nav-link { padding: 8px 5px; flex: 1 1 calc(50% - 6px); min-width: 132px; overflow-wrap: anywhere; }
   .talk-page .utility-button { flex-direction: column; gap: 4px; padding: 8px 4px; }
   .talk-page .conversation-card { padding: 10px 12px 0; }
   .talk-page #type-form { flex-wrap: wrap; }
@@ -1765,3 +1765,86 @@ html.language-pending body {
 .resting-note { width: 100%; margin: 4px 0; padding: 10px 16px; border: 2px solid var(--gold-line); border-radius: 14px; background: var(--green-tint); font-size: 26px; font-weight: 700; text-align: center; }
 #caregiver-pin-status:empty, #caregiver-storage-note:empty, #caregiver-pin-change-status:empty, #caregiver-reset-status:empty, #caregiver-voice-status:empty, #pause-thumbi-status:empty { display: none; }
 @media (max-width: 640px) { .caregiver-dialog { padding: 18px 16px; } .caregiver-dialog .button-row { flex-direction: column; } .caregiver-dialog .action-button { flex-basis: auto; width: 100%; } }
+
+
+/* User-requested Talk-only compact typography and caregiver-style cards. */
+.talk-page .page-shell { max-width: 1100px; padding-top: 8px; }
+.talk-page .date-banner { padding: 4px 12px; margin-bottom: 6px; }
+.talk-page .date-ml { font-size: 22px; }
+.talk-page .brand-tagline { font-size: 20px; }
+.talk-page .nav-link, .talk-page .language-toggle button { font-size: 18px; min-height: 44px; padding: 6px 10px; }
+.talk-page .stage { padding: 4px 0; gap: 4px; }
+.talk-page .avatar-wrap { padding: 0; gap: 0; }
+.talk-page .state-badge { min-width: 0; padding: 2px 8px; font-size: 18px; }
+.talk-page .conversation-card,
+.talk-page .routine-card-button,
+.talk-page .calm-card,
+.talk-page .whos-who-talk-card,
+.talk-page #memory-card {
+  border: 1px solid var(--gold-line);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: 0 4px 14px rgba(22, 56, 39, 0.08);
+}
+.talk-page .conversation-card { padding: 12px 16px; gap: 8px; }
+.talk-page .speaker-tag { margin: 0; }
+.talk-page .speaker-tag .lbl-ml { font-size: 18px; }
+.talk-page .reply-text { font-size: 20px; line-height: 1.35; margin: 0; }
+.talk-page .user-text { font-size: 18px; line-height: 1.35; }
+.talk-page .you-block { padding-bottom: 6px; }
+.talk-page .conversation-actions { gap: 8px; }
+.talk-page .text-button { min-height: 44px; padding: 6px 4px; font-size: 18px; }
+.talk-page .action-button,
+.talk-page .utility-button,
+.talk-page .reminder-not-yet,
+.talk-page .reminder-taken-button,
+.talk-page .routine-card-button,
+.talk-page .calm-card button,
+.talk-page .whos-who-talk-card button { font-size: 18px; }
+.talk-page .mic-section { gap: 6px; }
+.talk-page .mic-button { min-height: 64px; padding: 8px 20px; gap: 12px; }
+.talk-page .mic-button svg { width: 36px; height: 36px; }
+.talk-page .mic-ml { font-size: 18px; }
+.talk-page .utility-row { gap: 8px; }
+.talk-page .utility-button { min-height: 48px; padding: 8px; gap: 8px; font-size: 18px; }
+.talk-page .utility-button svg { width: 24px; height: 24px; flex-basis: 24px; }
+.talk-page #type-form { padding: 10px; gap: 8px; }
+.talk-page #type-form label, .talk-page .field-group label { font-size: 18px; }
+.talk-page #message-input { min-height: 52px; padding: 8px 10px; font-size: 18px; }
+.talk-page .routine-talk-card { margin: 4px 0; }
+.talk-page .routine-talk-card h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.3; }
+.talk-page .routine-card-button { padding: 14px 16px; gap: 12px; }
+.talk-page .routine-slot { gap: 4px; }
+.talk-page .routine-slot-label, .talk-page .routine-slot-name { font-size: 20px; line-height: 1.3; }
+.talk-page .routine-slot-time, .talk-page .routine-card-hint { font-size: 16px; line-height: 1.35; }
+.talk-page .sample-pill { font-size: 16px; }
+.talk-page .music-open { min-height: 56px !important; font-size: 20px; }
+.talk-page .calm-card { padding: 16px; gap: 12px; margin: 4px 0; }
+.talk-page .calm-card h2, .talk-page #calm-card-question { font-size: 20px; line-height: 1.35; }
+.talk-page .calm-card .action-button { min-height: 56px; font-size: 18px; }
+.talk-page .whos-who-talk-card { padding: 16px; gap: 10px; margin: 4px 0; }
+.talk-page .whos-who-talk-card h2, .talk-page #whos-who-question { font-size: 20px; line-height: 1.35; }
+.talk-page .whos-who-answer { padding: 12px; }
+.talk-page .whos-who-answer strong, .talk-page .whos-who-answer p { font-size: 18px; }
+.talk-page .mood-check-in { padding: 8px 0; }
+.talk-page .mood-check-in p, .talk-page .recall-inline, .talk-page .important-inline p,
+.talk-page #important-talk-status, .talk-page #calm-card-status { font-size: 16px; line-height: 1.35; }
+.talk-page .mood-face-button { min-height: 80px; font-size: 18px; }
+.talk-page .mood-face-button svg { width: 42px; height: 42px; }
+.talk-page .important-inline h2 { font-size: 20px; }
+.talk-page .important-inline .action-button { min-height: 48px; font-size: 18px; }
+.talk-page .notice, .talk-page .state-badge, .talk-page .routine-slot-time,
+.talk-page .routine-card-hint, .talk-page #whos-who-status { line-height: 1.35; }
+@media (max-width: 640px) {
+  .talk-page .page-shell { padding: 6px 12px 20px; }
+  .talk-page .date-ml { font-size: 20px; }
+  .talk-page .brand-tagline { font-size: 18px; }
+  .talk-page .nav-link { padding: 6px 4px; }
+  .talk-page .utility-button { flex-direction: column; gap: 4px; padding: 6px 3px; }
+  .talk-page .conversation-card { padding: 10px 12px; }
+  .talk-page .routine-card-button { flex-direction: row; padding: 12px; gap: 10px; }
+  .talk-page .routine-slot { flex-basis: 0; }
+  .talk-page .routine-slot-name { font-size: 20px; }
+  .talk-page .calm-card .button-row { flex-direction: row; }
+  .talk-page .calm-card .action-button { flex: 1 1 0; min-width: 0; padding: 10px 6px; }
+}

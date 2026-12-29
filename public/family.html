@@ -228,7 +228,14 @@
         <form id="whos-who-form" class="whos-who-form">
           <div class="field-group">
             <label id="whos-who-photo-label" for="whos-who-photo"></label>
-            <select id="whos-who-photo" required></select>
+            <select id="whos-who-photo"></select>
+          </div>
+          <div id="whos-who-upload-row" class="field-group">
+            <button id="whos-who-upload" class="action-button" type="button"></button>
+            <input id="whos-who-file" class="hidden" type="file" accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif">
+            <div id="whos-who-preview-box" class="preview-box hidden">
+              <img id="whos-who-preview" src="" alt="">
+            </div>
           </div>
           <div class="field-group">
             <label id="whos-who-name-label" for="whos-who-name"></label>
@@ -237,6 +244,10 @@
           <div class="field-group">
             <label id="whos-who-relationship-label" for="whos-who-relationship"></label>
             <input id="whos-who-relationship" type="text" maxlength="80" required autocomplete="off">
+          </div>
+          <div id="whos-who-story-row" class="field-group">
+            <label id="whos-who-story-label" for="whos-who-story"></label>
+            <textarea id="whos-who-story" maxlength="500" rows="2"></textarea>
           </div>
           <div class="button-row">
             <button id="whos-who-submit" class="action-button primary" type="submit"></button>
@@ -384,6 +395,6 @@
         <button id="fall-close" class="reminder-not-yet hidden" type="button" data-care-copy="close"></button>
       </dialog>
     </main>
-    <footer class="hub-footer"><a href="/" data-i18n="navTalk"></a><a href="/about" data-i18n="navAbout"></a></footer>
+    <footer class="hub-footer"><a href="/" data-i18n="navTalk"></a><a href="/about" data-i18n="navAbout"></a><a href="https://github.com/gourimulloth/Thumbi-cognicraft/blob/main/README.md" target="_blank" rel="noopener noreferrer" aria-label="Project README on GitHub">README</a></footer>
   </div><div class="kasavu-band" aria-hidden="true"></div>
 </body></html>

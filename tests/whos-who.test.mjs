@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initTalkWhosWho, normalizeWhoCards, WHOS_WHO_DAY_KEY, WHOS_WHO_KEY } from '../public/whos-who.js';
+import { localizePhoto } from '../public/i18n.js';
+import { initFamilyWhosWho, initTalkWhosWho, normalizeWhoCards, WHOS_WHO_COPY, WHOS_WHO_DAY_KEY, WHOS_WHO_KEY } from '../public/whos-who.js';
 
 class Element extends EventTarget {
   constructor() {
@@ -15,6 +16,7 @@ class Element extends EventTarget {
   replaceChildren(...items) { this.children = items; }
   setAttribute(key, value) { this.attributes[key] = value; }
   click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
+  submit() { this.dispatchEvent(new Event('submit', { cancelable: true })); }
 }
 const makeDocument = () => {
   const ids = ['whos-who-card', 'whos-who-talk-heading', 'whos-who-question', 'whos-who-show', 'whos-who-empty',
@@ -133,6 +135,73 @@ test('reveal yields to busy activity and calm mode, and does not duplicate your 
   assert.equal(doc.elements['whos-who-relationship'].textContent, 'Your son');
   assert.match(spoken[0], /^This is Arun, your son\./);
   assert.doesNotMatch(spoken[0], /wrong|your your/i);
+});
+
+test('Family adds an uploaded photo card in one step and removes the photo if card storage fails', async () => {
+  const settle = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)); };
+  const ids = ['whos-who-heading', 'whos-who-note', 'whos-who-photo-label', 'whos-who-photo', 'whos-who-upload',
+    'whos-who-upload-row', 'whos-who-file', 'whos-who-preview', 'whos-who-preview-box', 'whos-who-story-label',
+    'whos-who-story', 'whos-who-name-label', 'whos-who-relationship-label', 'whos-who-name',
+    'whos-who-relationship', 'whos-who-submit', 'whos-who-cancel', 'whos-who-status', 'whos-who-list', 'whos-who-form'];
+  const makeDocument = () => {
+    const elements = Object.fromEntries(ids.map(id => [id, new Element()]));
+    const doc = { getElementById: id => elements[id], createElement: () => new Element() };
+    return { elements, doc };
+  };
+  const makeWindow = () => new EventTarget();
+  const photo = { id: 'real-photo-id', imageData: 'data:image/jpeg;base64,AA==', name: 'Arun', relationship: 'son', story: '', languageScoped: true, en: { name: 'Arun', relationship: 'son', story: '' } };
+
+  const saved = new Map([[WHOS_WHO_KEY, '[]']]), { elements, doc } = makeDocument(), changed = [];
+  let payload;
+  const manager = initFamilyWhosWho({ language: 'en', document: doc, window: makeWindow(), storage: storageFor(saved),
+    prepareImage: async () => 'data:image/jpeg;base64,AA==',
+    uploadPhoto: async value => { payload = value; return photo; },
+    onPhotosChanged: photos => changed.push(photos),
+  });
+  manager.setPhotos(photoSamples);
+  elements['whos-who-file'].files = [{ name: 'family.gif', type: 'image/gif' }];
+  elements['whos-who-file'].dispatchEvent(new Event('change'));
+  await settle();
+  assert.equal(elements['whos-who-status'].textContent, WHOS_WHO_COPY.en.uploadError);
+  assert.equal(elements['whos-who-preview-box'].classList.contains('hidden'), true);
+  elements['whos-who-file'].files = [{ name: 'arun.JPG', type: 'image/jpeg' }];
+  elements['whos-who-file'].dispatchEvent(new Event('change'));
+  await settle();
+  assert.equal(elements['whos-who-preview-box'].classList.contains('hidden'), false);
+  assert.equal(elements['whos-who-preview'].src, 'data:image/jpeg;base64,AA==');
+  elements['whos-who-name'].value = 'Arun';
+  elements['whos-who-relationship'].value = 'son';
+  elements['whos-who-story'].value = '';
+  elements['whos-who-form'].submit();
+  await settle();
+  assert.deepEqual(payload, { name: 'Arun', relationship: 'son', story: '', imageData: 'data:image/jpeg;base64,AA==', language: 'en' });
+  assert.equal(manager.cards.length, 1);
+  assert.equal(manager.cards[0].photoId, photo.id);
+  assert.equal(elements['whos-who-list'].children.length, 1, 'the new card renders immediately');
+  assert.equal(changed.length, 1, 'the saved-photo list receives the upload without a page refresh');
+  assert.equal(localizePhoto(photo, 'ml').name, '');
+  assert.equal(localizePhoto(photo, 'ml').story, '', 'the other-language story is not used as fallback');
+
+  const failing = { getItem: key => key === WHOS_WHO_KEY ? '[]' : null, setItem() { throw new Error('quota'); } };
+  const rollbackDom = makeDocument(); let deleted = '', updated = false;
+  const rollback = initFamilyWhosWho({ language: 'ml', document: rollbackDom.doc, window: makeWindow(), storage: failing,
+    prepareImage: async () => 'data:image/jpeg;base64,AA==', uploadPhoto: async () => photo,
+    removePhoto: async id => { deleted = id; return true; }, onPhotosChanged: () => { updated = true; },
+  });
+  rollback.setPhotos([]);
+  rollbackDom.elements['whos-who-file'].files = [{ name: 'family.png', type: 'image/png' }];
+  rollbackDom.elements['whos-who-file'].dispatchEvent(new Event('change'));
+  await settle();
+  rollbackDom.elements['whos-who-name'].value = 'അരുണ്';
+  rollbackDom.elements['whos-who-relationship'].value = 'മകൻ';
+  rollbackDom.elements['whos-who-form'].submit();
+  await settle();
+  assert.equal(deleted, photo.id, 'a saved photo is compensated when card storage fails');
+  assert.equal(rollback.cards.length, 0, 'no false card appears');
+  assert.equal(updated, false, 'the photo library is not refreshed as if the card were saved');
+  assert.equal(rollbackDom.elements['whos-who-status'].textContent, WHOS_WHO_COPY.ml.uploadError);
+  assert.match(WHOS_WHO_COPY.ml.uploadError, /ചിത്രം വലുതാണ്/);
+  assert.doesNotMatch(WHOS_WHO_COPY.ml.uploadError.replace('JPG', '').replace('PNG', ''), /[A-Za-z]/);
 });
 
 test('missing translations are not eligible; failed persistence keeps the reveal visible only in page memory', () => {

@@ -53,6 +53,9 @@ export function saveLanguage(language) {
 export function localizePhoto(photo, language) {
   if (!photo) return null;
   const localized = photo[language];
+  if (photo.languageScoped) {
+    return { ...photo, name: localized?.name || '', relationship: localized?.relationship || '', story: localized?.story || '' };
+  }
   return {
     ...photo,
     name: localized?.name || photo.name,

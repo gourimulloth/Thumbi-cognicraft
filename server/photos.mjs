@@ -96,14 +96,17 @@ export function validatePhotoInput(body) {
   const relationship = typeof body.relationship === 'string' ? body.relationship.trim() : '';
   const story = typeof body.story === 'string' ? body.story.trim() : '';
   const imageData = typeof body.imageData === 'string' ? body.imageData.trim() : '';
+  const language = body.language === 'en' || body.language === 'ml' ? body.language : '';
 
-  if (!name || name.length > 80 || !relationship || relationship.length > 80 || !story || story.length > 500) {
+  if (!name || name.length > 80 || !relationship || relationship.length > 80 || story.length > 500
+    || (body.language !== undefined && !language)) {
     throw new CompanionError('invalid-photo', 400);
   }
   if (!imageData || imageData.length > 650000 || !ALLOWED_IMAGE_RE.test(imageData)) {
     throw new CompanionError('invalid-photo', 400);
   }
-  return { name, relationship, story, imageData };
+  if (!language) return { name, relationship, story, imageData };
+  return { name, relationship, story, imageData, languageScoped: true, [language]: { name, relationship, story } };
 }
 
 export function createPhotoStore({ filePath = null } = {}) {

@@ -35,6 +35,7 @@ const PAGE_COPY = {
     storyPlaceholder: 'എവിടെ, എപ്പോൾ എടുത്ത ചിത്രമാണെന്ന് ചെറുതായി എഴുതൂ',
     savePhoto: 'കുടുംബ ഓർമ്മ ചേർക്കൂ',
     savedHeading: 'ചേർത്ത കുടുംബ ചിത്രങ്ങൾ',
+    genericSavedPhoto: 'കുടുംബ ചിത്രം',
     empty: 'ഇതുവരെ ചിത്രങ്ങൾ ചേർത്തിട്ടില്ല.',
     sampleBadge: 'മാതൃക',
     remove: 'നീക്കം ചെയ്യൂ',
@@ -63,6 +64,7 @@ const PAGE_COPY = {
     storyPlaceholder: 'Write a short memory about when and where this was taken',
     savePhoto: 'Save family photo',
     savedHeading: 'Saved family photos',
+    genericSavedPhoto: 'Family photo',
     empty: 'No photos saved yet.',
     sampleBadge: 'Sample',
     remove: 'Remove',
@@ -114,7 +116,21 @@ let dashboardLoading = true;
 const routineManager = initFamilyRoutine({ language });
 const importantManager = initFamilyImportantThings({ language });
 const musicManager = initFamilyMusic({ language });
-const whosWhoManager = initFamilyWhosWho({ language });
+const whosWhoManager = initFamilyWhosWho({
+  language, prepareImage: resizeImageFile,
+  uploadPhoto: async payload => {
+    const res = await fetch('/api/photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok || !data.photo) throw new Error(data.error || 'photo-save-failed');
+    return data.photo;
+  },
+  removePhoto: async id => {
+    const res = await fetch(`/api/photos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error('photo-cleanup-failed');
+    return true;
+  },
+  onPhotosChanged: photos => renderPhotos(photos, { syncWho: false }),
+});
 const careClient = createCareClient();
 let careManager = null;
 let speechController = null;
@@ -179,9 +195,9 @@ function resizeImageFile(file) {
   });
 }
 
-function renderPhotos(photos) {
+function renderPhotos(photos, { syncWho = true } = {}) {
   cachedPhotos = photos;
-  whosWhoManager.setPhotos(photos);
+  if (syncWho) whosWhoManager.setPhotos(photos);
   const copy = PAGE_COPY[language];
   const list = $('photo-list');
   list.innerHTML = '';
@@ -211,7 +227,7 @@ function renderPhotos(photos) {
 
     const name = document.createElement('h3');
     name.className = 'saved-photo-name';
-    name.textContent = photo.name;
+    name.textContent = photo.name || copy.genericSavedPhoto;
 
     const rel = document.createElement('p');
     rel.className = 'saved-photo-rel';
